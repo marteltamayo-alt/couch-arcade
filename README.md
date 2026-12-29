@@ -5,6 +5,7 @@ A party game console in the browser. Open it on a computer as the big screen and
 **Play: https://marteltamayo-alt.github.io/couch-arcade/**
 
 - **Rug rally**, **Sandbox tanks**, **Ice shove**, **Paint party**, **Noodle trails**, **Hot potato** and **Sofa soccer**: up to eight players, with computer rivals.
+- **Zombie fort**: one team against waves of zombies. Phones turn into a shop between levels, for guns, stronger walls, turrets, a lightning tower, mines, armour and repairs.
 - **Open road**: 3D driving in first or third person, with tilt steering. Up to four race in split screen, or drive alone in four modes with saved best scores.
 
 ## Files
@@ -12,7 +13,7 @@ A party game console in the browser. Open it on a computer as the big screen and
 | File | What it does |
 |---|---|
 | `index.html` | Lobby, phone controller and the first three party games |
-| `party.js` | Paint party, Noodle trails, Hot potato and Sofa soccer |
+| `party.js` | Paint party, Noodle trails, Hot potato, Sofa soccer and Zombie fort |
 | `net.js` | Connects phones to the big screen (WebRTC, introduced by the free PeerJS service) |
 | `drive.js`, `drive.css` | Tilt sensor, calibration, pedals and settings for Open road |
 | `road.js` | The Open road 3D game |

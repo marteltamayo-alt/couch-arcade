@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Couch arcade</title>
+<title>Martel's Arcade</title>
 <meta name="description" content="A free party game console in your browser. Open it on a computer, join with your phone, and play. No sign-in.">
-<meta property="og:title" content="Couch arcade"><meta property="og:description" content="Your computer is the console and your phone is the controller.">
+<meta property="og:title" content="Martel's Arcade"><meta property="og:description" content="Your computer is the console and your phone is the controller.">
 <meta name="theme-color" content="#ffc917">
-<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Couch arcade">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Martel's Arcade">
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;700;800&family=Lilita+One&display=swap">
@@ -32,14 +32,14 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 #join p{font-size:15px;overflow-wrap:anywhere}
 #code{display:block}
 #code{font-size:34px;letter-spacing:.06em;color:#1f5cff}
-#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .card{all:unset;box-sizing:border-box;cursor:pointer;background:#1d1a16;color:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s}
 .card:hover{transform:translateY(-4px)}
 .card:focus-visible{outline:4px solid #1f5cff;outline-offset:3px}
-.card canvas{width:100%;aspect-ratio:4/3;display:block;flex:1 0 auto}
-.card div{padding:14px 16px 16px}
-.card h3{font-size:clamp(20px,2vw,28px);margin-bottom:5px}
-.card p{font-size:15px;line-height:1.35}
+.card canvas{width:100%;aspect-ratio:16/9;display:block;flex:1 0 auto}
+.card div{padding:10px 14px 12px}
+.card h3{font-size:clamp(19px,1.7vw,25px);margin-bottom:3px}
+.card p{font-size:14px;line-height:1.3}
 #sofa{width:100%;height:100%;display:block;min-height:150px}
 @media(max-width:900px){
  #lobby header{padding:12px 16px}#mid{grid-template-columns:minmax(0,1fr);padding:0 16px 10px;gap:14px}
@@ -63,14 +63,15 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 #pad header b{font-size:19px;display:block;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pad header div{flex:1}
 #pstat{font-size:15px;line-height:1.2}
-#pad section{flex:1;min-height:0;overflow:auto;padding:12px 18px 22px;display:grid;gap:14px;align-content:center;max-width:560px;width:100%;margin:0 auto}
+#pad section{flex:1;min-height:0;overflow:auto;padding:12px 18px 22px;display:grid;gap:14px;align-content:safe center;max-width:560px;width:100%;margin:0 auto}
 #pad h2{font-size:34px}
 #pad input{width:100%;height:54px;border:0;border-radius:14px;padding:0 16px;font-size:20px;font-weight:700;background:#fff;color:#1d1a16;-webkit-user-select:text;user-select:text}
 #pad label{font-weight:700;display:grid;gap:6px}
 .pick{min-height:64px;font-size:20px;text-align:left;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%}
 .pick small{font-size:14px;font-weight:500}
 #cd{text-transform:uppercase;letter-spacing:.2em}#cd::placeholder{opacity:.3}
-#pgames{display:grid;gap:10px}
+#pgames{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#pgames .pick{flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;padding:10px 14px}
 #ctl{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 10px 12px;touch-action:none}
 #ctl.steer{grid-template-columns:3fr 2fr}
 #ctl>div{position:relative;border-radius:26px;background:#0000002b;touch-action:none;overflow:hidden}
@@ -86,12 +87,12 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 #fire.on span{transform:translateY(8px);box-shadow:0 2px 0 #00000059}
 #fire.wait span{opacity:.45}
 #prank{font-size:64px}
-.card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;flex:1 0 auto}
+.card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;flex:1 0 auto}
 #psteps{margin:0;padding:14px 16px 14px 36px;background:#fff;color:#1d1a16;border-radius:16px;display:grid;gap:8px;font-size:16px;line-height:1.4;text-align:left}
 </style><link rel="stylesheet" href="drive.css?v=3"></head><body>
 
 <main id="lobby" hidden>
- <header><h1>Couch arcade</h1>
+ <header><h1>Martel's Arcade</h1>
   <button class="lite" id="bkb">Play with keyboard</button>
   <button class="lite" id="bsnd">Sound: on</button>
   <button class="lite" id="bfs">Full screen</button>
@@ -117,7 +118,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 </div>
 
 <main id="pad" hidden>
- <header><canvas id="pface" width="156" height="156"></canvas><div><b id="pname">Couch arcade</b><span id="pstat">Phone controller</span></div><button class="bare" id="pmenu" hidden>Quit game</button></header>
+ <header><canvas id="pface" width="156" height="156"></canvas><div><b id="pname">Martel's Arcade</b><span id="pstat">Phone controller</span></div><button class="bare" id="pmenu" hidden>Quit game</button></header>
  <section id="pjoin">
   <h2>Join the game</h2>
   <label for="nm">Your name<input id="nm" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
@@ -125,7 +126,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
   <button id="jb" class="pick" style="justify-content:center">Join</button><p id="pnet" role="status"></p>
   <button class="lite" id="solo">Drive Open road on this phone</button>
   <button class="lite" id="papp" hidden>Put it on your Home Screen</button>
-  <ol id="psteps" hidden><li>Tap the Share button, the square with an arrow pointing up. If you don’t see it, tap the three dots first.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open Couch arcade from its new icon.</li></ol>
+  <ol id="psteps" hidden><li>Tap the Share button, the square with an arrow pointing up. If you don’t see it, tap the three dots first.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open Martel's Arcade from its new icon.</li></ol>
   <button class="bare" id="toscreen" style="justify-self:start;padding:0">Use this device as the big screen</button>
  </section>
  <section id="ppick" hidden><h2>Pick a game</h2><div id="pgames"></div></section>
@@ -138,7 +139,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 </main>
 
 <script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="net.js"></script>
-<script src="drive.js?v=3"></script>
+<script src="drive.js?v=3"></script><script src="party.js?v=1"></script>
 <script>{
 const $=i=>document.getElementById(i),TAU=Math.PI*2,W=1600,H=900;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,num=v=>Number.isFinite(v)?v:0;
@@ -199,7 +200,7 @@ const track=(()=>{const P=[[330,775],[720,785],[960,650],[1190,775],[1430,700],[
  const N=400,S=[];let k=0;for(let i=0;i<N;i++){const d=i/N*L;while(ac[k+1]<d)k++;const f=(d-ac[k])/(ac[k+1]-ac[k]),p=raw[k],q=raw[(k+1)%raw.length];S.push({x:p[0]+(q[0]-p[0])*f,y:p[1]+(q[1]-p[1])*f})}
  S.forEach((p,i)=>{const q=S[(i+1)%N],o=S[(i+N-1)%N];p.a=Math.atan2(q.y-o.y,q.x-o.x)});return S})();
 const TN=track.length,START=24,LAPS=3,ROAD=68;
-const kart={name:'Rug rally',how:'Three laps on the bedroom rug. Steer, and save your boost for the straights.',btn:'Boost',ctl:'steer',bgc:'#137f86',
+const kart={name:'Rug rally',how:'Three laps of the bedroom rug. Save your boost for the straights.',btn:'Boost',ctl:'steer',bgc:'#137f86',
  init(s){s.ps.forEach((p,i)=>{const back=8+Math.floor(i/2)*11,q=track[(START-back+TN)%TN],o=i%2?28:-28;Object.assign(p,{px:q.x-Math.sin(q.a)*o,py:q.y+Math.cos(q.a)*o,a:q.a,v:0,vx:0,vy:0,idx:(START-back+TN)%TN,prog:-back,ch:1,bt:0,off:0,fin:0,skill:rnd(.86,.97),wob:rnd(0,9)})});s.place=0;s.endT=0},
  step(s,dt){for(const p of s.ps){
   let st=p.x;
@@ -320,7 +321,7 @@ const sumo={name:'Ice shove',how:'Slide, then dash to shove rivals off the melti
   c.strokeStyle='#f0443a';c.lineWidth=7;c.setLineDash([22,16]);c.beginPath();c.arc(CX,CY,R-20,0,TAU);c.stroke();c.setLineDash([]);
   for(const p of sunk)buddy(c,p.px,p.py,42*(1-p.out/.6),p.ci,{ko:1});
   for(const p of s.ps.filter(p=>!p.out).sort((a,b)=>a.py-b.py)){c.fillStyle='#8fcbe8';c.beginPath();c.ellipse(p.px-4,p.py+38,36,12,0,0,TAU);c.fill();buddy(c,p.px,p.py,42,p.ci,{lx:Math.cos(p.a),ly:Math.sin(p.a),happy:p.ds>0||s.gap});if(!p.bot)label(c,p.nm,p.px,p.py-(p.ci==1?96:76),24)}}};
-const GAMES={kart,tanks,sumo};
+const GAMES={kart,tanks,sumo,...Party({W,H,TAU,rnd,clamp,adiff,COL,buddy,label,rr,burst,pop,say})};
 
 /* ---------- match running ---------- */
 const mk=(o)=>({x:0,y:0,h:0,tap:0,score:0,...o});
@@ -328,7 +329,7 @@ function begin(g,ps,live){const s={g,ps,live,t:0,fx:[],txt:[],shake:0};GAMES[g].
 function tick(s,dt){s.t+=dt;s.shake=Math.max(0,s.shake-dt);GAMES[s.g].step(s,dt);for(const p of s.ps)p.tap=0;fxStep(s,dt)}
 const demo=g=>begin(g,[0,1,2,3].map(i=>mk({ci:(i*3+g.length)%8,nm:BOTS[i],bot:1})),0);
 const bgs=new Map();
-function backdrop(g,w){const k=g+w;let b=bgs.get(k);if(!b){for(const q of bgs.keys())if(q.startsWith(g)&&bgs.size>6)bgs.delete(q);b=document.createElement('canvas');b.width=w;b.height=Math.round(w*H/W);const c=b.getContext('2d');c.scale(w/W,w/W);GAMES[g].bg(c);bgs.set(k,b)}return b}
+function backdrop(g,w){const k=g+w;let b=bgs.get(k);if(!b){for(const q of bgs.keys())if(q.startsWith(g)&&bgs.size>14)bgs.delete(q);b=document.createElement('canvas');b.width=w;b.height=Math.round(w*H/W);const c=b.getContext('2d');c.scale(w/W,w/W);GAMES[g].bg(c);bgs.set(k,b)}return b}
 function fit(cv){const r=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return cv.getContext('2d')}
 function paint(c,s,cw,ch,cover){const k=cover?Math.max(cw/W,ch/H):Math.min(cw/W,ch/H),w=Math.round(W*k),x=(cw-w)/2,y=(ch-H*k)/2;
  c.setTransform(1,0,0,1,0,0);c.fillStyle=GAMES[s.g].bgc;c.fillRect(0,0,cw,ch);const j=s.shake&&!calm?s.shake*24:0;
@@ -338,7 +339,7 @@ let kbHk=0,hk=0;
 /* ---------- big screen ---------- */
 let role=null,room=null,me=null,st='menu',match=null,cnt=0,endAt=0,lastG='kart',code='';
 const seats=new Map(),wins=new Map();
-const demos={};
+const demos={},due={};let turnD=0;
 const freeCi=()=>{const u=new Set([...seats.values()].map(s=>s.ci));for(let i=0;i<8;i++)if(!u.has(i))return i;return -1};
 const host=()=>{for(const s of seats.values())if(s.pid!=='kb'&&!s.gone)return s.pid;return null};
 function sit(pid,nm,peer){let s=seats.get(pid);if(s){s.peer=peer;s.gone=0;s.nm=nm;const p=match?.ps.find(p=>p.pid===pid);if(p){p.bot=0;p.nm=nm}return s}
@@ -347,7 +348,7 @@ function sit(pid,nm,peer){let s=seats.get(pid);if(s){s.peer=peer;s.gone=0;s.nm=n
  return s}
 function start(g){if(g==='road')return openRoad();if(!GAMES[g])return;wake();if(![...seats.values()].some(s=>!s.gone))sit('kb','Keys',null);
  lastG=g;const ps=[...seats.values()].filter(s=>!s.gone).map(s=>mk({pid:s.pid,nm:s.nm,ci:s.ci}));
- const used=new Set([...seats.values()].map(s=>s.ci));let b=0;for(let i=0;ps.length<4&&i<8;i++)if(!used.has(i)){ps.push(mk({ci:i,nm:BOTS[(i+b++)%8],bot:1}))}
+ const used=new Set([...seats.values()].map(s=>s.ci));let b=0;for(let i=0;(ps.length<4||GAMES[g].even&&ps.length%2)&&i<8;i++)if(!used.has(i)){ps.push(mk({ci:i,nm:BOTS[(i+b++)%8],bot:1}))}
  match=begin(g,ps,1);st='count';cnt=3.4;endAt=0;$('lobby').hidden=true;$('stage').hidden=false;$('over').hidden=true;$('quit').hidden=false;share()}
 // Open road is a separate 3D game (drive.js, road.js); its 3D library loads the first time it is opened.
 let road=null,rd=null,drv=null,drvSet=false,lostDrv=null,libs=null;
@@ -373,11 +374,11 @@ async function openRoad(){if(st==='pov')return;wake();st='pov';match=null;drv=ho
   hack:p=>p?p==='kb'?kbHk:seats.get(p)?.hk:kbHk||(driver().remote&&seats.get(drv)?.hk),secret(){kbHk=kbHk?0:1},remote(p){const w=seats.get(p||driver().pid)?.w||[0,0,0];return{x:w[0],g:w[1],b:w[2]}},lost(){if(crew){let r=false;for(const p of crew)if(here(p))lostSet.delete(p);else if(!lostSet.has(p)){lostSet.add(p);r=seats.get(p)?.nm||'A player'}return r}const s=drv&&seats.get(drv);if(drv&&(!s||s.gone)){lostDrv=drv;drv=null;return true}return false},
   status(o){if(o.ph==='menu')crew=null;rd=o;share()},exit(){road=null;rd=null;crew=null;if(st==='pov')menu()}},()=>st==='pov'&&role==='screen');if(g)road=g}
 function menu(){if(road){const g=road;road=null;g.close()}rd=null;crew=null;st='menu';match=null;$('stage').hidden=true;$('lobby').hidden=false;share()}
-function finish(){st='over';const r=GAMES[match.g].rank(match);match.final=r;const w=r[0];if(w.pid)wins.set(w.pid,(wins.get(w.pid)||0)+1);
- $('wtitle').textContent=w.nm+' wins';$('wlist').replaceChildren(...r.map((p,i)=>{const l=document.createElement('li'),cv=document.createElement('canvas'),s=document.createElement('span');cv.width=cv.height=88;face(cv,p.ci,{crown:!i,happy:!i,ko:i&&i===r.length-1});s.textContent=GAMES[match.g].hud(p,match)===ord(i+1)||match.g==='kart'?ord(i+1):p.score;l.append(cv,p.nm+(p.bot?' (computer)':''),s);return l}));
+function finish(){st='over';const G=GAMES[match.g],r=G.rank(match);match.final=r;const w=r[0],at=p=>G.place?G.place(p,match):r.indexOf(p)+1;for(const p of G.champs?G.champs(match):[w])if(p.pid)wins.set(p.pid,(wins.get(p.pid)||0)+1);
+ $('wtitle').textContent=G.title?G.title(match):w.nm+' wins';$('wlist').replaceChildren(...r.map((p,i)=>{const l=document.createElement('li'),cv=document.createElement('canvas'),s=document.createElement('span');cv.width=cv.height=88;face(cv,p.ci,{crown:at(p)===1,happy:at(p)===1,ko:at(p)>1&&i===r.length-1});s.textContent=G.res?G.res(p):GAMES[match.g].hud(p,match)===ord(i+1)||match.g==='kart'?ord(i+1):p.score;l.append(cv,p.nm+(p.bot?' (computer)':''),s);return l}));
  $('over').hidden=false;$('quit').hidden=true;$('again').focus({preventScroll:true});[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.12),i*130));share()}
 let sent='',sentT=0;
-function share(){if(role!=='screen'||!room)return;const ps={};for(const s of seats.values()){const p=match?.ps.find(p=>p.pid===s.pid);ps[s.pid]=p?{ci:s.ci,t:st==='over'?'':String(GAMES[match.g].stat(p,match)),r:GAMES[match.g].ready(p)?1:0,k:st==='over'?match.final.indexOf(p)+1:0}:{ci:s.ci}}
+function share(){if(role!=='screen'||!room)return;const ps={};for(const s of seats.values()){const p=match?.ps.find(p=>p.pid===s.pid);ps[s.pid]=p?{ci:s.ci,t:st==='over'?'':String(GAMES[match.g].stat(p,match)),r:GAMES[match.g].ready(p)?1:0,k:st==='over'?GAMES[match.g].place?.(p,match)??match.final.indexOf(p)+1:0}:{ci:s.ci}}
  const o={role:'screen',code,vis:document.hidden?0:1,st,g:match?match.g:lastG,host:host(),hn:seats.get(host())?.nm||'',ps,...(st==='pov'?{rd,dn:driver().name}:{})},j=JSON.stringify(o);if(j===sent)return;sent=j;sentT=performance.now();room.presence(o).catch(()=>{})}
 const nameOf=v=>String(v||'').replace(/[^\p{L}\p{N} '._-]/gu,'').trim().slice(0,10)||'Player';
 function hear(peers){const here=new Set();for(const q of peers){const d=q.presence||{};if(q.sameTab){me=q.peer;continue}if(d.role!=='pad'||typeof d.pid!=='string'||d.pid.length>24||d.pid==='kb')continue;if(d.to!==me)continue;
@@ -392,15 +393,15 @@ function kb(){const s=seats.get('kb');if(!s)return;s.x=(keys.ArrowRight||keys.Ke
 let last=0,acc=0,frame=0;
 function loop(now){if(role!=='screen')return;requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000||0);last=now;frame++;
  for(const s of[...seats.values()])if(s.gone){const a=now-s.gone;if(a>2000){const p=match?.ps.find(p=>p.pid===s.pid);if(p)p.bot=1}if(a>8000&&st==='menu'){seats.delete(s.pid);share()}}
- if(st==='menu'){acc+=dt;if(!calm||frame<3)if(frame%2){for(const g in GAMES){let d=demos[g];if(!d||GAMES[g].done(d))d=demos[g]=demo(g);const n=Math.min(6,Math.round(acc*60));for(let i=0;i<n;i++)tick(d,1/60);if(calm)for(let i=0;i<90;i++)tick(d,1/60);const cv=$('demo-'+g),c=fit(cv);paint(c,d,cv.width,cv.height,1)}acc=0}
+ if(st==='menu'){const ks=Object.keys(GAMES);for(const g of ks)due[g]=Math.min(.1,(due[g]||0)+dt);if(!calm||frame<ks.length*2)for(let j=0;j<3;j++){const g=ks[turnD++%ks.length],cv=$('demo-'+g),q=cv.getBoundingClientRect();if(q.bottom<0||q.top>innerHeight)continue;let d=demos[g];if(!d||GAMES[g].done(d))d=demos[g]=demo(g);const n=Math.round(due[g]*60);due[g]-=n/60;for(let i=0;i<n;i++)tick(d,1/60);if(calm)for(let i=0;i<90;i++)tick(d,1/60);const c=fit(cv);paint(c,d,cv.width,cv.height,1)}
   sofa(now/1000);return}
  if(st==='pov')return;
  kb();acc+=dt;while(acc>=1/60){acc-=1/60;if(st==='count'){const a=Math.ceil(cnt-.4);cnt-=1/60;const b=Math.ceil(cnt-.4);if(b<a)snd(b>0?440:880,b>0?.12:.4,'square',.07);if(cnt<=.4){st='play';for(const s of seats.values())s.taps=0;share()}}
   else{if(st==='play'){for(const p of match.ps){const s=p.pid&&seats.get(p.pid);if(s&&!p.bot){p.x=s.x;p.y=s.y;p.h=s.h;p.tap=s.taps;s.taps=0;p.hk=s.pid==='kb'?kbHk:s.hk||0;}else p.hk=0}}
-   if(st==='play'||match.g!=='sumo')tick(match,1/60);else fxStep(match,1/60);
+   if(st==='play'||match.g!=='sumo'&&!GAMES[match.g].hold)tick(match,1/60);else fxStep(match,1/60);
    if(st==='play'&&!endAt&&GAMES[match.g].done(match))endAt=match.t+1.1;if(st==='play'&&endAt&&match.t>=endAt)finish()}}
  const cv=$('cv'),c=fit(cv);paint(c,match,cv.width,cv.height,0);hud(c);if(now-sentT>200)share()}
-function hud(c){const n=match.ps.length,w=Math.min(190,1500/n),x0=W/2-n*w/2;match.ps.forEach((p,i)=>{const x=x0+i*w;rr(c,x+4,8,w-8,50,25,'#1d1a16');rr(c,x+4,8,50,50,25,COL[p.ci][0]);buddy(c,x+29,37,16,p.ci);c.font=font(26);c.textBaseline='middle';c.fillStyle='#fff';c.textAlign='right';c.fillText(GAMES[match.g].hud(p,match),x+w-20,34);c.font=font(20);c.textAlign='left';c.fillText(p.nm,x+61,34,w-125)});
+function hud(c){const n=match.ps.length,w=Math.min(190,1500/n),x0=W/2-n*w/2;match.ps.forEach((p,i)=>{const x=x0+i*w;rr(c,x+4,8,w-8,50,25,'#1d1a16');rr(c,x+4,8,50,50,25,COL[p.ci][0]);buddy(c,x+29,37,16,p.ci);c.font=font(26);c.textBaseline='middle';c.fillStyle='#fff';c.textAlign='right';const v=String(GAMES[match.g].hud(p,match)),vw=c.measureText(v).width;c.fillText(v,x+w-20,34);c.font=font(20);c.textAlign='left';c.fillText(p.nm,x+61,34,Math.max(30,w-90-vw))});
  if(st==='count'){c.fillStyle='#1d1a1680';c.fillRect(-W,-H,W*3,H*3);const k=Math.ceil(cnt-.4);label(c,k>3?'3':String(k||1),W/2,H/2-30,260,'#ffc917');label(c,GAMES[match.g].name,W/2,H/2+140,64);if(seats.has('kb'))label(c,'Keyboard: arrow keys to move, space to '+GAMES[match.g].btn.toLowerCase(),W/2,H/2+215,34)}
  else if(st==='play'&&match.t<.8)label(c,'Go!',W/2,H/2,220,'#ffc917')}
 function sofa(t){const cv=$('sofa'),c=fit(cv),r=cv.width/(cv.clientWidth||1),w=cv.width/r,h=cv.height/r;c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);
@@ -442,7 +443,7 @@ let wv=[0,0,0],wheel=null,alone=null;
 const wheelOff=()=>{if(wheel){const w=wheel;wheel=null;w.close()}};
 let want=null,to=null,inp=[0,0,0,0],cmd=['',0],scr=null,shown='';
 function toPad(){role='pad';st='menu';match=null;$('lobby').hidden=true;$('stage').hidden=true;$('pad').hidden=false;$('nm').value=mem.get(LS,'ca-name')||'';if(!$('nm').value)$('nm').placeholder=BOTS[Math.random()*8|0];face($('pface'),4,{happy:1});
- $('pgames').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="pick" data-g="${k}">${g.name}<small>${g.ctl==='steer'?'Steer and boost':'Stick and '+g.btn.toLowerCase()}</small></button>`).join('')+'<button class="pick" data-g="road">Open road<small>Steer with your phone</small></button>';
+ $('pgames').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="pick" data-g="${k}">${g.name}<small>${(g.ctl==='steer'?'Steer and ':'Stick and ')+g.btn.toLowerCase()}</small></button>`).join('')+'<button class="pick" data-g="road">Open road<small>Steer with your phone</small></button>';
  room.leave();room.presence({role:'pad',code:null,vis:null,st:null,g:null,host:null,hn:null,ps:null,rd:null,dn:null});draw();if(want){const w=want;want=null;$('cd').value=w}}
 function joinNow(){const c=$('cd').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){$('pnet').textContent='Type the four letters shown on the big screen.';$('cd').focus();return}const n=$('nm').value.trim();if(n)mem.set(LS,'ca-name',n);$('nm').blur();$('cd').blur();want=c;to=null;mem.set(SS,'ca-want',c);$('pnet').textContent='Connecting to '+c+'…';push();room.join(c);awake()}
 $('jb').onclick=joinNow;for(const i of['nm','cd'])$(i).addEventListener('keydown',e=>{if(e.key==='Enter')i==='nm'&&!$('cd').value?$('cd').focus():joinNow()});
@@ -454,7 +455,7 @@ function look(peers){const S=peers.filter(p=>p.presence?.role==='screen'&&typeof
  if(scr&&scr.peer!==to){to=scr.peer;push()}
  draw()}
 function draw(){const d=scr?.presence,m=d?.ps?.[pid];const race=d?.st==='pov'&&(d.rd?.drv===pid||!!d.rd?.ps&&Object.hasOwn(d.rd.ps,pid));if(!race)wheelOff();
- if(!scr){$('pmenu').hidden=true;$('pname').textContent='Couch arcade';$('pstat').textContent=want?'Looking for screen '+want+'…':'Phone controller';return show('pjoin')}
+ if(!scr){$('pmenu').hidden=true;$('pname').textContent='Martel\'s Arcade';$('pstat').textContent=want?'Looking for screen '+want+'…':'Phone controller';return show('pjoin')}
  $('pname').textContent=nameOf($('nm').value||$('nm').placeholder);
  if(!m){$('pstat').textContent='Joining…';$('pwt').textContent='Joining the sofa';$('pws').textContent='If this takes a while, the sofa may be full. It seats eight.';return show('pwait')}
  const ci=clamp(num(m.ci)|0,0,7);if($('pad').dataset.ci!==String(ci)){$('pad').dataset.ci=ci;$('pad').style.setProperty('--c',COL[ci][0]);$('pad').style.setProperty('--t',COL[ci][2])}

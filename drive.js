@@ -8,6 +8,7 @@ const Drive = (() => {
   const save = () => store.set('ca-road', set);
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v, D = 180 / Math.PI;
   const MODES = [
+    { id: 'race', name: 'Race', how: 'Side by side on one course. First to the finish line wins.', split: 1 },
     { id: 'endless', name: 'Endless highway', how: 'Weave through traffic and go as far as you can.' },
     { id: 'trial', name: 'Time trial', how: 'One course, three checkpoints, fastest time wins.' },
     { id: 'free', name: 'Free drive', how: 'No damage and no clock. Just practise.' },
@@ -105,8 +106,8 @@ const Drive = (() => {
   }
   const btn = (c, t, lite) => `<button data-c="${c}"${lite ? ' class="lite"' : ''}>${t}</button>`;
   const html = {
-    menu: (o = {}) => `<div class="top"><h2>Open road</h2>${btn('settings', 'Settings', 1)}${btn('exit', 'Exit', 1)}</div>${o.note ? `<p>${o.note}</p>` : ''}<div class="modes">${MODES.map(m => `<button class="mode" data-c="${m.id === 'trial' ? 'courses' : 'start:' + m.id}"><b>${m.name}</b><span>${m.how}</span>${o.best?.[m.id] ? `<em>${o.best[m.id]}</em>` : ''}</button>`).join('')}</div>${o.next ? `<div class="row">${btn('next', 'Change driver', 1)}</div>` : ''}`,
-    courses: (o = {}) => `<div class="top"><h2>Time trial</h2>${btn('modes', 'Back', 1)}</div><div class="modes">${COURSES.map(c => `<button class="mode" data-c="start:trial:${c.id}"><b>${c.name}</b><span>${(c.len / 1000).toFixed(1)} km</span>${o.best?.[c.id] ? `<em>${o.best[c.id]}</em>` : ''}</button>`).join('')}</div>`,
+    menu: (o = {}) => `<div class="top"><h2>Open road</h2>${btn('settings', 'Settings', 1)}${btn('exit', 'Exit', 1)}</div>${o.note ? `<p>${o.note}</p>` : ''}<div class="modes">${MODES.filter(m => !m.split || o.split === 1).map(m => `<button class="mode${m.split ? ' wide' : ''}" data-c="${m.id === 'trial' ? 'courses' : m.id === 'race' ? 'courses:race' : 'start:' + m.id}"><b>${m.name}</b><span>${m.how}</span>${o.best?.[m.id] ? `<em>${o.best[m.id]}</em>` : ''}</button>`).join('')}</div>${o.next || o.split === 0 || o.split === 1 ? `<div class="row">${o.split === 1 ? btn('split', 'One at a time', 1) : o.split === 0 ? btn('split', 'Race together', 1) : ''}${o.next ? btn('next', o.split === 1 ? 'Swap players' : 'Change driver', 1) : ''}</div>` : ''}`,
+    courses: (o = {}) => `<div class="top"><h2>${o.race ? 'Race' : 'Time trial'}</h2>${btn('modes', 'Back', 1)}</div><div class="modes">${COURSES.map(c => `<button class="mode" data-c="start:${o.race ? 'race' : 'trial'}:${c.id}"><b>${c.name}</b><span>${(c.len / 1000).toFixed(1)} km</span>${!o.race && o.best?.[c.id] ? `<em>${o.best[c.id]}</em>` : ''}</button>`).join('')}</div>`,
     pause: () => `<h2>Paused</h2><div class="row">${btn('resume', 'Resume')}${btn('restart', 'Restart', 1)}${btn('settings', 'Settings', 1)}${btn('modes', 'Change mode', 1)}${btn('exit', 'Exit', 1)}</div>`
   };
   // where: 'phone' = steering another screen, 'pc' = no touch, 'solo' = everything on this device
@@ -141,7 +142,7 @@ const Drive = (() => {
         if (!p.isConnected) return;
         if (k !== 'ok') { $('#c-t').textContent = 'Tilt isn’t available'; $('#c-p').textContent = WHY[k]; $('[data-c=go]').hidden = $('[data-c=set]').hidden = true; $('.gauge').hidden = $('.bar').hidden = true; const t = $('[data-c=touch]'); t.className = ''; t.textContent = 'Use touch steering'; return; }
         $('#c-t').textContent = 'Hold it like a wheel'; $('#c-p').textContent = 'Hold your phone sideways, however feels natural, and keep still for a moment.'; tilt.ready = false; began = performance.now();
-        const loop = n => { raf = requestAnimationFrame(loop); const dt = Math.min(.1, (n - last) / 1000); last = n;
+        const loop = n => { if (!p.isConnected) return end(false); raf = requestAnimationFrame(loop); const dt = Math.min(.1, (n - last) / 1000); last = n;
           if (!auto) { const r = recent(500); still = r && n - began > 500 && r.n > 3 && r.spread < 2.5 ? Math.min(1, still + dt / .9) : 0; if (r) tilt.neutral = r.mean; if (still >= 1) { auto = true; centre(); done(); } }
           const a = clamp(raw() - tilt.neutral, -90, 90), out = tiltSteer(), pc = v => 50 + clamp(v / 60, -1, 1) * 46;
           $('.w').setAttribute('transform', `rotate(${a} 100 100)`); $('.d').style.left = pc(a) + '%'; $('.dz').style.left = pc(-set.dead) + '%'; $('.dz').style.right = 100 - pc(set.dead) + '%'; $('.gauge').classList.toggle('ok', auto);
@@ -157,22 +158,27 @@ const Drive = (() => {
     const root = document.createElement('div'); root.className = 'dr wide pad'; document.body.append(root);
     root.innerHTML = `<div class="stat"></div><div class="face"><div>${WHEEL}<p><span>0</span><small>km/h</small></p></div></div>`;
     { let n = 0, t = 0; const f = root.querySelector('.face>div'); f.style.pointerEvents = 'auto'; f.onclick = () => { const w = performance.now(); n = w - t < 700 ? n + 1 : 1; t = w; if (n === 5) { n = 0; secret?.(); } }; }
-    let ph = '', rd = {}, raf = 0, sent = '', busy = false, dead = false;
+    let ph = '', rd = {}, raf = 0, sent = '', busy = false, dead = false, boss = true;
     const q = s => root.querySelector(s), onCmd = async c => {
       if (busy) return;
       if (c === 'centre') { if (centre()) toast(root, 'Centre set', 1); return; }
-      if (c === 'settings') { if (ph === 'run' || ph === 'count') cmd('pause'); busy = true; settings(root, 'phone', () => { busy = false; ctl.mode(); ph = ''; update(rd); }); return; }
-      if (c === 'courses') return void panel(root, html.courses(), onCmd);
-      if (c === 'modes' && ph === 'menu') return void panel(root, html.menu(rd), onCmd);
+      if (c === 'ready') { landscape(); busy = true; await prepare(root); busy = false; if (dead) return; ctl.mode(); ph = ''; update(rd); return; }
+      if (c === 'settings') { if (boss && (ph === 'run' || ph === 'count')) cmd('pause'); busy = true; settings(root, 'phone', () => { busy = false; ctl.mode(); ph = ''; update(rd); }); return; }
+      if (c.startsWith('courses')) return void panel(root, html.courses({ race: c === 'courses:race' }), onCmd);
+      if (c === 'modes' && ph === 'menu') return void panel(root, html.menu(menuOpt()), onCmd);
       if (c.startsWith('start:')) { landscape(); busy = true; const ok = await prepare(root); busy = false; if (dead) return; ctl.mode(); if (ok) { cmd(c); panel(root, `<p>Get ready…</p>`, () => {}, 1); setTimeout(() => { if (!dead && ph === 'menu' && !busy) { ph = ''; update(rd); } }, 4000); } else { ph = ''; update(rd); } return; }
       cmd(c); };
     const ctl = controls(root, onCmd); ctl.mode(); const re = () => fit(root); re(); addEventListener('resize', re);
     const loop = () => { raf = requestAnimationFrame(loop); const i = ctl.get(), on = ph === 'run' || ph === 'count', a = on && !busy ? [Math.round(i.x * 100) / 100, i.g, i.b] : [0, 0, 0], j = a.join(); q('.face .w').setAttribute('transform', `rotate(${i.x * 100} 100 100)`); if (j !== sent) { sent = j; input(a); } }; loop();
+    let seen = ''; const menuOpt = () => ({ next: rd.next, split: rd.split === 0 || rd.split === 1 ? rd.split : undefined, note: rd.n > 1 ? (rd.n | 0) + ' players race together in split screen.' : '' });
     function update(d) {
       rd = d; q('.face span').textContent = d.sp | 0; q('.face small').textContent = d.un === 'mph' ? 'mph' : 'km/h'; q('.stat').textContent = String(d.tx || '').slice(0, 60);
-      if (d.ph === ph || busy) return; ph = d.ph; const run = ph === 'run' || ph === 'count'; root.classList.toggle('nopedals', !run); ctl.tools(run ? ['view', 'pause', 'restart', 'settings', 'exit'] : []); if (!run) ctl.rest();
-      if (ph === 'load') panel(root, '<h2>Building the road…</h2>', () => {}, 1); else if (ph === 'menu') panel(root, html.menu(d), onCmd); else if (ph === 'pause') panel(root, html.pause(), onCmd, 1);
-      else if (ph === 'over') { const p = panel(root, `<h2></h2><p></p><div class="row">${btn('restart', 'Drive again')}${btn('modes', 'Change mode', 1)}${d.next ? btn('next', 'Next driver', 1) : ''}${btn('exit', 'Exit', 1)}</div>`, onCmd, 1); p.querySelector('h2').textContent = String(d.rt || '').slice(0, 40); p.querySelector('p').textContent = String(d.rs || '').slice(0, 90); }
+      const lead = d.boss !== 0, run = d.ph === 'run' || d.ph === 'count'; if (busy && !boss && run) { if (tilt.up && set.steer === 'tilt' && !tilt.ready) centre(); panel(root, ''); busy = false; ctl.mode(); ph = ''; }
+      const key = lead ? d.n + '/' + d.split : ''; if (busy || d.ph === ph && lead === boss && (ph !== 'menu' || key === seen)) return; ph = d.ph; boss = lead; seen = key; root.classList.toggle('nopedals', !run); ctl.tools(run ? boss ? ['view', 'pause', 'restart', 'settings', 'exit'] : ['view'] : []); if (!run) ctl.rest();
+      if (!boss && !run) { const p = panel(root, `<h2></h2><p class="m"></p><p class="b"></p><div class="row">${ph === 'menu' && !self.NO_TILT && set.steer === 'tilt' ? btn('ready', tilt.ready ? 'Set up tilt again' : 'Set up tilt steering') : ''}${btn('settings', 'Steering settings', 1)}</div>`, onCmd, 1), who = String(d.bn || 'Player 1').slice(0, 10);
+        p.querySelector('h2').textContent = ph === 'menu' ? 'You\u2019re in the race' : ph === 'pause' ? 'Paused' : ph === 'over' ? String(d.rt || 'Race over').slice(0, 40) : 'Building the road…'; p.querySelector('.m').textContent = ph === 'over' ? String(d.rs || '').slice(0, 90) : ph === 'menu' ? 'Find your name on the big screen to see your part of it.' : ''; p.querySelector('.b').textContent = ph === 'load' ? '' : who + (ph === 'menu' ? ' is picking the road.' : ' chooses what\u2019s next.'); return; }
+      if (ph === 'load') panel(root, '<h2>Building the road…</h2>', () => {}, 1); else if (ph === 'menu') panel(root, html.menu(menuOpt()), onCmd); else if (ph === 'pause') panel(root, html.pause(), onCmd, 1);
+      else if (ph === 'over') { const p = panel(root, `<h2></h2><p></p><div class="row">${btn('restart', 'Drive again')}${btn('modes', 'Change mode', 1)}${d.next ? btn('next', d.n > 1 ? 'Swap players' : 'Next driver', 1) : ''}${btn('exit', 'Exit', 1)}</div>`, onCmd, 1); p.querySelector('h2').textContent = String(d.rt || '').slice(0, 40); p.querySelector('p').textContent = String(d.rs || '').slice(0, 90); }
       else panel(root, '');
     }
     return { update, close() { dead = true; cancelAnimationFrame(raf); removeEventListener('resize', re); input([0, 0, 0]); root.remove(); } };

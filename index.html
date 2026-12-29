@@ -87,7 +87,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 #fire.wait span{opacity:.45}
 #prank{font-size:64px}
 .card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;flex:1 0 auto}
-</style><link rel="stylesheet" href="drive.css"></head><body>
+</style><link rel="stylesheet" href="drive.css?v=3"></head><body>
 
 <main id="lobby" hidden>
  <header><h1>Couch arcade</h1>
@@ -134,7 +134,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 </main>
 
 <script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="net.js"></script>
-<script src="drive.js"></script>
+<script src="drive.js?v=3"></script>
 <script>{
 const $=i=>document.getElementById(i),TAU=Math.PI*2,W=1600,H=900;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,num=v=>Number.isFinite(v)?v:0;
@@ -348,19 +348,27 @@ function start(g){if(g==='road')return openRoad();if(!GAMES[g])return;wake();if(
 // Open road is a separate 3D game (drive.js, road.js); its 3D library loads the first time it is opened.
 let road=null,rd=null,drv=null,drvSet=false,lostDrv=null,libs=null;
 const lib=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.append(e)});
-const roadLibs=()=>libs||(libs=lib('three.min.js').then(()=>lib('road.js')).catch(e=>{libs=null;throw e}));
+const roadLibs=()=>libs||(libs=lib('three.min.js').then(()=>lib('road.js?v=3')).catch(e=>{libs=null;throw e}));
 const coarse=()=>matchMedia('(pointer:coarse)').matches;
 async function launch(o,alive){const w=document.createElement('div');w.className='dr';document.body.append(w);Drive.fit(w);Drive.panel(w,'<h2>Loading Open road…</h2>',()=>{},1);
  try{await roadLibs()}catch{Drive.panel(w,'<h2>Open road didn\u2019t load</h2><p>Check your internet and try again.</p><div class="row">'+Drive.btn('x','Back')+'</div>',()=>{w.remove();o.exit()},1);return null}
  w.remove();if(!alive())return null;try{navigator.wakeLock?.request('screen').catch(()=>{})}catch{}
  return Road.open({phone,touch:coarse(),audio:()=>{wake();return AC},muted:()=>mute,...o})}
 const phonesOn=()=>[...seats.values()].filter(s=>s.pid!=='kb'&&!s.gone).map(s=>s.pid);
-function driver(){if(!drvSet&&!lostDrv&&!drv)drv=host();const s=drv&&seats.get(drv);return s&&!s.gone?{name:s.nm,remote:true,pid:drv}:{name:coarse()?'this device':'the keyboard',remote:false,pid:null}}
-async function openRoad(){if(st==='pov')return;wake();st='pov';match=null;drv=host();drvSet=false;lostDrv=null;rd={ph:'load',drv};$('stage').hidden=true;$('lobby').hidden=true;share();
- const g=await launch({solo:false,driver,canNext:()=>phonesOn().length>0,next(){const l=[...phonesOn(),null];drv=l[(l.indexOf(drv)+1)%l.length];drvSet=true},
-  hack:()=>kbHk||(driver().remote&&seats.get(drv)?.hk),secret(){kbHk=kbHk?0:1},remote(){const w=seats.get(drv)?.w||[0,0,0];return{x:w[0],g:w[1],b:w[2]}},lost(){const s=drv&&seats.get(drv);if(drv&&(!s||s.gone)){lostDrv=drv;drv=null;return true}return false},
-  status(o){rd=o;share()},exit(){road=null;rd=null;if(st==='pov')menu()}},()=>st==='pov'&&role==='screen');if(g)road=g}
-function menu(){if(road){const g=road;road=null;g.close()}rd=null;st='menu';match=null;$('stage').hidden=true;$('lobby').hidden=false;share()}
+// Split screen: up to four race at once. `crew` is who is in the current race, `turn` moves the line along when more want to play.
+let split=true,turn=0,crew=null;const lostSet=new Set();
+const able=()=>{const l=phonesOn();if(seats.has('kb'))l.push('kb');return l};
+const line=()=>{const l=able(),n=l.length;return !split||n<2?[]:n<5?l:Array.from({length:4},(_,i)=>l[(turn+i)%n])};
+const racer=p=>{const s=seats.get(p);return{pid:p,name:s?.nm||'Player',col:s?COL[s.ci][0]:'#d22a1c'}};
+const here=p=>p==='kb'?seats.has('kb'):!!(seats.get(p)&&!seats.get(p).gone);
+function driver(){if(crew||line().length){const p=(crew||line()).find(x=>x!=='kb'&&here(x))||phonesOn()[0];return p?{name:seats.get(p).nm,remote:true,pid:p}:{name:'the keyboard',remote:false,pid:null}}
+ if(!drvSet&&!lostDrv&&!drv)drv=host();const s=drv&&seats.get(drv);return s&&!s.gone?{name:s.nm,remote:true,pid:drv}:{name:coarse()?'this device':'the keyboard',remote:false,pid:null}}
+async function openRoad(){if(st==='pov')return;wake();st='pov';match=null;drv=host();drvSet=false;lostDrv=null;crew=null;turn=0;lostSet.clear();rd={ph:'load',drv};$('stage').hidden=true;$('lobby').hidden=true;share();
+ const g=await launch({solo:false,driver,canNext:()=>line().length?able().length>4:phonesOn().length>0,line:()=>line().map(racer),crew(){const l=line();lostSet.clear();crew=l.length?l:null;return crew&&crew.map(racer)},here,canSplit:()=>able().length>1,toggle(){split=!split;crew=null;drv=host();drvSet=false},won(p){if(seats.has(p))wins.set(p,(wins.get(p)||0)+1)},
+  next(){crew=null;if(line().length){turn=(turn+4)%able().length;return}const l=[...phonesOn(),null];drv=l[(l.indexOf(drv)+1)%l.length];drvSet=true},
+  hack:p=>p?p==='kb'?kbHk:seats.get(p)?.hk:kbHk||(driver().remote&&seats.get(drv)?.hk),secret(){kbHk=kbHk?0:1},remote(p){const w=seats.get(p||driver().pid)?.w||[0,0,0];return{x:w[0],g:w[1],b:w[2]}},lost(){if(crew){let r=false;for(const p of crew)if(here(p))lostSet.delete(p);else if(!lostSet.has(p)){lostSet.add(p);r=seats.get(p)?.nm||'A player'}return r}const s=drv&&seats.get(drv);if(drv&&(!s||s.gone)){lostDrv=drv;drv=null;return true}return false},
+  status(o){if(o.ph==='menu')crew=null;rd=o;share()},exit(){road=null;rd=null;crew=null;if(st==='pov')menu()}},()=>st==='pov'&&role==='screen');if(g)road=g}
+function menu(){if(road){const g=road;road=null;g.close()}rd=null;crew=null;st='menu';match=null;$('stage').hidden=true;$('lobby').hidden=false;share()}
 function finish(){st='over';const r=GAMES[match.g].rank(match);match.final=r;const w=r[0];if(w.pid)wins.set(w.pid,(wins.get(w.pid)||0)+1);
  $('wtitle').textContent=w.nm+' wins';$('wlist').replaceChildren(...r.map((p,i)=>{const l=document.createElement('li'),cv=document.createElement('canvas'),s=document.createElement('span');cv.width=cv.height=88;face(cv,p.ci,{crown:!i,happy:!i,ko:i&&i===r.length-1});s.textContent=GAMES[match.g].hud(p,match)===ord(i+1)||match.g==='kart'?ord(i+1):p.score;l.append(cv,p.nm+(p.bot?' (computer)':''),s);return l}));
  $('over').hidden=false;$('quit').hidden=true;$('again').focus({preventScroll:true});[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.12),i*130));share()}
@@ -370,10 +378,10 @@ function share(){if(role!=='screen'||!room)return;const ps={};for(const s of sea
 const nameOf=v=>String(v||'').replace(/[^\p{L}\p{N} '._-]/gu,'').trim().slice(0,10)||'Player';
 function hear(peers){const here=new Set();for(const q of peers){const d=q.presence||{};if(q.sameTab){me=q.peer;continue}if(d.role!=='pad'||typeof d.pid!=='string'||d.pid.length>24||d.pid==='kb')continue;if(d.to!==me)continue;
   const s=sit(d.pid,nameOf(d.nm),q.peer);if(!s)continue;here.add(d.pid);const i=Array.isArray(d.i)?d.i:[];s.x=clamp(num(i[0]),-1,1);s.y=clamp(num(i[1]),-1,1);s.h=i[2]?1:0;const w=Array.isArray(d.w)?d.w:[];s.w=[clamp(num(w[0]),-1,1),w[1]?1:0,w[2]?1:0];s.hk=d.hk?1:0;const n=num(i[3]);if(s.n!==null&&n>s.n)s.taps=1;s.n=n;
-  const c=Array.isArray(d.c)?d.c:[],k=num(c[1]);if(s.k!==null&&k>s.k&&String(c[0]).startsWith('rd:')){if(road&&driver().pid===d.pid)road.cmd(c[0].slice(3))}
+  const c=Array.isArray(d.c)?d.c:[],k=num(c[1]);if(s.k!==null&&k>s.k&&String(c[0]).startsWith('rd:')){const o=c[0].slice(3);if(road&&(driver().pid===d.pid||o==='view'&&crew?.includes(d.pid)))road.cmd(o,d.pid)}
   else if(s.k!==null&&k>s.k&&d.pid===host()){if(c[0]==='road'&&(st==='menu'||st==='over'))openRoad();else if(c[0]==='menu'){if(st!=='menu')menu()}else if(c[0]==='again'){if(st==='over')start(lastG)}else if(Object.hasOwn(GAMES,c[0])&&(st==='menu'||st==='over'))start(c[0])}s.k=k}
  for(const s of seats.values())if(s.pid!=='kb'&&!here.has(s.pid)&&!s.gone){s.gone=performance.now();s.x=s.y=s.h=0;s.w=null}
- if(road){const s=lostDrv&&seats.get(lostDrv);if(s&&!s.gone&&!drv){drv=lostDrv;lostDrv=null}const p=driver().pid;if(p!==hear.p){hear.p=p;road.refresh()}}
+ if(road){const s=lostDrv&&seats.get(lostDrv);if(s&&!s.gone&&!drv){drv=lostDrv;lostDrv=null}const p=driver().pid+'/'+line().map(x=>x+seats.get(x).nm)+'/'+able().length;if(p!==hear.p){hear.p=p;road.refresh()}}
  share()}
 const keys={};
 function kb(){const s=seats.get('kb');if(!s)return;s.x=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);s.y=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);const m=Math.hypot(s.x,s.y);if(m>1){s.x/=m;s.y/=m}s.h=keys.Space?1:0}
@@ -409,7 +417,7 @@ function showCode(){mem.set(SS,'ca-code',code);$('code').textContent=code;const 
  const q=qrcode(0,'M');q.addData(base+'#'+code);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x+2} ${y+2}h1v1h-1z`;
  $('qr').setAttribute('viewBox',`0 0 ${n+4} ${n+4}`);$('qr').innerHTML=`<path fill="#fff" d="M0 0h${n+4}v${n+4}H0z"/><path fill="#1d1a16" d="${d}"/>`}
 function toScreen(){role='screen';$('pad').hidden=true;$('lobby').hidden=false;code=mem.get(SS,'ca-code')||newCode();showCode();
- $('cards').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="card" data-g="${k}"><canvas id="demo-${k}"></canvas><div><h3>${g.name}</h3><p>${g.how}</p></div></button>`).join('')+'<button class="card" data-g="road"><img src="road.jpg" alt=""><div><h3>Open road</h3><p>First-person driving. Your phone is the steering wheel.</p></div></button>';
+ $('cards').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="card" data-g="${k}"><canvas id="demo-${k}"></canvas><div><h3>${g.name}</h3><p>${g.how}</p></div></button>`).join('')+'<button class="card" data-g="road"><img src="road.jpg" alt=""><div><h3>Open road</h3><p>3D driving. Your phone is the wheel. Up to 4 race in split screen.</p></div></button>';
  last=performance.now();requestAnimationFrame(loop);room.presence({to:null,pid:null,nm:null,i:null,w:null,hk:null,c:null});room.host(code,()=>{code=newCode();showCode();sent='';share();return code});sent='';share();awake()}
 let wl=null;const awake=async()=>{try{if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}catch{}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
 $('cards').onclick=e=>{const b=e.target.closest('[data-g]');if(b)start(b.dataset.g)};
@@ -441,14 +449,14 @@ function look(peers){const S=peers.filter(p=>p.presence?.role==='screen'&&typeof
  scr=want&&(S.find(p=>p.peer===to)||S.find(p=>p.presence.code===want))||null;
  if(scr&&scr.peer!==to){to=scr.peer;push()}
  draw()}
-function draw(){const d=scr?.presence,m=d?.ps?.[pid];if(!d||d.st!=='pov'||d.rd?.drv!==pid)wheelOff();
+function draw(){const d=scr?.presence,m=d?.ps?.[pid];const race=d?.st==='pov'&&(d.rd?.drv===pid||!!d.rd?.ps&&Object.hasOwn(d.rd.ps,pid));if(!race)wheelOff();
  if(!scr){$('pmenu').hidden=true;$('pname').textContent='Couch arcade';$('pstat').textContent=want?'Looking for screen '+want+'…':'Phone controller';return show('pjoin')}
  $('pname').textContent=nameOf($('nm').value||$('nm').placeholder);
  if(!m){$('pstat').textContent='Joining…';$('pwt').textContent='Joining the sofa';$('pws').textContent='If this takes a while, the sofa may be full. It seats eight.';return show('pwait')}
  const ci=clamp(num(m.ci)|0,0,7);if($('pad').dataset.ci!==String(ci)){$('pad').dataset.ci=ci;$('pad').style.setProperty('--c',COL[ci][0]);$('pad').style.setProperty('--t',COL[ci][2])}
  const boss=d.host===pid,g=GAMES[Object.hasOwn(GAMES,d.g)?d.g:'kart'],fk=ci+d.st+m.k;if($('pface').dataset.k!==fk){$('pface').dataset.k=fk;face($('pface'),ci==6?6:ci,{crown:m.k===1,happy:d.st==='over'&&m.k===1})}
  $('pmenu').hidden=!(boss&&(d.st==='play'||d.st==='count'));
- if(d.st==='pov'){$('pstat').textContent='Open road';if(d.rd?.drv===pid){if(!wheel)wheel=Drive.pad(c=>order('rd:'+c),w=>{wv=w;push()},powerTap);wheel.update(d.rd);return}$('pwt').textContent=nameOf(d.dn)+' is driving';$('pws').textContent='Watch the big screen. You can swap drivers after this run.';return show('pwait')}
+ if(d.st==='pov'){$('pstat').textContent='Open road';if(race){if(!wheel)wheel=Drive.pad(c=>order('rd:'+c),w=>{wv=w;push()},powerTap);wheel.update({...d.rd,...d.rd.ps?.[pid],boss:d.rd.drv===pid?1:0});return}$('pwt').textContent=d.rd?.n>1?'This race is full':nameOf(d.dn)+' is driving';$('pws').textContent=d.rd?.n>1?'Four can race at once. You can swap in after this one.':'Watch the big screen. You can join in after this run.';return show('pwait')}
  if(d.st==='menu'){$('pstat').textContent='You are on the sofa';if(boss)return show('ppick');$('pwt').textContent=nameOf(d.hn)+' is picking a game';$('pws').textContent='Watch the big screen.';return show('pwait')}
  if(m.t===undefined){$('pstat').textContent='';$('pwt').textContent='You are in the next game';$('pws').textContent='This one is already full.';return show('pwait')}
  if(d.st==='over'){$('pstat').textContent=g.name;$('prank').textContent=m.k===1?'You win!':ord(num(m.k));$('pors').textContent=boss?'Your call: what next?':'Waiting for '+nameOf(d.hn)+' to choose.';$('pohost').hidden=!boss;return show('pover')}

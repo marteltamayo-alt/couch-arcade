@@ -5,7 +5,7 @@ A party game console in the browser. Open it on a computer as the big screen and
 **Play: https://marteltamayo-alt.github.io/couch-arcade/**
 
 - **Rug rally**, **Sandbox tanks** and **Ice shove**: up to eight players, with computer rivals.
-- **Open road**: 3D driving in first or third person, with tilt steering, four modes and saved best scores.
+- **Open road**: 3D driving in first or third person, with tilt steering. Up to four race in split screen, or drive alone in four modes with saved best scores.
 
 ## Files
 

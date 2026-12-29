@@ -52,6 +52,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 #stage{position:fixed;inset:0;background:#1d1a16}
 #cv{width:100%;height:100%;display:block}
 #quit{position:absolute;right:12px;bottom:12px;opacity:.8}
+@media(pointer:coarse){#quit{bottom:auto;top:12px}}
 #over{position:absolute;inset:0;display:grid;place-items:center;background:#1d1a16b3;padding:16px;overflow:auto}
 #over>div{background:#ffc917;border-radius:26px;padding:26px;width:min(560px,100%);display:grid;gap:16px}
 #over h2{font-size:clamp(30px,5vw,46px)}
@@ -87,13 +88,24 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 #arrows svg{width:52%;max-width:70px}
 #fire{display:grid;place-items:center}
 #fire span{width:min(82%,190px);aspect-ratio:1;border-radius:50%;background:#1d1a16;color:#fff;display:grid;place-items:center;font-size:clamp(24px,8vw,34px);box-shadow:0 10px 0 #00000059;pointer-events:none}
-#fire.on span{transform:translateY(8px);box-shadow:0 2px 0 #00000059}
+#fire.on span{transform:translate(var(--ax,0px),calc(8px + var(--ay,0px)));box-shadow:0 2px 0 #00000059}
 #fire.wait span{opacity:.45}
 #prank{font-size:64px}
 #pshead{display:flex;align-items:baseline;justify-content:space-between;gap:12px}#pspts{font-size:22px}
 #pitems{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
 #pitems .pick{display:grid;gap:1px;justify-items:start;align-content:center;padding:9px 12px;background:#fff;color:#1d1a16;font-size:18px;line-height:1.2}
-#pitems small{font-size:13px}#pitems span{font-size:15px}#pitems .no{background:#ffffff8c}
+#pitems small{font-size:13px}#pitems span{font-size:15px}#pitems .no{background:#ffffff8c}#pitems .hit,#acts .hit{outline:4px solid #1d1a16}
+#ctl.has{grid-template-rows:minmax(0,1fr) auto}
+#ctl>#acts{grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;background:none;overflow:visible;border-radius:0}
+#acts button{min-height:64px;padding:6px;font-size:18px;border-radius:18px;background:#fff;color:#1d1a16;touch-action:none}#acts .no{opacity:.5}
+#fhint{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:14px;font-weight:700;pointer-events:none}
+#cv{touch-action:none;-webkit-user-select:none;user-select:none}
+#bacts{position:absolute;left:12px;top:72px;display:grid;gap:8px;justify-items:start}#bacts .no{opacity:.55}
+#bshop{position:absolute;left:12px;top:72px;max-height:calc(100% - 84px);width:min(340px,calc(100% - 24px));overflow:auto;background:#1d1a16;color:#fff;border-radius:22px;padding:14px;display:grid;gap:8px;border:3px solid #ffc917}
+#bshop .bh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}#bshop h2{font-size:26px}#bspts{font-size:20px;color:#ffc917}#bswho:empty{display:none}
+#bitems{display:grid;gap:6px}#bitems .pick{display:grid;grid-template-columns:1fr auto;gap:0 10px;min-height:48px;padding:5px 12px;background:#fff;color:#1d1a16;font-size:17px;line-height:1.2;align-items:center}
+#bitems small{grid-column:1;font-size:13px}#bitems span{grid-column:2;grid-row:1/3;font-size:15px}#bitems .no{background:#8d867c}
+#bgo{background:#ffc917;color:#1d1a16}
 #pgo{min-height:56px;font-size:20px}#pgo:disabled{opacity:.75}
 #psteps{margin:0;padding:14px 16px 14px 36px;background:#fff;color:#1d1a16;border-radius:16px;display:grid;gap:8px;font-size:16px;line-height:1.4;text-align:left}
 </style><link rel="stylesheet" href="drive.css?v=3"></head><body>
@@ -121,6 +133,8 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 <div id="stage" hidden>
  <canvas id="cv"></canvas>
  <button id="quit">Quit game</button>
+ <div id="bacts" hidden></div>
+ <div id="bshop" role="region" aria-label="Shop" hidden><div class="bh"><h2>Shop</h2><b id="bspts"></b></div><p id="bswho"></p><div id="bitems"></div><button id="bgo" data-k="go">Ready</button></div>
  <div id="over" hidden><div><h2 id="wtitle"></h2><ol id="wlist"></ol><div class="row"><button id="again">Play again</button><button class="lite" id="tomenu">Pick another game</button></div></div></div>
 </div>
 
@@ -132,6 +146,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
   <label for="cd">Code on the big screen<input id="cd" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD"></label>
   <button id="jb" class="pick" style="justify-content:center">Join</button><p id="pnet" role="status"></p>
   <button class="lite" id="solo">Drive Open road on this phone</button>
+  <button class="lite" id="here">Play the other games on this phone</button>
   <button class="lite" id="papp" hidden>Put it on your Home Screen</button>
   <ol id="psteps" hidden><li>Tap the Share button, the square with an arrow pointing up. If you don’t see it, tap the three dots first.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open Martel's Arcade from its new icon.</li></ol>
   <button class="bare" id="toscreen" style="justify-self:start;padding:0">Use this device as the big screen</button>
@@ -142,12 +157,13 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
  <section id="pshop" hidden><div id="pshead"><h2>Shop</h2><b id="pspts"></b></div><div id="pitems"></div><button id="pgo" data-k="go">Ready</button></section>
  <div id="ctl" hidden>
   <div id="stick"><div id="kw"><div id="knobbase"></div><div id="knob"></div></div><div id="arrows"><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17 3v18L3 12z"/></svg></i><i><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3v18l14-9z"/></svg></i></div></div>
-  <div id="fire"><span class="big" id="flabel">Fire</span></div>
+  <div id="fire"><span class="big" id="flabel">Fire</span><small id="fhint" hidden>Drag to aim</small></div>
+  <div id="acts" hidden></div>
  </div>
 </main>
 
 <script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="net.js"></script>
-<script src="drive.js?v=3"></script><script src="party.js?v=2"></script>
+<script src="drive.js?v=3"></script><script src="party.js?v=3"></script>
 <script>{
 const $=i=>document.getElementById(i),TAU=Math.PI*2,W=1600,H=900;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,num=v=>Number.isFinite(v)?v:0;
@@ -345,6 +361,8 @@ function paint(c,s,cw,ch,cover){const k=cover?Math.max(cw/W,ch/H):Math.min(cw/W,
 let kbHk=0,hk=0;
 
 /* ---------- big screen ---------- */
+// Phones and the big screen tell each other which version they run. The older one loads the new version by itself.
+const VER=3;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
 let role=null,room=null,me=null,st='menu',match=null,cnt=0,endAt=0,lastG='kart',code='';
 const seats=new Map(),wins=new Map();
 const demos={},due={};let turnD=0;
@@ -354,7 +372,7 @@ function sit(pid,nm,peer){let s=seats.get(pid);if(s){s.peer=peer;s.gone=0;s.nm=n
  const ci=freeCi();if(ci<0)return null;s={pid,nm,peer,ci,x:0,y:0,h:0,taps:0,n:null,k:null,gone:0,t:performance.now()};seats.set(pid,s);snd(440,.15,'triangle',.1,880);
  if(match&&st!=='over'){const clash=match.ps.find(p=>p.ci===ci&&!p.pid),p=clash||match.ps.find(p=>!p.pid);if(p){p.pid=pid;p.nm=nm;p.bot=0;p.ci=ci}}
  return s}
-function start(g){if(g==='road')return openRoad();if(!GAMES[g])return;wake();if(![...seats.values()].some(s=>!s.gone))sit('kb','Keys',null);
+function start(g){if(g==='road')return openRoad();if(!GAMES[g])return;wake();if(![...seats.values()].some(s=>!s.gone))sit('kb',coarse()?'You':'Keys',null);
  lastG=g;const ps=[...seats.values()].filter(s=>!s.gone).map(s=>mk({pid:s.pid,nm:s.nm,ci:s.ci}));
  const used=new Set([...seats.values()].map(s=>s.ci));let b=0;for(let i=0;(ps.length<4||GAMES[g].even&&ps.length%2)&&i<8;i++)if(!used.has(i)){ps.push(mk({ci:i,nm:BOTS[(i+b++)%8],bot:1}))}
  match=begin(g,ps,1);st='count';cnt=3.4;endAt=0;$('lobby').hidden=true;$('stage').hidden=false;$('over').hidden=true;$('quit').hidden=false;share()}
@@ -386,19 +404,33 @@ function finish(){st='over';const G=GAMES[match.g],r=G.rank(match);match.final=r
  $('wtitle').textContent=G.title?G.title(match):w.nm+' wins';$('wlist').replaceChildren(...r.map((p,i)=>{const l=document.createElement('li'),cv=document.createElement('canvas'),s=document.createElement('span');cv.width=cv.height=88;face(cv,p.ci,{crown:at(p)===1,happy:at(p)===1,ko:at(p)>1&&i===r.length-1});s.textContent=G.res?G.res(p):GAMES[match.g].hud(p,match)===ord(i+1)||match.g==='kart'?ord(i+1):p.score;l.append(cv,p.nm+(p.bot?' (computer)':''),s);return l}));
  $('over').hidden=false;$('quit').hidden=true;$('again').focus({preventScroll:true});[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.12),i*130));share()}
 let sent='',sentT=0;
-function share(){if(role!=='screen'||!room)return;const ps={};for(const s of seats.values()){const p=match?.ps.find(p=>p.pid===s.pid);ps[s.pid]=p?{ci:s.ci,t:st==='over'?'':String(GAMES[match.g].stat(p,match)),r:GAMES[match.g].ready(p)?1:0,k:st==='over'?GAMES[match.g].place?.(p,match)??match.final.indexOf(p)+1:0,e:st==='over'&&GAMES[match.g].end?.(p,match)||0,o:st==='play'&&GAMES[match.g].own?.(p)||0}:{ci:s.ci}}
- const o={role:'screen',code,vis:document.hidden?0:1,st,g:match?match.g:lastG,host:host(),hn:seats.get(host())?.nm||'',ps,x:st==='play'&&GAMES[match.g].pub?.(match)||0,...(st==='pov'?{rd,dn:driver().name}:{})},j=JSON.stringify(o);if(j===sent)return;sent=j;sentT=performance.now();room.presence(o).catch(()=>{})}
+function share(){if(role!=='screen'||!room)return;const ps={};for(const s of seats.values()){const p=match?.ps.find(p=>p.pid===s.pid);ps[s.pid]=p?{ci:s.ci,t:st==='over'?'':String(GAMES[match.g].stat(p,match)),r:GAMES[match.g].ready(p)?1:0,k:st==='over'?GAMES[match.g].place?.(p,match)??match.final.indexOf(p)+1:0,e:st==='over'&&GAMES[match.g].end?.(p,match)||0,o:st==='play'&&GAMES[match.g].own?.(p,match)||0}:{ci:s.ci}}
+ const o={role:'screen',v:VER,code,vis:document.hidden?0:1,st,g:match?match.g:lastG,host:host(),hn:seats.get(host())?.nm||'',ps,x:st==='play'&&GAMES[match.g].pub?.(match)||0,...(st==='pov'?{rd,dn:driver().name}:{})},j=JSON.stringify(o);if(j===sent)return;sent=j;sentT=performance.now();room.presence(o).catch(()=>{})}
 const nameOf=v=>String(v||'').replace(/[^\p{L}\p{N} '._-]/gu,'').trim().slice(0,10)||'Player';
 function hear(peers){const here=new Set();for(const q of peers){const d=q.presence||{};if(q.sameTab){me=q.peer;continue}if(d.role!=='pad'||typeof d.pid!=='string'||d.pid.length>24||d.pid==='kb')continue;if(d.to!==me)continue;
-  const s=sit(d.pid,nameOf(d.nm),q.peer);if(!s)continue;here.add(d.pid);const i=Array.isArray(d.i)?d.i:[];s.x=clamp(num(i[0]),-1,1);s.y=clamp(num(i[1]),-1,1);s.h=i[2]?1:0;const w=Array.isArray(d.w)?d.w:[];s.w=[clamp(num(w[0]),-1,1),w[1]?1:0,w[2]?1:0];s.hk=d.hk?1:0;const n=num(i[3]);if(s.n!==null&&n>s.n)s.taps=1;s.n=n;
+  const s=sit(d.pid,nameOf(d.nm),q.peer);if(!s)continue;here.add(d.pid);const i=Array.isArray(d.i)?d.i:[];s.x=clamp(num(i[0]),-1,1);s.y=clamp(num(i[1]),-1,1);s.h=i[2]?1:0;const w=Array.isArray(d.w)?d.w:[];s.w=[clamp(num(w[0]),-1,1),w[1]?1:0,w[2]?1:0];s.hk=d.hk?1:0;s.v=num(d.v);const a=Array.isArray(d.a)?d.a:[];s.ax=clamp(num(a[0]),-1,1);s.ay=clamp(num(a[1]),-1,1);if(s.v>VER&&st==='menu')stale(s.v);const n=num(i[3]);if(s.n!==null&&n>s.n)s.taps=1;s.n=n;
   const c=Array.isArray(d.c)?d.c:[],k=num(c[1]);if(s.k!==null&&k>s.k&&String(c[0]).startsWith('rd:')){const o=c[0].slice(3);if(road&&(driver().pid===d.pid||o==='view'&&crew?.includes(d.pid)))road.cmd(o,d.pid)}
   else if(s.k!==null&&k>s.k&&String(c[0]).startsWith('buy:')){const p=st==='play'&&match.ps.find(p=>p.pid===d.pid);if(p)GAMES[match.g].buy?.(match,p,c[0].slice(4))}
+  else if(s.k!==null&&k>s.k&&String(c[0]).startsWith('do:')){const p=st==='play'&&match.ps.find(p=>p.pid===d.pid);if(p)GAMES[match.g].act?.(match,p,c[0].slice(3))}
   else if(s.k!==null&&k>s.k&&d.pid===host()){if(c[0]==='road'&&(st==='menu'||st==='over'))openRoad();else if(c[0]==='menu'){if(st!=='menu')menu()}else if(c[0]==='again'){if(st==='over')start(lastG)}else if(Object.hasOwn(GAMES,c[0])&&(st==='menu'||st==='over'))start(c[0])}s.k=k}
  for(const s of seats.values())if(s.pid!=='kb'&&!here.has(s.pid)&&!s.gone){s.gone=performance.now();s.x=s.y=s.h=0;s.w=null}
  if(road){const s=lostDrv&&seats.get(lostDrv);if(s&&!s.gone&&!drv){drv=lostDrv;lostDrv=null}const p=driver().pid+'/'+line().map(x=>x+seats.get(x).nm)+'/'+able().length;if(p!==hear.p){hear.p=p;road.refresh()}}
  share()}
 const keys={};
-function kb(){const s=seats.get('kb');if(!s)return;s.x=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);s.y=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);const m=Math.hypot(s.x,s.y);if(m>1){s.x/=m;s.y/=m}s.h=keys.Space?1:0}
+function kb(){const s=seats.get('kb');if(!s)return;s.x=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0);s.y=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0);const m=Math.hypot(s.x,s.y);if(m>1){s.x/=m;s.y/=m}s.h=keys.Space?1:0;s.ax=s.ay=0;const p=match?.ps.find(p=>p.pid==='kb');if(mouse.on&&p&&GAMES[match.g].aim){s.h=1;s.ax=mouse.x-p.px;s.ay=mouse.y-p.py}else if(mouse.on)s.h=1;if(touch.s){s.x=touch.x;s.y=touch.y}if(touch.f){s.h=1;s.ax=touch.ax;s.ay=touch.ay}}
+// Playing on the big screen itself: mouse to aim and fire, or a finger on the left half to move and one on the right half for the button.
+const mouse={on:0,x:0,y:0},touch={s:null,f:null,x:0,y:0,ax:0,ay:0};
+{const cv=$('cv'),at=e=>{const w=cv.clientWidth,h=cv.clientHeight,k=Math.min(w/W,h/H);mouse.x=(e.clientX-(w-W*k)/2)/k;mouse.y=(e.clientY-(h-H*k)/2)/k},tap=()=>{const s=seats.get('kb');if(s)s.taps=1},off=e=>{if(e.pointerType==='mouse')mouse.on=0;if(touch.s?.id===e.pointerId){touch.s=null;touch.x=touch.y=0}if(touch.f?.id===e.pointerId){touch.f=null;touch.ax=touch.ay=0}};
+ cv.onpointerdown=e=>{if(!seats.has('kb')||st!=='play'&&st!=='count')return;e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}if(e.pointerType==='mouse'){at(e);mouse.on=1;return tap()}const o={id:e.pointerId,x:e.clientX,y:e.clientY};if(e.clientX<cv.clientWidth/2){if(!touch.s)touch.s=o}else if(!touch.f){touch.f=o;tap()}};
+ cv.onpointermove=e=>{if(e.pointerType==='mouse')return at(e);const v=(o,r)=>{let x=(e.clientX-o.x)/r,y=(e.clientY-o.y)/r;const m=Math.hypot(x,y);return m>1?[x/m,y/m]:[x,y]};if(touch.s?.id===e.pointerId)[touch.x,touch.y]=v(touch.s,46);if(touch.f?.id===e.pointerId){const a=v(touch.f,46);[touch.ax,touch.ay]=Math.hypot(...a)>.4?a:[0,0]}};
+ cv.onpointerup=cv.onpointercancel=off}
+// The shop on the big screen, for whoever plays there. With only phones playing, it buys for the player who picks the games.
+let bOpen=false,bPh=0;const buyer=()=>match&&(match.ps.find(p=>p.pid==='kb'&&!p.bot)||match.ps.find(p=>p.pid===host()));
+function bigShop(){const G=match&&st==='play'?GAMES[match.g]:null,p=G?.shop&&buyer(),B=$('bshop'),A=$('bacts');if(!p){B.hidden=A.hidden=true;bOpen=false;bPh=0;return}const x=G.pub(match),ph=x[8],kb=p.pid==='kb';if(ph!==bPh){bPh=ph;bOpen=!!(ph&&kb)}B.hidden=!bOpen;A.hidden=bOpen;const own=G.own(p,match);
+ const n=(kb?G.acts:G.acts.slice(0,1)).length;if(A.children.length!==n)A.replaceChildren(...G.acts.slice(0,n).map(([k,t,q])=>{const b=document.createElement('button');b.dataset.k=k;b.textContent=t+(coarse()?'':' ('+q+')');return b}));[...A.children].forEach((b,i)=>b.classList.toggle('no',i>0&&!own[3+i]));
+ if(bOpen){$('bspts').textContent=own[0]+' points';$('bswho').textContent=kb?'':'Buying for '+p.nm;fillShop($('bitems'),G,x,own,!coarse()&&kb);$('bgo').textContent=!ph||!kb?'Close shop':own[3]?'Ready!':coarse()?'Ready':'Ready (space)'}}
+function bigAct(k){const G=match&&st==='play'&&GAMES[match.g],p=G&&G.shop&&buyer();if(!p)return;if(k==='shop')bOpen=!bOpen;else if(k==='go'){if(bPh&&p.pid==='kb')G.buy(match,p,'go');else bOpen=false}else if(G.acts.some(a=>a[0]===k))G.act(match,p,k);else G.buy(match,p,k);bigShop()}
+for(const i of['bshop','bacts'])$(i).onclick=e=>{const b=e.target.closest('[data-k]');if(b){b.blur();bigAct(b.dataset.k)}};
 let last=0,acc=0,frame=0;
 function loop(now){if(role!=='screen')return;requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000||0);last=now;frame++;
  for(const s of[...seats.values()])if(s.gone){const a=now-s.gone;if(a>2000){const p=match?.ps.find(p=>p.pid===s.pid);if(p)p.bot=1}if(a>8000&&st==='menu'){seats.delete(s.pid);share()}}
@@ -406,13 +438,16 @@ function loop(now){if(role!=='screen')return;requestAnimationFrame(loop);const d
   sofa(now/1000);return}
  if(st==='pov')return;
  kb();acc+=dt;while(acc>=1/60){acc-=1/60;if(st==='count'){const a=Math.ceil(cnt-.4);cnt-=1/60;const b=Math.ceil(cnt-.4);if(b<a)snd(b>0?440:880,b>0?.12:.4,'square',.07);if(cnt<=.4){st='play';for(const s of seats.values())s.taps=0;share()}}
-  else{if(st==='play'){for(const p of match.ps){const s=p.pid&&seats.get(p.pid);if(s&&!p.bot){p.x=s.x;p.y=s.y;p.h=s.h;p.tap=s.taps;s.taps=0;p.hk=s.pid==='kb'?kbHk:s.hk||0;}else p.hk=0}}
+  else{if(st==='play'){for(const p of match.ps){const s=p.pid&&seats.get(p.pid);if(s&&!p.bot){p.x=s.x;p.y=s.y;p.h=s.h;p.tap=s.taps;s.taps=0;p.ax=s.ax||0;p.ay=s.ay||0;p.hk=s.pid==='kb'?kbHk:s.hk||0;}else p.hk=0}}
    if(st==='play'||match.g!=='sumo'&&!GAMES[match.g].hold)tick(match,1/60);else fxStep(match,1/60);
    if(st==='play'&&!endAt&&GAMES[match.g].done(match))endAt=match.t+1.1;if(st==='play'&&endAt&&match.t>=endAt)finish()}}
- const cv=$('cv'),c=fit(cv);paint(c,match,cv.width,cv.height,0);hud(c);if(now-sentT>200)share()}
+ const cv=$('cv'),c=fit(cv);paint(c,match,cv.width,cv.height,0);hud(c);if(frame%8===0)bigShop();if(now-sentT>200)share()}
+const cvk=()=>{const w=$('cv').clientWidth,h=$('cv').clientHeight,k=Math.min(w/W,h/H);return[k,(w-W*k)/2,(h-H*k)/2]};
 function hud(c){const n=match.ps.length,w=Math.min(190,1500/n),x0=W/2-n*w/2;match.ps.forEach((p,i)=>{const x=x0+i*w;rr(c,x+4,8,w-8,50,25,'#1d1a16');rr(c,x+4,8,50,50,25,COL[p.ci][0]);buddy(c,x+29,37,16,p.ci);c.font=font(26);c.textBaseline='middle';c.fillStyle='#fff';c.textAlign='right';const v=String(GAMES[match.g].hud(p,match)),vw=c.measureText(v).width;c.fillText(v,x+w-20,34);c.font=font(20);c.textAlign='left';c.fillText(p.nm,x+61,34,Math.max(30,w-90-vw))});
- if(st==='count'){c.fillStyle='#1d1a1680';c.fillRect(-W,-H,W*3,H*3);const k=Math.ceil(cnt-.4);label(c,k>3?'3':String(k||1),W/2,H/2-30,260,'#ffc917');label(c,GAMES[match.g].name,W/2,H/2+140,64);if(seats.has('kb'))label(c,'Keyboard: arrow keys to move, space to '+GAMES[match.g].btn.toLowerCase(),W/2,H/2+215,34)}
- else if(st==='play'&&match.t<.8)label(c,'Go!',W/2,H/2,220,'#ffc917')}
+ if(st==='count'){c.fillStyle='#1d1a1680';c.fillRect(-W,-H,W*3,H*3);const k=Math.ceil(cnt-.4);label(c,k>3?'3':String(k||1),W/2,H/2-30,260,'#ffc917');label(c,GAMES[match.g].name,W/2,H/2+140,64);if(seats.has('kb'))label(c,coarse()?'Left thumb moves, right thumb is '+GAMES[match.g].btn.toLowerCase():GAMES[match.g].keys||'Keyboard: arrow keys to move, space to '+GAMES[match.g].btn.toLowerCase(),W/2,H/2+215,34)}
+ const od=[...seats.values()].find(s=>s.pid!=='kb'&&!s.gone&&s.v<VER);if(od)label(c,od.nm+'\u2019s phone has an old version. Close the page on that phone, then open it again.',W/2,92,30,'#ffc917');
+ if(seats.has('kb')&&coarse()&&st==='play'){const q=cvk();for(const[o,x,y]of[[touch.s,touch.x,touch.y],[touch.f,touch.ax,touch.ay]])if(o){const u=(o.x-q[1])/q[0],v=(o.y-q[2])/q[0],r=46/q[0];c.strokeStyle='#ffffff8c';c.lineWidth=5;c.beginPath();c.arc(u,v,r*1.3,0,TAU);c.stroke();c.fillStyle='#ffffffb0';c.beginPath();c.arc(u+x*r,v+y*r,r*.7,0,TAU);c.fill()}}
+ if(st==='play'&&match.t<.8)label(c,'Go!',W/2,H/2,220,'#ffc917')}
 function sofa(t){const cv=$('sofa'),c=fit(cv),r=cv.width/(cv.clientWidth||1),w=cv.width/r,h=cv.height/r;c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);
  const fl=h*.78;c.fillStyle='#eba700';c.fillRect(0,fl,w,h);const S=Math.min(w-32,1180),x=(w-S)/2,top=Math.max(34,h*.3),seat=h*.64,arm=Math.max(24,S*.05);
  c.fillStyle='#cf8f00';c.beginPath();c.ellipse(w/2,h*.93,S*.53,h*.05,0,0,TAU);c.fill();
@@ -432,7 +467,7 @@ function showCode(){mem.set(SS,'ca-code',code);$('code').textContent=code;const 
  $('qr').setAttribute('viewBox',`0 0 ${n+4} ${n+4}`);$('qr').innerHTML=`<path fill="#fff" d="M0 0h${n+4}v${n+4}H0z"/><path fill="#1d1a16" d="${d}"/>`}
 function toScreen(){role='screen';$('pad').hidden=true;$('lobby').hidden=false;code=mem.get(SS,'ca-code')||newCode();showCode();
  $('cards').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="card" data-g="${k}"><canvas id="demo-${k}"></canvas><div><h3>${g.name}</h3><p>${g.how}</p></div></button>`).join('')+'<button class="card wide" data-g="road"><img src="road.jpg" alt=""><div><h3>Open road</h3><p>3D driving. Your phone is the wheel. Up to 4 race in split screen.</p></div></button>';
- last=performance.now();requestAnimationFrame(loop);room.presence({to:null,pid:null,nm:null,i:null,w:null,hk:null,c:null});room.host(code,()=>{code=newCode();showCode();sent='';share();return code});sent='';share();awake()}
+ last=performance.now();requestAnimationFrame(loop);room.presence({to:null,pid:null,nm:null,i:null,w:null,hk:null,c:null,a:null});room.host(code,()=>{code=newCode();showCode();sent='';share();return code});sent='';share();awake()}
 let wl=null;const awake=async()=>{try{if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}catch{}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
 $('cards').onclick=e=>{const b=e.target.closest('[data-g]');if(b)start(b.dataset.g)};
 $('quit').onclick=menu;$('tomenu').onclick=menu;$('again').onclick=()=>start(lastG);
@@ -442,9 +477,13 @@ const sl=()=>$('bsnd').textContent='Sound: '+(mute?'off':'on');sl();$('bsnd').on
 $('bfs').onclick=()=>{try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{$('bfs').hidden=true})}catch{$('bfs').hidden=true}};
 $('topad').onclick=()=>{seats.clear();toPad()};
 addEventListener('pointerdown',()=>{if(role==='screen')wake()});
-let typed='';addEventListener('keydown',e=>{if(role!=='screen')return;if(e.key&&e.key.length===1&&!/^(INPUT|SELECT)$/.test(e.target.tagName)){typed=(typed+e.key.toLowerCase()).slice(-4);if(typed==='hack'){typed='';kbHk=kbHk?0:1}}if(st==='count'||st==='play'){if(/^Arrow|^Space$/.test(e.code))e.preventDefault();if(e.code==='Space'&&!e.repeat){const s=seats.get('kb');if(s)s.taps=1}if(e.code==='Escape')menu();const n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code),G=n&&!e.repeat&&st==='play'&&GAMES[match.g],p=G&&G.buy&&match.ps.find(p=>p.pid==='kb');if(p&&G.pub(match)){const it=G.shop(G.pub(match),G.own(p))[n[1]-1];if(it)G.buy(match,p,it.k)}}keys[e.code]=1});
+let typed='';addEventListener('keydown',e=>{if(role!=='screen')return;if(e.key&&e.key.length===1&&!/^(INPUT|SELECT)$/.test(e.target.tagName)){typed=(typed+e.key.toLowerCase()).slice(-4);if(typed==='hack'){typed='';kbHk=kbHk?0:1}}if(st==='count'||st==='play'){if(/^Arrow|^Space$/.test(e.code))e.preventDefault();if(e.code==='Space'&&!e.repeat){const s=seats.get('kb');if(s)s.taps=1}if(e.code==='Escape'){if(bOpen&&!bPh){bOpen=false;bigShop()}else menu()}const ak=!e.repeat&&st==='play'&&seats.has('kb')&&GAMES[match.g].acts?.find(a=>'Key'+a[2]===e.code);if(ak)bigAct(ak[0]);const n=/^(?:Digit|Numpad)([1-9])$/.exec(e.code),G=n&&!e.repeat&&st==='play'&&GAMES[match.g],p=G&&G.buy&&match.ps.find(p=>p.pid==='kb');if(p&&bOpen){const it=G.shop(G.pub(match),G.own(p))[n[1]-1];if(it){G.buy(match,p,it.k);bigShop()}}}keys[e.code]=1});
 addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 document.addEventListener('visibilitychange',()=>{if(role==='screen')share();else rest()});
+
+/* ---------- shop list, used by phones and by the big screen ---------- */
+function fillShop(box,g,x,o,nums){const L=g.shop(x,o),pts=num(o[0]);if(box.children.length!==L.length)box.replaceChildren(...L.map(i=>{const b=document.createElement('button');b.className='pick';b.dataset.k=i.k;b.append(document.createElement('b'),document.createElement('small'),document.createElement('span'));return b}));
+ L.forEach((i,n)=>{const b=box.children[n],v=[(nums?n+1+'. ':'')+i.n,i.d,i.c?i.c+' points':'Done'];v.forEach((t,j)=>{if(b.children[j].textContent!==t)b.children[j].textContent=t});b.classList.toggle('no',!i.c||pts<i.c)})}
 
 /* ---------- phone ---------- */
 const pid=mem.get(SS,'ca-pid')||'p'+Math.random().toString(36).slice(2,10);mem.set(SS,'ca-pid',pid);
@@ -453,16 +492,17 @@ const wheelOff=()=>{if(wheel){const w=wheel;wheel=null;w.close()}};
 let want=null,to=null,inp=[0,0,0,0],cmd=['',0],scr=null,shown='';
 function toPad(){role='pad';st='menu';match=null;$('lobby').hidden=true;$('stage').hidden=true;$('pad').hidden=false;$('nm').value=mem.get(LS,'ca-name')||'';if(!$('nm').value)$('nm').placeholder=BOTS[Math.random()*8|0];face($('pface'),4,{happy:1});
  $('pgames').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="pick" data-g="${k}">${g.name}<small>${(g.ctl==='steer'?'Steer and ':'Stick and ')+g.btn.toLowerCase()}</small></button>`).join('')+'<button class="pick" data-g="road">Open road<small>Steer with your phone</small></button>';
- room.leave();room.presence({role:'pad',code:null,vis:null,st:null,g:null,host:null,hn:null,ps:null,rd:null,dn:null});draw();if(want){const w=want;want=null;$('cd').value=w}}
+ room.leave();room.presence({role:'pad',code:null,vis:null,st:null,g:null,host:null,hn:null,ps:null,rd:null,dn:null,x:null});draw();if(want){const w=want;want=null;$('cd').value=w}}
 function joinNow(){const c=$('cd').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){$('pnet').textContent='Type the four letters shown on the big screen.';$('cd').focus();return}const n=$('nm').value.trim();if(n)mem.set(LS,'ca-name',n);$('nm').blur();$('cd').blur();want=c;to=null;mem.set(SS,'ca-want',c);$('pnet').textContent='Connecting to '+c+'…';push();room.join(c);awake()}
 $('jb').onclick=joinNow;for(const i of['nm','cd'])$(i).addEventListener('keydown',e=>{if(e.key==='Enter')i==='nm'&&!$('cd').value?$('cd').focus():joinNow()});
-const push=()=>room?.presence({role:'pad',pid,nm:$('nm').value.trim()||$('nm').placeholder,to,i:inp,w:wv,hk,c:cmd}).catch(()=>{});
+const push=()=>room?.presence({role:'pad',pid,nm:$('nm').value.trim()||$('nm').placeholder,to,i:inp,a:aim,v:VER,w:wv,hk,c:cmd}).catch(()=>{});
 const order=(c)=>{cmd=[c,cmd[1]+1];push()};
 function show(id){if(shown===id)return;shown=id;for(const k of['pjoin','ppick','pwait','pover','pshop','ctl'])$(k).hidden=k!==id;if(id!=='ctl')rest()}
 function look(peers){const S=peers.filter(p=>p.presence?.role==='screen'&&typeof p.presence.code==='string').sort((a,b)=>num(b.presence.vis)-num(a.presence.vis));
  scr=want&&(S.find(p=>p.peer===to)||S.find(p=>p.presence.code===want))||null;
- if(scr&&scr.peer!==to){to=scr.peer;push()}
+ if(scr&&scr.peer!==to){to=scr.peer;push()}if(scr&&num(scr.presence.v)>VER)stale(scr.presence.v);
  draw()}
+const old=()=>scr&&num(scr.presence.v)<VER;
 function draw(){const d=scr?.presence,m=d?.ps?.[pid];const race=d?.st==='pov'&&(d.rd?.drv===pid||!!d.rd?.ps&&Object.hasOwn(d.rd.ps,pid));if(!race)wheelOff();
  if(!scr){$('pmenu').hidden=true;$('pname').textContent='Martel\'s Arcade';$('pstat').textContent=want?'Looking for screen '+want+'…':'Phone controller';return show('pjoin')}
  $('pname').textContent=nameOf($('nm').value||$('nm').placeholder);
@@ -471,33 +511,40 @@ function draw(){const d=scr?.presence,m=d?.ps?.[pid];const race=d?.st==='pov'&&(
  const boss=d.host===pid,g=GAMES[Object.hasOwn(GAMES,d.g)?d.g:'kart'],fk=ci+d.st+m.k;if($('pface').dataset.k!==fk){$('pface').dataset.k=fk;face($('pface'),ci==6?6:ci,{crown:m.k===1,happy:d.st==='over'&&m.k===1})}
  $('pmenu').hidden=!(boss&&(d.st==='play'||d.st==='count'));
  if(d.st==='pov'){$('pstat').textContent='Open road';if(race){if(!wheel)wheel=Drive.pad(c=>order('rd:'+c),w=>{wv=w;push()},powerTap);wheel.update({...d.rd,...d.rd.ps?.[pid],boss:d.rd.drv===pid?1:0});return}$('pwt').textContent=d.rd?.n>1?'This race is full':nameOf(d.dn)+' is driving';$('pws').textContent=d.rd?.n>1?'Four can race at once. You can swap in after this one.':'Watch the big screen. You can join in after this run.';return show('pwait')}
- if(d.st==='menu'){$('pstat').textContent='You are on the sofa';if(boss)return show('ppick');$('pwt').textContent=nameOf(d.hn)+' is picking a game';$('pws').textContent='Watch the big screen.';return show('pwait')}
+ if(d.st==='menu'){$('pstat').textContent=old()?'The big screen has an old version. Refresh it.':'You are on the sofa';if(boss)return show('ppick');$('pwt').textContent=nameOf(d.hn)+' is picking a game';$('pws').textContent='Watch the big screen.';return show('pwait')}
  if(m.t===undefined){$('pstat').textContent='';$('pwt').textContent='You are in the next game';$('pws').textContent='This one is already full.';return show('pwait')}
  if(d.st==='over'){$('pstat').textContent=g.name;$('prank').textContent=m.e?String(m.e).slice(0,20):m.k===1?'You win!':ord(num(m.k));$('pors').textContent=boss?'Your call: what next?':'Waiting for '+nameOf(d.hn)+' to choose.';$('pohost').hidden=!boss;return show('pover')}
- if(d.st==='play'&&g.shop&&Array.isArray(d.x)&&Array.isArray(m.o))return shop(g,d.x,m.o);
- $('pstat').textContent=d.st==='count'?'Get ready…':String(m.t).slice(0,60);$('flabel').textContent=g.btn;$('kw').hidden=g.ctl!=='stick';$('arrows').hidden=g.ctl!=='steer';$('ctl').className=g.ctl;$('fire').classList.toggle('wait',!m.r);show('ctl')}
-// Zombie fort: between levels the controller turns into a shop. Taps in the first moment are ignored, so firing never buys by accident.
-let shopT=0;function shop(g,x,o){if(shown!=='pshop')shopT=performance.now();const pts=num(o[0]);$('pstat').textContent='Level '+(num(x[7])+1)+' starts in '+num(x[6])+' s';$('pspts').textContent=pts+' points';const L=g.shop(x,o),box=$('pitems');
- if(box.children.length!==L.length)box.replaceChildren(...L.map(i=>{const b=document.createElement('button');b.className='pick';b.dataset.k=i.k;b.append(document.createElement('b'),document.createElement('small'),document.createElement('span'));return b}));
- L.forEach((i,n)=>{const b=box.children[n],v=[i.n,i.d,i.c?i.c+' points':'Done'];v.forEach((t,j)=>{if(b.children[j].textContent!==t)b.children[j].textContent=t});b.classList.toggle('no',!i.c||pts<i.c)});
- $('pgo').textContent=o[3]?'Ready! Waiting for the others':'Ready';$('pgo').disabled=!!o[3];show('pshop')}
-$('pshop').onclick=e=>{const b=e.target.closest('[data-k]');if(b&&performance.now()-shopT>700)order('buy:'+b.dataset.k)};
+ const live=d.st==='play'&&g.shop&&Array.isArray(d.x)&&Array.isArray(m.o),ph=live?num(d.x[8]):0;if(!live||ph!==shopPh){shopOpen=false;shopPh=ph}if(live&&(ph||shopOpen))return shop(g,d.x,m.o);
+ const A=$('acts');A.hidden=!g.acts;$('fhint').hidden=!g.aim;aimOn=!!g.aim;if(g.acts){if(A.dataset.g!==d.g){A.dataset.g=d.g;A.replaceChildren(...g.acts.map(([k,n])=>{const b=document.createElement('button');b.dataset.k=k;b.textContent=n;return b}))}if(live)[...A.children].forEach((b,i)=>b.classList.toggle('no',i>0&&!m.o[3+i]))}
+ $('pstat').textContent=d.st==='count'?'Get ready…':String(m.t).slice(0,60);$('flabel').textContent=g.btn;$('kw').hidden=g.ctl!=='stick';$('arrows').hidden=g.ctl!=='steer';$('ctl').className=g.ctl+(g.acts?' has':'');$('fire').classList.toggle('wait',!m.r);show('ctl')}
+// Zombie fort: the shop opens by itself between levels, and with the Shop button during a fight.
+let shopT=0,shopOpen=false,shopPh=0;function shop(g,x,o){if(shown!=='pshop')shopT=performance.now();const pts=num(o[0]),ph=num(x[8]);$('pstat').textContent=ph?'Level '+(num(x[7])+1)+' starts in '+num(x[6])+' s':'Level '+num(x[7])+' is still going!';$('pspts').textContent=pts+' points';fillShop($('pitems'),g,x,o);
+ $('pgo').textContent=!ph?'Back to the fight':o[3]?'Ready! Waiting for the others':'Ready';$('pgo').disabled=!!(ph&&o[3]);show('pshop')}
+// Taps are read from the finger itself, not from "click": phones send no click while another finger is still on Fire.
+const tapB=new Map();let tapT=0;const shopTap=b=>{if(!b||b.disabled||shopPh&&performance.now()-shopT<450)return;if(b.dataset.k==='go'&&!shopPh){shopOpen=false;return draw()}order('buy:'+b.dataset.k);b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),160)};
+$('pshop').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(b)tapB.set(e.pointerId,{b,x:e.clientX,y:e.clientY})});
+$('pshop').addEventListener('pointerup',e=>{const t=tapB.get(e.pointerId);if(!t)return;tapB.delete(e.pointerId);if(Math.hypot(e.clientX-t.x,e.clientY-t.y)<16){tapT=performance.now();shopTap(t.b)}});
+$('pshop').addEventListener('pointercancel',e=>tapB.delete(e.pointerId));$('pshop').onclick=e=>{if(performance.now()-tapT>700)shopTap(e.target.closest('[data-k]'))};
+$('acts').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),160);if(b.dataset.k==='shop'){shopOpen=true;draw()}else order('do:'+b.dataset.k)});
 $('pgames').onclick=e=>{const b=e.target.closest('[data-g]');if(b)order(b.dataset.g)};$('pmenu').onclick=()=>order('menu');$('ptomenu').onclick=()=>order('menu');$('pagain').onclick=()=>order('again');
 $('solo').onclick=async()=>{if(alone)return;wake();alone=true;const g=await launch({solo:true,driver:()=>({name:'You',remote:false,pid:null}),canNext:()=>false,next(){},remote:()=>null,hack:()=>hk,secret:powerTap,lost:()=>false,status(){},exit(){alone=null}},()=>true);if(g&&alone)alone=g};
+$('here').onclick=()=>{$('toscreen').click();$('cards').scrollIntoView({block:'start'})};
 $('toscreen').onclick=()=>{wheelOff();want=to=null;mem.set(SS,'ca-want','');scr=null;toScreen()};
 // controls
-const stick=$('stick'),fire=$('fire');let sp=null,org=[0,0],fp=null;
+const stick=$('stick'),fire=$('fire');let sp=null,org=[0,0],fp=null,fo=[0,0],aim=[0,0],aimOn=false;
+const setAim=(x,y)=>{if(aim[0]===x&&aim[1]===y)return;aim=[x,y];fire.style.setProperty('--ax',x*20+'px');fire.style.setProperty('--ay',y*20+'px');push()};
 const setI=(k,v)=>{if(inp[k]!==v){inp=[...inp];inp[k]=v;push()}};
 function knob(x,y,ox,oy){$('knobbase').style.left=ox;$('knobbase').style.top=oy;$('knob').style.left=ox;$('knob').style.top=oy;$('knob').style.transform=`translate(${x*56}px,${y*56}px)`}
-function rest(){sp=fp=null;knob(0,0,'50%','50%');for(const i of $('arrows').children)i.className='';fire.classList.remove('on');if(inp[0]||inp[1]||inp[2]){inp=[0,0,0,inp[3]];push()}}
+function rest(){sp=fp=null;setAim(0,0);knob(0,0,'50%','50%');for(const i of $('arrows').children)i.className='';fire.classList.remove('on');if(inp[0]||inp[1]||inp[2]){inp=[0,0,0,inp[3]];push()}}
 function moveS(e){const r=stick.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
  if(!$('arrows').hidden){const v=x<r.width/2?-1:1;[...$('arrows').children].forEach((i,k)=>i.className=(k?1:-1)===v?'on':'');return setI(0,v)}
  let dx=(x-org[0])/56,dy=(y-org[1])/56;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}knob(dx,dy,org[0]+'px',org[1]+'px');const q=v=>Math.round(v*20)/20,a=q(dx),b=q(dy);if(a!==inp[0]||b!==inp[1]){inp=[a,b,inp[2],inp[3]];push()}}
 stick.onpointerdown=e=>{if(sp!==null)return;sp=e.pointerId;try{stick.setPointerCapture(sp)}catch{}const r=stick.getBoundingClientRect();org=[clamp(e.clientX-r.left,Math.min(75,r.width/2),Math.max(r.width-75,r.width/2)),clamp(e.clientY-r.top,Math.min(75,r.height/2),Math.max(r.height-75,r.height/2))];moveS(e)};
 stick.onpointermove=e=>{if(e.pointerId===sp)moveS(e)};
 stick.onpointerup=stick.onpointercancel=e=>{if(e.pointerId!==sp)return;sp=null;knob(0,0,'50%','50%');for(const i of $('arrows').children)i.className='';inp=[0,0,inp[2],inp[3]];push()};
-fire.onpointerdown=e=>{if(fp!==null)return;fp=e.pointerId;try{fire.setPointerCapture(fp)}catch{}fire.classList.add('on');inp=[inp[0],inp[1],1,inp[3]+1];push()};
-fire.onpointerup=fire.onpointercancel=e=>{if(e.pointerId!==fp)return;fp=null;fire.classList.remove('on');setI(2,0)};
+fire.onpointerdown=e=>{if(fp!==null)return;fp=e.pointerId;try{fire.setPointerCapture(fp)}catch{}fo=[e.clientX,e.clientY];fire.classList.add('on');inp=[inp[0],inp[1],1,inp[3]+1];push()};
+fire.onpointermove=e=>{if(e.pointerId!==fp||!aimOn)return;const x=e.clientX-fo[0],y=e.clientY-fo[1],d=Math.hypot(x,y);if(d<18)return setAim(0,0);const q=v=>Math.round(v/d*20)/20;setAim(q(x),q(y))};
+fire.onpointerup=fire.onpointercancel=e=>{if(e.pointerId!==fp)return;fp=null;fire.classList.remove('on');setAim(0,0);setI(2,0)};
 for(const t of['touchstart','touchmove'])$('ctl').addEventListener(t,e=>e.preventDefault(),{passive:false});
 function powerTap(){hk=hk?0:1;push()}
 {let n=0,t=0;$('pface').onclick=()=>{const w=performance.now();n=w-t<700?n+1:1;t=w;if(n===5){n=0;powerTap()}}}

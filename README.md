@@ -17,4 +17,6 @@ A party game console in the browser. Open it on a computer as the big screen and
 | `road.js` | The Open road 3D game |
 | `three.min.js`, `peerjs.min.js`, `qrcode.js` | Libraries: Three.js, PeerJS and qrcode-generator (all MIT licence) |
 
+It installs as an app: **Install app** in Chrome, or **Add to Home Screen** on an iPhone. `sw.js` keeps a saved copy so it also opens offline.
+
 There is no build step. Any static web host with https works; tilt steering needs https.

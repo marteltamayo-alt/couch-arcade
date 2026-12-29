@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Couch arcade</title>
-<meta name="description" content="A free party game console in your browser. Open it on a computer, join with your phone, and play. No app and no sign-in.">
+<meta name="description" content="A free party game console in your browser. Open it on a computer, join with your phone, and play. No sign-in.">
 <meta property="og:title" content="Couch arcade"><meta property="og:description" content="Your computer is the console and your phone is the controller.">
 <meta name="theme-color" content="#ffc917">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Couch arcade">
@@ -87,6 +87,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 #fire.wait span{opacity:.45}
 #prank{font-size:64px}
 .card img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;flex:1 0 auto}
+#psteps{margin:0;padding:14px 16px 14px 36px;background:#fff;color:#1d1a16;border-radius:16px;display:grid;gap:8px;font-size:16px;line-height:1.4;text-align:left}
 </style><link rel="stylesheet" href="drive.css?v=3"></head><body>
 
 <main id="lobby" hidden>
@@ -94,6 +95,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
   <button class="lite" id="bkb">Play with keyboard</button>
   <button class="lite" id="bsnd">Sound: on</button>
   <button class="lite" id="bfs">Full screen</button>
+  <button class="lite" id="bapp" hidden>Install app</button>
  </header>
  <div id="mid">
   <div id="join"><svg id="qr" role="img" aria-label="QR code that opens the controller" shape-rendering="crispEdges"></svg>
@@ -121,7 +123,9 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
   <label for="nm">Your name<input id="nm" maxlength="10" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
   <label for="cd">Code on the big screen<input id="cd" maxlength="4" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="ABCD"></label>
   <button id="jb" class="pick" style="justify-content:center">Join</button><p id="pnet" role="status"></p>
-  <button class="lite" id="solo">Drive Open road on this device, no big screen</button>
+  <button class="lite" id="solo">Drive Open road on this phone</button>
+  <button class="lite" id="papp" hidden>Put it on your Home Screen</button>
+  <ol id="psteps" hidden><li>Tap the Share button, the square with an arrow pointing up. If you don’t see it, tap the three dots first.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open Couch arcade from its new icon.</li></ol>
   <button class="bare" id="toscreen" style="justify-self:start;padding:0">Use this device as the big screen</button>
  </section>
  <section id="ppick" hidden><h2>Pick a game</h2><div id="pgames"></div></section>
@@ -483,6 +487,12 @@ function powerTap(){hk=hk?0:1;push()}
 $('pad').addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- boot ---------- */
+// Installed app: Chrome offers its own prompt; iPhones have no prompt, so show the steps instead.
+{let ask=null;const app=matchMedia('(display-mode:standalone)').matches||navigator.standalone===true,ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+ const offer=v=>{$('bapp').hidden=$('papp').hidden=!v};if(ios&&!app)$('papp').hidden=false;
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;offer(true)});addEventListener('appinstalled',()=>{ask=null;offer(false)});
+ $('bapp').onclick=$('papp').onclick=async()=>{if(ask){const a=ask;ask=null;offer(false);a.prompt();return}const o=$('psteps');o.hidden=!o.hidden;if(!o.hidden)o.scrollIntoView({block:'nearest'})};
+ if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}
 const phone=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;
 room=Net;
 room.onNote(k=>{const t={missing:'No screen has that code. Check the four letters on the big screen.',offline:'Can\u2019t reach the connection service. Check your internet; trying again…',unsupported:'This browser can\u2019t connect. Try Chrome or Safari.'}[k];

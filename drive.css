@@ -1,0 +1,75 @@
+/* Open road: driving game overlay, shared by the big screen, solo phone play and the phone controller */
+.dr{position:fixed;left:0;top:0;width:100%;height:100%;z-index:20;background:#1d1a16;color:#fff;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-size:16px;touch-action:none;transform-origin:0 0}
+.dr canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.dr button{touch-action:manipulation}
+.dr .fill{position:absolute;inset:0;pointer-events:none}
+.dr .chips{position:absolute;left:12px;top:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 345px)}
+.dr .chip{background:#1d1a16c7;border-radius:12px;padding:5px 12px 6px;min-width:84px}
+.dr .chip small{display:block;font-size:13px;line-height:1.15;opacity:.8}
+.dr .chip b{font:400 23px/1.1 "Lilita One",Figtree,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dr .cond{position:absolute;left:12px;top:72px;width:190px;height:8px;border-radius:9px;background:#1d1a16c7;overflow:hidden}
+.dr .cond i{display:block;height:100%;width:100%;background:#2fb457}
+.dr .tools{position:absolute;right:10px;top:10px;display:flex;gap:6px;z-index:3}
+.dr .tools button{width:46px;height:46px;min-height:0;padding:0;display:grid;place-items:center;background:#1d1a16c7}
+.dr .tools svg{width:22px;height:22px}
+.dr .toast{position:absolute;left:50%;top:21%;transform:translateX(-50%);display:grid;justify-items:center;gap:4px;text-align:center;pointer-events:none;z-index:4}
+.dr .toast span{font:400 26px/1.15 "Lilita One",Figtree,sans-serif;background:#1d1a16c7;border-radius:12px;padding:6px 16px;animation:dr-t 1.7s both}
+.dr .toast .hot{background:#ffc917;color:#1d1a16}
+@keyframes dr-t{0%{opacity:0;transform:translateY(12px)}12%,75%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
+.dr .count{position:absolute;inset:0;display:grid;place-items:center;font:400 min(34vh,220px)/1 "Lilita One",Figtree,sans-serif;text-shadow:0 .05em 0 #1d1a16;color:#ffc917;padding-bottom:24vh}
+.dr .count span{animation:dr-c .95s both}
+@keyframes dr-c{0%{opacity:0;transform:scale(2.2)}25%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.8)}}
+.dr .flash{position:absolute;inset:0;background:radial-gradient(#0000 45%,#f0443a);opacity:0}
+/* pedals and steering */
+.dr .ped{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));width:clamp(84px,15%,132px);height:min(46%,190px);border-radius:20px;border:3px solid #ffffff80;background:repeating-linear-gradient(#ffffff30 0 9px,#ffffff0f 9px 18px),#1d1a1699;display:grid;place-items:end center;padding-bottom:12px;font-weight:800;touch-action:none;z-index:2}
+.dr .ped.on{background:repeating-linear-gradient(#ffffff80 0 9px,#ffffff40 9px 18px),#1d1a1699;transform:perspective(300px) rotateX(14deg);transform-origin:bottom}
+.dr .gas{right:14px}.dr .brk{left:14px}
+.dr.touch .brk{left:auto;right:calc(clamp(84px,15%,132px) + 26px)}
+.dr .slide{position:absolute;left:14px;bottom:max(12px,env(safe-area-inset-bottom));width:40%;height:min(46%,190px);border-radius:24px;border:3px solid #ffffff80;background:#1d1a1680;touch-action:none;display:none;z-index:2}
+.dr.touch .slide{display:block}
+.dr .slide i{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px;border-radius:50%;background:#fff;box-shadow:0 5px 0 #0004;pointer-events:none}
+.dr .slide::before{content:"";position:absolute;left:12%;right:12%;top:50%;height:4px;margin-top:-2px;border-radius:4px;background:#ffffff73}
+.dr .mini{position:absolute;left:50%;bottom:10px;width:150px;height:8px;margin-left:-75px;border-radius:8px;background:#1d1a16c7;display:none}
+.dr .mini i{position:absolute;left:50%;top:-3px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#ffc917}
+.dr.tilt .mini{display:block}
+.dr.nopedals .ped,.dr.nopedals .slide,.dr.nopedals .mini{display:none}
+/* panels */
+.dr .panel{position:absolute;inset:0;overflow:auto;background:#1d1a16b8;display:grid;place-items:center;padding:14px;z-index:5;touch-action:pan-y}
+.dr .box{background:#ffc917;color:#1d1a16;border-radius:24px;padding:20px;width:min(820px,100%);display:grid;gap:14px}
+.dr .box.s{width:min(520px,100%)}
+.dr .box h2{font-size:clamp(28px,4vw,40px)}
+.dr .box p{font-size:16px}
+.dr .top{display:flex;align-items:center;gap:12px}.dr .top h2{flex:1}
+.dr .modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dr .mode{background:#1d1a16;color:#fff;border-radius:16px;padding:14px 16px;text-align:left;display:grid;gap:3px;align-content:start;font-weight:500;line-height:1.3}
+.dr .mode b{font:400 23px/1.1 "Lilita One",Figtree,sans-serif}.dr .mode span{font-size:15px}.dr .mode em{font-style:normal;font-weight:800;color:#ffc917;font-size:15px}
+.dr .mode:hover{background:#33302c}
+.dr .row{align-items:center}
+.dr table{border-collapse:collapse;width:100%;background:#fff;border-radius:14px;overflow:hidden}
+.dr td{padding:8px 14px;border-top:1px solid #0001;font-weight:700}.dr td+td{text-align:right;font-variant-numeric:tabular-nums}
+.dr .set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 22px}
+.dr .set label{display:grid;gap:4px;font-weight:700;font-size:15px}
+.dr .set label span{display:flex;justify-content:space-between}
+.dr .set input[type=range]{width:100%;height:32px;margin:0;accent-color:#1d1a16;padding:0;background:none;border-radius:0}
+.dr .set select{font:inherit;font-size:16px;height:44px;border:0;border-radius:12px;padding:0 10px;background:#fff;color:#1d1a16;width:100%}
+.dr .set .chk{display:flex;align-items:center;gap:10px;min-height:44px}
+.dr .set input[type=checkbox]{width:26px;height:26px;margin:0;padding:0;accent-color:#1d1a16;flex:none}
+.dr h3{font-size:20px;grid-column:1/-1}
+/* calibration */
+.dr .cal{display:grid;grid-template-columns:minmax(130px,200px) minmax(0,1fr);gap:18px;align-items:center}
+.dr .cal svg{width:100%;display:block}
+.dr .gauge{position:relative;height:40px;border-radius:12px;background:#fff;overflow:hidden}
+.dr .gauge .dz{position:absolute;top:0;bottom:0;background:#1d1a1626}
+.dr .gauge .n{position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:#1d1a16}
+.dr .gauge .d{position:absolute;top:6px;left:50%;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:#f0443a}
+.dr .gauge.ok .d{background:#2fb457}
+.dr .bar{height:8px;border-radius:8px;background:#1d1a1626;overflow:hidden}.dr .bar i{display:block;height:100%;width:0;background:#1d1a16}
+/* phone as steering wheel for the big screen */
+.dr .face{position:absolute;inset:60px 0 0;display:grid;place-items:center;pointer-events:none}
+.dr .face>div{position:relative;display:grid;place-items:center;height:min(76%,330px);aspect-ratio:1}
+.dr .face svg{width:100%;height:100%}.dr .face p{position:absolute;text-align:center;font:400 30px/1 "Lilita One",Figtree,sans-serif}.dr .face p small{display:block;font:700 14px/1.3 Figtree,sans-serif}
+.dr.pad{background:#ffc917;color:#1d1a16}.dr.pad .tools button,.dr.pad .ped{color:#fff}.dr.pad .ped{background:repeating-linear-gradient(#ffffff40 0 9px,#ffffff14 9px 18px),#1d1a16;border-color:#1d1a16}.dr.pad .ped.on{background:repeating-linear-gradient(#ffffff90 0 9px,#ffffff50 9px 18px),#1d1a16}.dr.pad .slide{background:#1d1a16;border-color:#1d1a16}.dr.pad .face p{top:24%;margin:0}
+.dr .stat{position:absolute;left:14px;top:16px;font-weight:700;max-width:calc(100% - 345px)}
+@media(max-width:620px){.dr:not(.wide) .modes,.dr:not(.wide) .set,.dr:not(.wide) .cal{grid-template-columns:minmax(0,1fr)}.dr:not(.wide) .cal svg{max-width:150px;margin:auto}.dr:not(.wide) .chips{max-width:100%;top:64px}.dr:not(.wide) .cond{top:180px}}
+.dr.low .box{padding:14px 16px;gap:10px;border-radius:18px}.dr.low .mode{padding:9px 14px}.dr.low .chip b{font-size:19px}.dr.low .chip{padding:3px 10px 4px;min-width:70px}.dr.low .cond{top:62px}.dr.low .modes{gap:8px}.dr.low .toast{top:17%}.dr.low .toast span{font-size:20px}
+@media(prefers-reduced-motion:reduce){.dr .toast span,.dr .count span{animation-timing-function:step-end}}

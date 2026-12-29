@@ -32,15 +32,16 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 #join p{font-size:15px;overflow-wrap:anywhere}
 #code{display:block}
 #code{font-size:34px;letter-spacing:.06em;color:#1f5cff}
-#cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+#cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+@media(max-width:1180px){#cards{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .card.wide{grid-column:span 2}.card.wide img{aspect-ratio:auto;contain:size;min-height:90px;flex:1 1 0}
 #pgames .pick:last-child:nth-child(odd),#pitems .pick:last-child:nth-child(odd){grid-column:1/-1}
 .card{all:unset;box-sizing:border-box;cursor:pointer;background:#1d1a16;color:#fff;border-radius:22px;overflow:hidden;display:flex;flex-direction:column;transition:transform .15s}
 .card:hover{transform:translateY(-4px)}
 .card:focus-visible{outline:4px solid #1f5cff;outline-offset:3px}
 .card canvas{width:100%;aspect-ratio:16/9;display:block;flex:1 0 auto}
-.card div{padding:10px 14px 12px}
-.card h3{font-size:clamp(19px,1.7vw,25px);margin-bottom:3px}
+.card div{padding:9px 12px 12px}
+.card h3{font-size:clamp(18px,1.5vw,25px);line-height:1.1;margin-bottom:3px}
 .card p{font-size:14px;line-height:1.3}
 .card img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;flex:1 0 auto}
 #sofa{width:100%;height:100%;display:block;min-height:150px}
@@ -163,7 +164,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 </main>
 
 <script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="net.js"></script>
-<script src="drive.js?v=3"></script><script src="party.js?v=3"></script>
+<script src="drive.js?v=3"></script><script src="party.js?v=3"></script><script src="arena.js?v=1"></script>
 <script>{
 const $=i=>document.getElementById(i),TAU=Math.PI*2,W=1600,H=900;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,num=v=>Number.isFinite(v)?v:0;
@@ -345,7 +346,7 @@ const sumo={name:'Ice shove',how:'Slide, then dash to shove rivals off the melti
   c.strokeStyle='#f0443a';c.lineWidth=7;c.setLineDash([22,16]);c.beginPath();c.arc(CX,CY,R-20,0,TAU);c.stroke();c.setLineDash([]);
   for(const p of sunk)buddy(c,p.px,p.py,42*(1-p.out/.6),p.ci,{ko:1});
   for(const p of s.ps.filter(p=>!p.out).sort((a,b)=>a.py-b.py)){c.fillStyle='#8fcbe8';c.beginPath();c.ellipse(p.px-4,p.py+38,36,12,0,0,TAU);c.fill();buddy(c,p.px,p.py,42,p.ci,{lx:Math.cos(p.a),ly:Math.sin(p.a),happy:p.ds>0||s.gap});if(!p.bot)label(c,p.nm,p.px,p.py-(p.ci==1?96:76),24)}}};
-const GAMES={kart,tanks,sumo,...Party({W,H,TAU,rnd,clamp,adiff,COL,buddy,label,rr,burst,pop,say,mem,LS})};
+const GAMES={...Arena({W,H,TAU,rnd,clamp,adiff,COL,buddy,label,rr,say,font,ord,calm,three:()=>three()}),kart,tanks,sumo,...Party({W,H,TAU,rnd,clamp,adiff,COL,buddy,label,rr,burst,pop,say,mem,LS})};
 
 /* ---------- match running ---------- */
 const mk=(o)=>({x:0,y:0,h:0,tap:0,score:0,...o});
@@ -362,7 +363,7 @@ let kbHk=0,hk=0;
 
 /* ---------- big screen ---------- */
 // Phones and the big screen tell each other which version they run. The older one loads the new version by itself.
-const VER=3;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
+const VER=4;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
 let role=null,room=null,me=null,st='menu',match=null,cnt=0,endAt=0,lastG='kart',code='';
 const seats=new Map(),wins=new Map();
 const demos={},due={};let turnD=0;
@@ -372,14 +373,15 @@ function sit(pid,nm,peer){let s=seats.get(pid);if(s){s.peer=peer;s.gone=0;s.nm=n
  const ci=freeCi();if(ci<0)return null;s={pid,nm,peer,ci,x:0,y:0,h:0,taps:0,n:null,k:null,gone:0,t:performance.now()};seats.set(pid,s);snd(440,.15,'triangle',.1,880);
  if(match&&st!=='over'){const clash=match.ps.find(p=>p.ci===ci&&!p.pid),p=clash||match.ps.find(p=>!p.pid);if(p){p.pid=pid;p.nm=nm;p.bot=0;p.ci=ci}}
  return s}
-function start(g){if(g==='road')return openRoad();if(!GAMES[g])return;wake();if(![...seats.values()].some(s=>!s.gone))sit('kb',coarse()?'You':'Keys',null);
+function start(g){if(g==='road')return openRoad();if(!GAMES[g])return;$('bacts').hidden=true;wake();if(![...seats.values()].some(s=>!s.gone))sit('kb',coarse()?'You':'Keys',null);
  lastG=g;const ps=[...seats.values()].filter(s=>!s.gone).map(s=>mk({pid:s.pid,nm:s.nm,ci:s.ci}));
  const used=new Set([...seats.values()].map(s=>s.ci));let b=0;for(let i=0;(ps.length<4||GAMES[g].even&&ps.length%2)&&i<8;i++)if(!used.has(i)){ps.push(mk({ci:i,nm:BOTS[(i+b++)%8],bot:1}))}
  match=begin(g,ps,1);st='count';cnt=3.4;endAt=0;$('lobby').hidden=true;$('stage').hidden=false;$('over').hidden=true;$('quit').hidden=false;share()}
 // Open road is a separate 3D game (drive.js, road.js); its 3D library loads the first time it is opened.
 let road=null,rd=null,drv=null,drvSet=false,lostDrv=null,libs=null;
 const lib=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.append(e)});
-const roadLibs=()=>libs||(libs=lib('three.min.js').then(()=>lib('road.js?v=3')).catch(e=>{libs=null;throw e}));
+let lib3=null;const three=()=>lib3||(lib3=lib('three.min.js').catch(e=>{lib3=null;throw e}));
+const roadLibs=()=>libs||(libs=three().then(()=>lib('road.js?v=4')).catch(e=>{libs=null;throw e}));
 const coarse=()=>matchMedia('(pointer:coarse)').matches;
 async function launch(o,alive){const w=document.createElement('div');w.className='dr';document.body.append(w);Drive.fit(w);Drive.panel(w,'<h2>Loading Open road…</h2>',()=>{},1);
  try{await roadLibs()}catch{Drive.panel(w,'<h2>Open road didn\u2019t load</h2><p>Check your internet and try again.</p><div class="row">'+Drive.btn('x','Back')+'</div>',()=>{w.remove();o.exit()},1);return null}
@@ -426,25 +428,25 @@ const mouse={on:0,x:0,y:0},touch={s:null,f:null,x:0,y:0,ax:0,ay:0};
  cv.onpointerup=cv.onpointercancel=off}
 // The shop on the big screen, for whoever plays there. With only phones playing, it buys for the player who picks the games.
 let bOpen=false,bPh=0;const buyer=()=>match&&(match.ps.find(p=>p.pid==='kb'&&!p.bot)||match.ps.find(p=>p.pid===host()));
-function bigShop(){const G=match&&st==='play'?GAMES[match.g]:null,p=G?.shop&&buyer(),B=$('bshop'),A=$('bacts');if(!p){B.hidden=A.hidden=true;bOpen=false;bPh=0;return}const x=G.pub(match),ph=x[8],kb=p.pid==='kb';if(ph!==bPh){bPh=ph;bOpen=!!(ph&&kb)}B.hidden=!bOpen;A.hidden=bOpen;const own=G.own(p,match);
- const n=(kb?G.acts:G.acts.slice(0,1)).length;if(A.children.length!==n)A.replaceChildren(...G.acts.slice(0,n).map(([k,t,q])=>{const b=document.createElement('button');b.dataset.k=k;b.textContent=t+(coarse()?'':' ('+q+')');return b}));[...A.children].forEach((b,i)=>b.classList.toggle('no',i>0&&!own[3+i]));
+function bigShop(){const G=match&&st==='play'?GAMES[match.g]:null,p0=G?.acts&&buyer(),p=p0&&(G.shop||p0.pid==='kb')?p0:null,B=$('bshop'),A=$('bacts');if(!p){B.hidden=A.hidden=true;bOpen=false;bPh=0;return}const x=G.pub?.(match)||[],ph=x[8]||0,kb=p.pid==='kb';if(ph!==bPh){bPh=ph;bOpen=!!(ph&&kb)}B.hidden=!bOpen;A.hidden=bOpen;const own=G.own(p,match);
+ const n=(kb?G.acts:G.acts.slice(0,1)).length;if(A.children.length!==n||A.dataset.g!==match.g){A.dataset.g=match.g;A.replaceChildren(...G.acts.slice(0,n).map(([k,t,q])=>{const b=document.createElement('button');b.dataset.k=k;b.textContent=t+(coarse()?'':' ('+q+')');return b}))}[...A.children].forEach((b,i)=>{b.classList.toggle('no',G.actOn?!G.actOn(own,i):i>0&&!own[3+i]);if(G.actName){const t=G.actName(own,i)+(coarse()||!G.actOn(own,i)?'':' ('+G.acts[i][2]+')');if(b.textContent!==t)b.textContent=t}});
  if(bOpen){$('bspts').textContent=own[0]+' points';$('bswho').textContent=kb?'':'Buying for '+p.nm;fillShop($('bitems'),G,x,own,!coarse()&&kb);$('bgo').textContent=!ph||!kb?'Close shop':own[3]?'Ready!':coarse()?'Ready':'Ready (space)'}}
-function bigAct(k){const G=match&&st==='play'&&GAMES[match.g],p=G&&G.shop&&buyer();if(!p)return;if(k==='shop')bOpen=!bOpen;else if(k==='go'){if(bPh&&p.pid==='kb')G.buy(match,p,'go');else bOpen=false}else if(G.acts.some(a=>a[0]===k))G.act(match,p,k);else G.buy(match,p,k);bigShop()}
+function bigAct(k){const G=match&&st==='play'&&GAMES[match.g],p=G&&G.acts&&buyer();if(!p||!G.shop&&p.pid!=='kb')return;if(k==='shop')bOpen=!bOpen;else if(k==='go'){if(bPh&&p.pid==='kb')G.buy(match,p,'go');else bOpen=false}else if(G.acts.some(a=>a[0]===k))G.act(match,p,k);else G.buy(match,p,k);bigShop()}
 for(const i of['bshop','bacts'])$(i).onclick=e=>{const b=e.target.closest('[data-k]');if(b){b.blur();bigAct(b.dataset.k)}};
 let last=0,acc=0,frame=0;
 function loop(now){if(role!=='screen')return;requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000||0);last=now;frame++;
  for(const s of[...seats.values()])if(s.gone){const a=now-s.gone;if(a>2000){const p=match?.ps.find(p=>p.pid===s.pid);if(p)p.bot=1}if(a>8000&&st==='menu'){seats.delete(s.pid);share()}}
- if(st==='menu'){const ks=Object.keys(GAMES);for(const g of ks)due[g]=Math.min(.1,(due[g]||0)+dt);if(!calm||frame<ks.length*2)for(let j=0;j<3;j++){const g=ks[turnD++%ks.length],cv=$('demo-'+g),q=cv.getBoundingClientRect();if(q.bottom<0||q.top>innerHeight)continue;let d=demos[g];if(!d||GAMES[g].done(d))d=demos[g]=demo(g);const n=Math.round(due[g]*60);due[g]-=n/60;for(let i=0;i<n;i++)tick(d,1/60);if(calm)for(let i=0;i<90;i++)tick(d,1/60);const c=fit(cv);paint(c,d,cv.width,cv.height,1)}
+ if(st==='menu'){const ks=Object.keys(GAMES).filter(k=>!GAMES[k].img);for(const g of ks)due[g]=Math.min(.1,(due[g]||0)+dt);if(!calm||frame<ks.length*2)for(let j=0;j<3;j++){const g=ks[turnD++%ks.length],cv=$('demo-'+g),q=cv.getBoundingClientRect();if(q.bottom<0||q.top>innerHeight)continue;let d=demos[g];if(!d||GAMES[g].done(d))d=demos[g]=demo(g);const n=Math.round(due[g]*60);due[g]-=n/60;for(let i=0;i<n;i++)tick(d,1/60);if(calm)for(let i=0;i<90;i++)tick(d,1/60);const c=fit(cv);paint(c,d,cv.width,cv.height,1)}
   sofa(now/1000);return}
  if(st==='pov')return;
- kb();acc+=dt;while(acc>=1/60){acc-=1/60;if(st==='count'){const a=Math.ceil(cnt-.4);cnt-=1/60;const b=Math.ceil(cnt-.4);if(b<a)snd(b>0?440:880,b>0?.12:.4,'square',.07);if(cnt<=.4){st='play';for(const s of seats.values())s.taps=0;share()}}
+ kb();acc+=dt;while(acc>=1/60){acc-=1/60;if(st==='count'){if(cnt<3.3&&GAMES[match.g].wait?.()&&(match.hold=(match.hold||0)+1/60)<12)continue;const a=Math.ceil(cnt-.4);cnt-=1/60;const b=Math.ceil(cnt-.4);if(b<a)snd(b>0?440:880,b>0?.12:.4,'square',.07);if(cnt<=.4){st='play';for(const s of seats.values())s.taps=0;share()}}
   else{if(st==='play'){for(const p of match.ps){const s=p.pid&&seats.get(p.pid);if(s&&!p.bot){p.x=s.x;p.y=s.y;p.h=s.h;p.tap=s.taps;s.taps=0;p.ax=s.ax||0;p.ay=s.ay||0;p.hk=s.pid==='kb'?kbHk:s.hk||0;}else p.hk=0}}
    if(st==='play'||match.g!=='sumo'&&!GAMES[match.g].hold)tick(match,1/60);else fxStep(match,1/60);
    if(st==='play'&&!endAt&&GAMES[match.g].done(match))endAt=match.t+1.1;if(st==='play'&&endAt&&match.t>=endAt)finish()}}
  const cv=$('cv'),c=fit(cv);paint(c,match,cv.width,cv.height,0);hud(c);if(frame%8===0)bigShop();if(now-sentT>200)share()}
 const cvk=()=>{const w=$('cv').clientWidth,h=$('cv').clientHeight,k=Math.min(w/W,h/H);return[k,(w-W*k)/2,(h-H*k)/2]};
 function hud(c){const n=match.ps.length,w=Math.min(190,1500/n),x0=W/2-n*w/2;match.ps.forEach((p,i)=>{const x=x0+i*w;rr(c,x+4,8,w-8,50,25,'#1d1a16');rr(c,x+4,8,50,50,25,COL[p.ci][0]);buddy(c,x+29,37,16,p.ci);c.font=font(26);c.textBaseline='middle';c.fillStyle='#fff';c.textAlign='right';const v=String(GAMES[match.g].hud(p,match)),vw=c.measureText(v).width;c.fillText(v,x+w-20,34);c.font=font(20);c.textAlign='left';c.fillText(p.nm,x+61,34,Math.max(30,w-90-vw))});
- if(st==='count'){c.fillStyle='#1d1a1680';c.fillRect(-W,-H,W*3,H*3);const k=Math.ceil(cnt-.4);label(c,k>3?'3':String(k||1),W/2,H/2-30,260,'#ffc917');label(c,GAMES[match.g].name,W/2,H/2+140,64);if(seats.has('kb'))label(c,coarse()?'Left thumb moves, right thumb is '+GAMES[match.g].btn.toLowerCase():GAMES[match.g].keys||'Keyboard: arrow keys to move, space to '+GAMES[match.g].btn.toLowerCase(),W/2,H/2+215,34)}
+ if(st==='count'){c.fillStyle=GAMES[match.g].img?'#1d1a1626':'#1d1a1680';c.fillRect(-W,-H,W*3,H*3);const k=Math.ceil(cnt-.4);label(c,k>3?'3':String(k||1),W/2,H/2-30,260,'#ffc917');label(c,GAMES[match.g].name,W/2,H/2+140,64);if(seats.has('kb'))label(c,coarse()?'Left thumb moves, right thumb is '+GAMES[match.g].btn.toLowerCase():GAMES[match.g].keys||'Keyboard: arrow keys to move, space to '+GAMES[match.g].btn.toLowerCase(),W/2,H/2+215,34)}
  const od=[...seats.values()].find(s=>s.pid!=='kb'&&!s.gone&&s.v<VER);if(od)label(c,od.nm+'\u2019s phone has an old version. Close the page on that phone, then open it again.',W/2,92,30,'#ffc917');
  if(seats.has('kb')&&coarse()&&st==='play'){const q=cvk();for(const[o,x,y]of[[touch.s,touch.x,touch.y],[touch.f,touch.ax,touch.ay]])if(o){const u=(o.x-q[1])/q[0],v=(o.y-q[2])/q[0],r=46/q[0];c.strokeStyle='#ffffff8c';c.lineWidth=5;c.beginPath();c.arc(u,v,r*1.3,0,TAU);c.stroke();c.fillStyle='#ffffffb0';c.beginPath();c.arc(u+x*r,v+y*r,r*.7,0,TAU);c.fill()}}
  if(st==='play'&&match.t<.8)label(c,'Go!',W/2,H/2,220,'#ffc917')}
@@ -466,7 +468,7 @@ function showCode(){mem.set(SS,'ca-code',code);$('code').textContent=code;const 
  const q=qrcode(0,'M');q.addData(base+'#'+code);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x+2} ${y+2}h1v1h-1z`;
  $('qr').setAttribute('viewBox',`0 0 ${n+4} ${n+4}`);$('qr').innerHTML=`<path fill="#fff" d="M0 0h${n+4}v${n+4}H0z"/><path fill="#1d1a16" d="${d}"/>`}
 function toScreen(){role='screen';$('pad').hidden=true;$('lobby').hidden=false;code=mem.get(SS,'ca-code')||newCode();showCode();
- $('cards').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="card" data-g="${k}"><canvas id="demo-${k}"></canvas><div><h3>${g.name}</h3><p>${g.how}</p></div></button>`).join('')+'<button class="card wide" data-g="road"><img src="road.jpg" alt=""><div><h3>Open road</h3><p>3D driving. Your phone is the wheel. Up to 4 race in split screen.</p></div></button>';
+ $('cards').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="card" data-g="${k}">${g.img?`<img src="${g.img}" alt="">`:`<canvas id="demo-${k}"></canvas>`}<div><h3>${g.name}</h3><p>${g.how}</p></div></button>`).join('')+'<button class="card wide" data-g="road"><img src="road.jpg" alt=""><div><h3>Open road</h3><p>3D driving. Your phone is the wheel. Up to 4 race in split screen.</p></div></button>';
  last=performance.now();requestAnimationFrame(loop);room.presence({to:null,pid:null,nm:null,i:null,w:null,hk:null,c:null,a:null});room.host(code,()=>{code=newCode();showCode();sent='';share();return code});sent='';share();awake()}
 let wl=null;const awake=async()=>{try{if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}catch{}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
 $('cards').onclick=e=>{const b=e.target.closest('[data-g]');if(b)start(b.dataset.g)};
@@ -514,8 +516,8 @@ function draw(){const d=scr?.presence,m=d?.ps?.[pid];const race=d?.st==='pov'&&(
  if(d.st==='menu'){$('pstat').textContent=old()?'The big screen has an old version. Refresh it.':'You are on the sofa';if(boss)return show('ppick');$('pwt').textContent=nameOf(d.hn)+' is picking a game';$('pws').textContent='Watch the big screen.';return show('pwait')}
  if(m.t===undefined){$('pstat').textContent='';$('pwt').textContent='You are in the next game';$('pws').textContent='This one is already full.';return show('pwait')}
  if(d.st==='over'){$('pstat').textContent=g.name;$('prank').textContent=m.e?String(m.e).slice(0,20):m.k===1?'You win!':ord(num(m.k));$('pors').textContent=boss?'Your call: what next?':'Waiting for '+nameOf(d.hn)+' to choose.';$('pohost').hidden=!boss;return show('pover')}
- const live=d.st==='play'&&g.shop&&Array.isArray(d.x)&&Array.isArray(m.o),ph=live?num(d.x[8]):0;if(!live||ph!==shopPh){shopOpen=false;shopPh=ph}if(live&&(ph||shopOpen))return shop(g,d.x,m.o);
- const A=$('acts');A.hidden=!g.acts;$('fhint').hidden=!g.aim;aimOn=!!g.aim;if(g.acts){if(A.dataset.g!==d.g){A.dataset.g=d.g;A.replaceChildren(...g.acts.map(([k,n])=>{const b=document.createElement('button');b.dataset.k=k;b.textContent=n;return b}))}if(live)[...A.children].forEach((b,i)=>b.classList.toggle('no',i>0&&!m.o[3+i]))}
+ const live=d.st==='play'&&Array.isArray(m.o),sell=live&&g.shop&&Array.isArray(d.x),ph=sell?num(d.x[8]):0;if(!sell||ph!==shopPh){shopOpen=false;shopPh=ph}if(sell&&(ph||shopOpen))return shop(g,d.x,m.o);
+ const A=$('acts');A.hidden=!g.acts;$('fhint').hidden=!g.aim;aimOn=!!g.aim;if(g.acts){if(A.dataset.g!==d.g){A.dataset.g=d.g;A.replaceChildren(...g.acts.map(([k,n])=>{const b=document.createElement('button');b.dataset.k=k;b.textContent=n;return b}))}if(live)[...A.children].forEach((b,i)=>{b.classList.toggle('no',g.actOn?!g.actOn(m.o,i):i>0&&!m.o[3+i]);const t=g.actName?g.actName(m.o,i):b.textContent;if(b.textContent!==t)b.textContent=t})}
  $('pstat').textContent=d.st==='count'?'Get ready…':String(m.t).slice(0,60);$('flabel').textContent=g.btn;$('kw').hidden=g.ctl!=='stick';$('arrows').hidden=g.ctl!=='steer';$('ctl').className=g.ctl+(g.acts?' has':'');$('fire').classList.toggle('wait',!m.r);show('ctl')}
 // Zombie fort: the shop opens by itself between levels, and with the Shop button during a fight.
 let shopT=0,shopOpen=false,shopPh=0;function shop(g,x,o){if(shown!=='pshop')shopT=performance.now();const pts=num(o[0]),ph=num(x[8]);$('pstat').textContent=ph?'Level '+(num(x[7])+1)+' starts in '+num(x[6])+' s':'Level '+num(x[7])+' is still going!';$('pspts').textContent=pts+' points';fillShop($('pitems'),g,x,o);

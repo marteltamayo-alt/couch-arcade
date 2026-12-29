@@ -6,7 +6,9 @@ A party game console in the browser. Open it on a computer as the big screen and
 
 - **Rug rally**, **Sandbox tanks**, **Ice shove**, **Paint party**, **Noodle trails**, **Hot potato** and **Sofa soccer**: up to eight players, with computer rivals.
 - **Zombie fort**: one team against waves of zombies. The shop opens between levels and any time during a fight, for guns, stronger walls, turrets, a lightning tower, mines, armour and repairs. Hold Fire and drag to aim, throw grenades, and mend walls.
-- **Open road**: 3D driving in first or third person, with tilt steering. Up to four race in split screen, or drive alone in four modes with saved best scores.
+- **Turbo karts**: 3D kart racing on three tracks. Hold Drift and let go for a boost, drive into gifts for items, then use them. Split screen for up to eight.
+- **Airplane war zone**: 3D dogfights over the islands with guns, missiles, flares and boost. Shoot down planes, cannons, gunboats and the whale airship. Split screen for up to eight.
+- **Open road**: 3D driving in first or third person, with tilt steering. Up to four race in split screen (two players sit side by side), or drive alone in four modes with saved best scores.
 
 ## Files
 
@@ -15,6 +17,7 @@ A party game console in the browser. Open it on a computer as the big screen and
 | `index.html` | Lobby, phone controller and the first three party games |
 | `party.js` | Paint party, Noodle trails, Hot potato, Sofa soccer and Zombie fort |
 | `net.js` | Connects phones to the big screen (WebRTC, introduced by the free PeerJS service) |
+| `arena.js` | The two 3D party games, Turbo karts and Airplane war zone |
 | `drive.js`, `drive.css` | Tilt sensor, calibration, pedals and settings for Open road |
 | `road.js` | The Open road 3D game |
 | `three.min.js`, `peerjs.min.js`, `qrcode.js` | Libraries: Three.js, PeerJS and qrcode-generator (all MIT licence) |

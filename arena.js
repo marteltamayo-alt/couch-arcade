@@ -374,5 +374,6 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
     kit }) } : {};
   if (self.PixelGame && more.bang) more.pixel = self.PixelGame({ W, H, rnd, clamp, COL, label, calm, sound, calib: more.bang.calib, SUN });
   if (self.TennisGame && more.bang) more.tennis = self.TennisGame({ W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, sound, load, ready3: () => R || bad, render, spot, inside, INK, SUN, kit });
+  if (self.BonkGame && more.bang) more.bonk = self.BonkGame({ W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, sound, load, ready3: () => R || bad, render, spot, inside, INK, SUN, kit });
   return { ...more, turbo, planes };
 };

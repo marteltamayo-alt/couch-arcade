@@ -9,6 +9,7 @@ A party game console in the browser. Open it on a computer as the big screen and
 - **Martel vs. the Pie Bandits**: 3D shooting gallery for one to eight. Your phone is the blaster: point it at the screen to aim, press Fire, and dip it to reload and duck. Its screen shows your ammo. Three stages, each with a boss. Martel can be made to look like you.
 - **Pixel Panic**: five tiny retro games for one to eight, all aimed with the phone: marching bugs, matching gems, a ghost maze that goes dark, a meteor shower and a boss made of blocks. Highest score wins.
 - **Sunny Smash**: 3D tennis for one or two. Your phone is the racket: swing it and your player hits the ball. The phone’s gyroscope reads the whole swing: how hard, forehand or backhand, where the racket was heading, and whether you brushed up for topspin or chopped down for slice. Swinging straight up plays a lob, and timing matters too. Five computer rivals, or two people side by side in split screen.
+- **Bonk Boxing**: 3D boxing with baseball bats for one or two. Your phone is the bat: swing left and right to hit, chop down to smash through a block, and stand the phone up straight to block. Knocked down? Shake the phone to beat the count. Three rounds against five computer rivals, or two people in split screen.
 - **Turbo karts**: 3D kart racing on three tracks. Hold Drift and let go for a boost, drive into gifts for items, then use them. Split screen for up to eight.
 - **Airplane war zone**: 3D dogfights over the islands with guns, missiles, flares and boost. Shoot down planes, cannons, gunboats and the whale airship. Split screen for up to eight.
 - **Open road**: 3D driving in first or third person, with tilt steering. Up to four race in split screen (two players sit side by side), or drive alone in four modes with saved best scores.
@@ -26,7 +27,8 @@ A party game console in the browser. Open it on a computer as the big screen and
 | `buzz.js` | Phone vibration for shots and racket hits (Android and iPhone) |
 | `blaster.js` | The phone as a blaster: calibration, motion aiming and the ammo screen |
 | `tennis.js` | Sunny Smash: rules, computer rivals, players and court |
-| `racket.js` | The phone as a racket: setup, swing detection and the racket screen |
+| `bonk.js` | Bonk Boxing: rules, computer rivals, boxers and ring |
+| `racket.js` | The phone as a racket or a bat: setup, swing detection and its screen |
 | `arena.js` | The two 3D party games, Turbo karts and Airplane war zone |
 | `drive.js`, `drive.css` | Tilt sensor, calibration, pedals and settings for Open road |
 | `road.js` | The Open road 3D game |

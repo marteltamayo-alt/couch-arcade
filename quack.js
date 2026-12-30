@@ -254,7 +254,7 @@ const Quack = ({ W, H, TAU, rnd, clamp, label, rr, say, calm }) => {
       if (s.ph === 'out') { if (s.pt <= 0) { s.mt = null; if (quack.check(s)) return quack.fin(s); s.ph = 'roam'; s.backT = s.t; s.bellT = 15; for (const p of s.ps) { p.cd = p.hk ? 2 : Math.max(p.cd, 13); p.sabCd = Math.max(p.sabCd, 12); p.sus = p.sus.map(v => v > 8 ? v : v * .6); p.seen = {}; p.sayT = p.voteT = null; } } return; }
       if (s.ph === 'fin') { if (s.pt <= 0) s.over = 1; return; }
       /* the shift itself */
-      s.bellT = Math.max(0, s.bellT - dt); if (s.sab?.k === 'cold' && (s.alT -= dt) <= 0) { s.alT = 2; say(s, 'qalarm'); } if (s.sab?.k === 'cold' && (s.sab.t -= dt) <= 0) { s.win = 'quack'; return quack.fin(s); }
+      s.bellT = Math.max(0, s.bellT - dt); if (s.sab?.k === 'cold' && (s.alT -= dt) <= 0) { s.alT = 2.6; say(s, 'qalarm'); } if (s.sab?.k === 'cold' && (s.sab.t -= dt) <= 0) { s.win = 'quack'; return quack.fin(s); }
       const c = s.cam; if ((c.t -= dt) <= 0) { if (c.st === 0) { c.st = 1; c.t = 3; c.r = pick(Q.ROOMS.filter(r => r.k !== c.r)).k; } else if (c.st === 1) { c.st = 2; c.t = 7; } else { c.st = 0; c.t = 14; } }
       for (const p of s.ps) {
         if (p.fake) { p.cd = Math.max(0, p.cd - dt); p.sabCd = Math.max(0, p.sabCd - dt); } const ox = p.px;

@@ -23,6 +23,7 @@ A party game console in the browser. Open it on a computer as the big screen and
 | `party.js` | Paint party, Noodle trails, Hot potato, Sofa soccer and Zombie fort |
 | `quack.js` | Who’s the Quack?: campus map, students, rules, computer players and the big screen |
 | `quackpad.js` | Who’s the Quack? on the phone: role, view, little jobs, map and voting |
+| `sfx.js` | Who’s the Quack?: recorded sound effects |
 | `net.js` | Connects phones to the big screen (WebRTC, introduced by the free PeerJS service) |
 | `tunes.js` | Music and sound effects, played live from notes in the code |
 | `bang.js` | Martel vs. the Pie Bandits: rules, characters and stages |

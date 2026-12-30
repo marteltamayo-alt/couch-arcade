@@ -86,7 +86,7 @@ const Tunes = ({ ctx, muted, quiet }) => {
   const running = () => { const a = ctx(); if (!a || a.state !== 'running') return null; setup(a); return a; };
   function pump() { const a = running(); if (!a || !cur) return; const on = !muted() && !quiet() && !document.hidden; if (!on) { next = 0; mus.gain.setTargetAtTime(0, a.currentTime, .05); return; } if (!next) { next = a.currentTime + .08; mus.gain.setTargetAtTime(MG * gainT * SONGS[cur].vol, a.currentTime, .12); } while (next < a.currentTime + .45) { if (next < a.currentTime) next = a.currentTime + .05; next += bar(SONGS[cur], n++, next); } }
   function play(k, vol = 1) { // safe to call on every frame
-    if (!SONGS[k]) k = null;    if (cur === k && gainT === vol) return; const a = running(), swap = cur !== k; gainT = vol; if (swap) { cur = k; n = 0; }
+    if (!SONGS[k]) k = null;    if (cur === k && gainT === vol) return; const a = running(), swap = cur !== k; gainT = vol; if (swap) { cur = k; n = 0; hush(); }
     if (a) { const t = a.currentTime; if (swap) { const old = mus; old.gain.cancelScheduledValues(t); old.gain.setTargetAtTime(0, t, .06); setTimeout(() => old.disconnect(), 700); mus = a.createGain(); mus.gain.value = 0; mus.connect(out); wetTo(); next = k ? t + .25 : 0; if (k) mus.gain.setTargetAtTime(muted() || quiet() ? 0 : MG * vol * SONGS[k].vol, t + .2, .05); } else if (k) mus.gain.setTargetAtTime(muted() || quiet() ? 0 : MG * vol * SONGS[k].vol, t, .25); }
     if (!timer && k) timer = setInterval(pump, 90); if (!k && timer) { clearInterval(timer); timer = 0; }
   }
@@ -180,9 +180,14 @@ const Tunes = ({ ctx, muted, quiet }) => {
     qlose(t) { tone(t, 65, 4, .18, F({ to: 49, hold: .5 })); for (const f of [130.8, 155.6, 185, 261.6]) for (const d of [-9, 9]) tone(t, f, 4.2, .045, F({ type: 'sawtooth', to: f * .94, a: .1, det: d, cut: 1300, cutTo: 300, hold: .4 })); FX.quack(t + .9, .8); FX.quack(t + 1.35, .7); },
     pick(t) { tone(t, 660, .1, .14, F({ type: 'triangle' })); tone(t + .07, 990, .16, .12, F({ type: 'triangle' })); },
   };
-  function fx(k, r = 1, v = 1) { const a = running(); if (!a || muted()) return; if (JINGLES[k]) return jingle(k); if (!FX[k]) return; const old = fxb; if (v !== 1) { fxb = a.createGain(); fxb.gain.value = v; fxb.connect(old); } FX[k](a.currentTime + .005, r); fxb = old; }
+  // Recorded clips, unpacked once for the game that uses them
+  const CL = typeof CLIPS === 'object' ? CLIPS : {}, buf = {}; let preps = null, siren = null;
+  function prep(a = ctx()) { if (!a || preps) return preps; return preps = Promise.all(Object.entries(CL).map(async ([k, v]) => { try { const b = await a.decodeAudioData(Uint8Array.from(atob(v), c => c.charCodeAt(0)).buffer), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .003) i++; buf[k] = [b, i / b.sampleRate]; } catch {} })); }
+  const hush = () => { try { siren?.stop(); } catch {} siren = null; };
+  function clip(k, t) { if (/^q(fix|found|meet|win|lose)$/.test(k)) hush(); const b = buf[k]; if (!b) return false; const s = A.createBufferSource(); s.buffer = b[0]; s.connect(fxb); s.start(t, b[1]); if (k === 'qalarm') { hush(); siren = s; } return true; }
+  function fx(k, r = 1, v = 1) { const a = running(); if (!a || muted()) return; if (JINGLES[k]) return jingle(k); if (!FX[k]) return; const old = fxb; if (v !== 1) { fxb = a.createGain(); fxb.gain.value = v; fxb.connect(old); } if (k in CL) prep(a); if (!clip(k, a.currentTime + .005)) FX[k](a.currentTime + .005, r); fxb = old; }
   function jingle(k) { const a = running(); if (!a || muted()) return; const m = mus; mus = fxb; for (const [t, q, l] of JINGLES[k]) V.bell(a.currentTime + .03 + t, midi(q), l, .3); mus = m; }
-  return { play, fx, jingle, SONGS, FX, JINGLES, get now() { return cur; }, bars: () => n,
+  return { play, fx, prep, jingle, SONGS, FX, JINGLES, get now() { return cur; }, bars: () => n,
     // for the tests: writes a song or an effect into any audio context, without a clock
-    render(a, k, bars) { setup(a); if (SONGS[k]) { mus.gain.value = MG * SONGS[k].vol; let t = .05; for (let i = 0; i < bars; i++) t += bar(SONGS[k], i, t); return t; } if (JINGLES[k]) { mus = fxb; for (const [t, q, l] of JINGLES[k]) V.bell(.03 + t, midi(q), l, .3); return 3; } FX[k](.02, 1); return 2; } };
+    render(a, k, bars) { setup(a); if (SONGS[k]) { mus.gain.value = MG * SONGS[k].vol; let t = .05; for (let i = 0; i < bars; i++) t += bar(SONGS[k], i, t); return t; } if (JINGLES[k]) { mus = fxb; for (const [t, q, l] of JINGLES[k]) V.bell(.03 + t, midi(q), l, .3); return 3; } if (!clip(k, .02)) FX[k](.02, 1); return 2; } };
 };

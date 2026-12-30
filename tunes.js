@@ -25,6 +25,8 @@ const Tunes = ({ ctx, muted, quiet }) => {
     pxmeteor: { bpm: 156, lead: 'chip', bass: 'drive', comp: 'arp', vol: .9, chords: 'Dm Bb C Dm Dm Bb C A  F C Gm Dm Bb C A Dm', notes: 'D5 - A5 - F5 - A5 - | Bb5 - F5 - D5 - F5 - | C6 - G5 - E5 - G5 - | A5 - F5 - D5 - - . | D5 F5 A5 - D6 - A5 - | Bb5 - A5 F5 D5 - F5 - | G5 - E5 - C5 - E5 G5 | A5 - - - E5 - C#5 - | F5 - C5 - A5 - C6 - | G5 - E5 - C6 - G5 - | Bb5 - G5 - D5 - G5 - | A5 - F5 - A4 - D5 - | D6 - Bb5 - F5 - Bb5 - | C6 - G5 - E5 - G5 - | E5 - A5 - C#6 - A5 - | D6 - - - D5 - . .', drums: ['k.h.s.hkk.h.s.h.', 'k.h.s.hkk.hks.tt'] },
     pxboss: { ...SONGS.boss, bpm: 170, lead: 'chip', comp: 'arp', vol: .95 },
   });
+  // Sunny Smash: a breezy seaside tune with room for the ball sounds
+  SONGS.court = { bpm: 118, swing: .12, lead: 'marimba', bass: 'bounce', comp: 'soft', pad: 1, vol: .85, chords: 'F Dm Bb C F Am Gm C  Bb C Am Dm Gm C F F', notes: 'A4 . C5 F5 . . E5 C5 | D5 . A4 . F4 - - . | Bb4 . D5 F5 . . G5 F5 | E5 - C5 . G4 - - . | A4 . C5 F5 . . A5 G5 | E5 . C5 . A4 - - . | Bb4 . D5 G5 . . Bb5 A5 | G5 - - . E5 . C5 . | D5 . F5 Bb5 . . A5 F5 | E5 . G5 C6 . . Bb5 G5 | A5 - E5 . C5 . E5 . | F5 - D5 . A4 - - . | G4 . Bb4 D5 . . G5 F5 | E5 . G5 . Bb5 . C6 . | A5 - - . F5 . C5 . | F5 - - . . . . .', drums: ['k..h..hbk..h.bh.', 'k..h..hbk.bh.bcc'] };
   for (const s of Object.values(SONGS)) { s.ch = s.chords.trim().split(/\s+/).map(CH); s.bars = s.notes.split('|').map(b => b.trim().split(/\s+/)); }
   const JINGLES = { // [time, note, length, voice]
     clear: [[0, 'G4', .14], [.13, 'C5', .14], [.26, 'E5', .14], [.39, 'G5', .3], [.39, 'C5', .3], [.68, 'E5', .16], [.82, 'G5', .16], [.96, 'C6', .9], [.96, 'E5', .9], [.96, 'G5', .9], [.96, 'C4', .9]],
@@ -141,6 +143,16 @@ const Tunes = ({ ctx, muted, quiet }) => {
     beam8(t, r) { chirp(t, 700 * r, 90, .24, .13, 'square'); hiss(t, .16, .14, F({ type: 'lowpass', f: 3500, to: 500 })); },
     turbo8(t, r) { chirp(t, 1900 * r, 700 * r, .045, .08, 'square'); },
     mega8(t) { FX.boom8(t, 1.3); chirp(t, 240, 1200, .2, .09, 'square'); },
+    // Sunny Smash
+    swing(t, r) { hiss(t, .16, .16, F({ type: 'bandpass', f: 700 * r, to: 2600 * r, q: 1.4, a: .03 })); },
+    smack(t, r) { hiss(t, .035, .3, F({ type: 'bandpass', f: 1900 * r, q: 1.1 })); tone(t, 430 * r, .11, .34, F({ to: 190 * r })); tone(t, 940 * r, .05, .14, F({ type: 'triangle', to: 620 * r })); },
+    sweet(t) { FX.smack(t, 1.12); tone(t + .02, 1568, .28, .1, F({ type: 'triangle' })); tone(t + .08, 2093, .34, .09, F({ type: 'triangle' })); },
+    blaze(t) { FX.smack(t, .8); tone(t, 130, .3, .36, F({ to: 45 })); hiss(t, .5, .2, F({ type: 'bandpass', f: 600, to: 3600, q: .8 })); },
+    bounce(t, r) { tone(t, 250 * r, .09, .22, F({ to: 120 * r })); hiss(t, .03, .06, F({ type: 'bandpass', f: 1200, q: 1 })); },
+    net(t) { hiss(t, .2, .16, F({ type: 'lowpass', f: 900, to: 260 })); tone(t, 140, .14, .2, F({ to: 80 })); },
+    toss(t) { chirp(t, 420, 760, .16, .1); },
+    cheer(t, r) { for (const [d, f, v] of [[0, 1100, .13], [.08, 1700, .1], [.2, 850, .1]]) hiss(t + d, 1.1, v, F({ type: 'bandpass', f: f * r, to: f * r * 1.25, q: 1.3, a: .18 })); for (let i = 0; i < 9; i++) hiss(t + .1 + i * .083 + (i % 3) * .017, .04, .08, F({ type: 'bandpass', f: 1500 + i % 4 * 260, q: 1.2 })); },
+    aww(t) { for (const f of [330, 415, 494]) tone(t, f, .7, .035, F({ type: 'sawtooth', to: f * .72, a: .08, cut: 900, cutTo: 420, hold: .4 })); hiss(t, .7, .05, F({ type: 'bandpass', f: 700, to: 420, q: 1.5, a: .1 })); },
     pick(t) { tone(t, 660, .1, .14, F({ type: 'triangle' })); tone(t + .07, 990, .16, .12, F({ type: 'triangle' })); },
   };
   function fx(k, r = 1, v = 1) { const a = running(); if (!a || muted()) return; if (JINGLES[k]) return jingle(k); if (!FX[k]) return; const old = fxb; if (v !== 1) { fxb = a.createGain(); fxb.gain.value = v; fxb.connect(old); } FX[k](a.currentTime + .005, r); fxb = old; }

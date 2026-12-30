@@ -1,6 +1,6 @@
 // Makes Martel's Arcade work as an installed app: always the newest files when online, the saved copy when not.
-const CACHE = 'couch-arcade-6';
-const CORE = ['./', 'net.js', 'peerjs.min.js', 'qrcode.js', 'drive.js', 'party.js', 'arena.js', 'tunes.js', 'bang.js', 'pixel.js', 'blaster.js', 'drive.css', 'road.js', 'three.min.js', 'road.jpg', 'turbo.jpg', 'planes.jpg', 'bang.jpg', 'icon.png', 'icon-192.png', 'manifest.webmanifest'];
+const CACHE = 'couch-arcade-7';
+const CORE = ['./', 'net.js', 'peerjs.min.js', 'qrcode.js', 'drive.js', 'party.js', 'arena.js', 'tunes.js', 'bang.js', 'pixel.js', 'blaster.js', 'tennis.js', 'racket.js', 'drive.css', 'road.js', 'three.min.js', 'road.jpg', 'turbo.jpg', 'planes.jpg', 'bang.jpg', 'tennis.jpg', 'icon.png', 'icon-192.png', 'manifest.webmanifest'];
 const FONTS = ['https://fonts.googleapis.com', 'https://fonts.gstatic.com'];
 const bare = u => u.origin + u.pathname.replace(/index\.html$/, '');
 

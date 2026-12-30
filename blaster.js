@@ -1,6 +1,6 @@
 // The phone as a toy blaster: motion sensor in, crosshair out, and the whole screen is the ammo.
 // Hold it like a TV remote. The top edge is the barrel. No camera is used.
-const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
+const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack, looked }) => {
   const D = Math.PI / 180, INK = '#1d1a16', SUN = '#ffc917', TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, now = () => performance.now();
   const SKIN = ['#ffe0c7', '#f4c096', '#dc9e6e', '#c08254', '#96603b', '#6b432b'], HAIR = ['#2b211f', '#5a3a28', '#a5673a', '#efc566', '#d9573f', '#9aa3b5'];
   const LOOK = [['Skin', SKIN], ['Hair', ['Swept', 'Short', 'Spiky', 'Curly', 'Long', 'Cap']], ['Hair colour', HAIR], ['Eyes', ['Plain', 'Glasses', 'Shades']], ['Face', ['Clean', 'Moustache', 'Beard']]];
@@ -113,7 +113,7 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
     const k = e.target.closest('button[data-b]')?.dataset.b; if (!k) return; wake();
     if (k === 'motion') { const p = ask(); go('wait'); const r = await p; if (r === 'ok') { mode = 'motion'; go(saved[0] || M !== GUESS ? 'choose' : 'still'); } else { mode = 'touch'; note = WHY[r]; go('why'); } }
     else if (k === 'touch') { mode = 'touch'; go('play'); } else if (k === 'centre') { if (page === 'play') { centre(); fx('ready'); } else go('centre'); }
-    else if (k === 'look') { back = page; go('look'); } else if (k === 'lookok') go(back || 'start'); else if (k === 'load') { if (now() - ldT > 900) reload(); } else go(k);
+    else if (k === 'look') { back = page; go('look'); } else if (k === 'lookok') { const x = back === 'out'; go(x ? mode ? 'play' : 'start' : back || 'start'); if (x) looked(); } else if (k === 'load') { if (now() - ldT > 900) reload(); } else go(k);
   });
 
   /* ---------- trigger ---------- */
@@ -178,7 +178,7 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
   }
 
   go('start');
-  return { look: () => lk, ready: () => ready, get mode() { return mode; },
+  return { look: () => lk, look2() { go('look'); back = 'out'; }, ready: () => ready, get mode() { return mode; },
     // o = what the big screen says this player has: [ammo, magazine, weapon, hearts, reloading, just hit]
     update(o, on, g) { if (g && g !== gm) { gm = g; guns = g.GUNS; gun = 0; am = guns[0].mag; rl = 0; hearts = 5; flying = []; root.classList.toggle('px', !!g.retro); } if (on && !live) { am = guns[0].mag; gun = 0; flying = []; } live = on ? 1 : 0; if (Array.isArray(o)) { const g = clamp(o[2] | 0, 0, guns.length - 1), q = clamp(o[0] | 0, 0, guns[g].mag); if (g !== gun) { gun = g; am = q; fillT = now(); fx('gold'); } else if (q > am && (now() - tapAt > 500 || q - am > 3 && rl) || q < am && now() - tapAt > 500) { if (q - am > 2) { fillT = now(); fx('ready'); } am = q; } if (!o[4] && rl) { am = q; fillT = now(); fx('ready'); } rl = o[4] ? 1 : 0; if (o[3] < hearts) { ouch = 1; fx(gm.retro ? 'zapped' : 'ouch'); if (!calm) navigator.vibrate?.(90); } hearts = o[3] | 0; } else if (!on) { hearts = 5; rl = 0; am = guns[0].mag; gun = 0; } if (page === 'play') spin(); },
     stop() { F.clear(); T.clear(); trg.classList.remove('on'); held = 0; if (duck) { duck = 0; } } };

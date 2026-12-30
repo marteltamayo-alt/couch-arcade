@@ -171,7 +171,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 </main>
 
 <script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="net.js?v=2"></script>
-<script src="drive.js?v=3"></script><script src="party.js?v=5"></script><script src="tunes.js?v=4"></script><script src="bang.js?v=4"></script><script src="pixel.js?v=1"></script><script src="buzz.js?v=1"></script><script src="blaster.js?v=5"></script><script src="tennis.js?v=3"></script><script src="bonk.js?v=1"></script><script src="racket.js?v=4"></script><script src="arena.js?v=6"></script>
+<script src="drive.js?v=3"></script><script src="party.js?v=5"></script><script src="tunes.js?v=4"></script><script src="bang.js?v=4"></script><script src="pixel.js?v=1"></script><script src="buzz.js?v=1"></script><script src="blaster.js?v=5"></script><script src="tennis.js?v=3"></script><script src="bonk.js?v=2"></script><script src="racket.js?v=5"></script><script src="arena.js?v=6"></script>
 <script>{
 const $=i=>document.getElementById(i),TAU=Math.PI*2,W=1600,H=900;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,num=v=>Number.isFinite(v)?v:0;
@@ -376,7 +376,7 @@ let kbHk=0,hk=0;
 /* ---------- big screen ---------- */
 // Phones and the big screen tell each other which version they run. The older one loads the new version by itself.
 const tag=n=>`<span class="tag" role="img" aria-label="1 to ${n} players"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="5.6" r="4.1"/><path d="M2 18.5c0-4.6 3.4-7.3 8-7.3s8 2.7 8 7.3z"/></svg>1–${n}</span>`;
-const VER=15,SHOWN='2.0',DAY='30 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+SHOWN+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
+const VER=16,SHOWN='2.1',DAY='30 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+SHOWN+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
 let role=null,room=null,me=null,st='menu',match=null,cnt=0,endAt=0,lastG='kart',code='';
 const seats=new Map(),wins=new Map();
 const demos={},due={};let turnD=0;

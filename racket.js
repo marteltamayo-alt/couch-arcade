@@ -4,7 +4,7 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
   const D = Math.PI / 180, INK = '#1d1a16', SUN = '#ffc917', TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, now = () => performance.now(), wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
   // What your own swing is like, forehand (f) and backhand (b): speed, where the racket points at its fastest, how much it rises, how open the face is
   const BASE = { r: 700, y: 0, l: .15, o: 0 }, load = () => { try { const c = JSON.parse(get('ca-swing2')); if ([c.f, c.b].every(q => ['r', 'y', 'l', 'o'].every(k => Number.isFinite(q[k])))) return c; } catch {} return null; }, keep = () => set('ca-swing2', JSON.stringify(cal));
-  let mode = '', page = 'start', note = '', hand = get('ca-hand') === '-1' ? -1 : 1, cal = load(), tests = [], odd = 0, n = 0, st = { o: [] }, glow = 0, whip = 0, last = '', won = 0, bat = 0, guard = 0, up = 0, told = 0;
+  let mode = '', page = 'start', note = '', hand = get('ca-hand') === '-1' ? -1 : 1, cal = load(), tests = [], odd = 0, n = 0, st = { o: [] }, glow = 0, whip = 0, last = '', won = 0, bat = 0, guard = 0, up = 0, told = 0, here = 0, jolt = 0, turned = 0;
 
   const css = document.createElement('style'); css.textContent = `
 #rkt{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:0 10px 12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}#rkt[hidden],#rkt [hidden]{display:none!important}
@@ -23,7 +23,9 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
   const centre = () => { M.y0 = M.z0 = M.yaw; M.set = 1; };
   // The gyroscope gives a much cleaner speed than comparing angles. Phones disagree on which axis is which, so it is checked against the angles first, and left out if it never fits.
   const Y = { L: [], a: 0, b: 0, n: 0, use: 0 };
-  function gyro(e) { const r = e.rotationRate; if (!r || typeof r.alpha !== 'number' || typeof r.beta !== 'number' || typeof r.gamma !== 'number') return; Y.L.push([r.alpha, r.beta, r.gamma]); if (Y.L.length > 8) Y.L.shift(); }
+  // Knocked down in Bonk Boxing: any brisk shaking counts, small and quick or big and wide
+  const isDown = () => bat && here && page === 'play' && st.o[3] === 3, shook = () => { const t = now(); turned = 0; if (t - jolt < 110) return; jolt = t; send(.3, 0, 1, 0); };
+  function gyro(e) { const q = e.acceleration; if (q && isDown() && hyp(q.x || 0, q.y || 0, q.z || 0) > 8) shook(); const r = e.rotationRate; if (!r || typeof r.alpha !== 'number' || typeof r.beta !== 'number' || typeof r.gamma !== 'number') return; Y.L.push([r.alpha, r.beta, r.gamma]); if (Y.L.length > 8) Y.L.shift(); }
   function speed(R, old, dt, w) { // R: the phone's own x, y and z axes in the room. Turning speed round x and z sweeps the racket head, y only rolls the handle
     const L = Y.L; Y.L = []; if (!L.length) return w; const m = [0, 1, 2].map(i => L.reduce((q, v) => q + v[i], 0) / L.length), t = [[1, 2], [2, 0], [0, 1]].map(([i, j]) => (dot(old[j], R[i]) - dot(old[i], R[j])) / 2 / dt / D), l = hyp(...t);
     if (l > 60 && l < 900) { const f = .96; Y.a = Y.a * f + hyp(t[0] - m[1], t[1] - m[2], t[2] - m[0]) / l; Y.b = Y.b * f + hyp(t[0] - m[0], t[1] - m[1], t[2] - m[2]) / l; Y.n = Y.n * f + 1; if (Y.n > 6) { const lo = Math.min(Y.a, Y.b) / Y.n; Y.use = lo < .45 ? Y.a <= Y.b ? 1 : 2 : 0; } }
@@ -35,7 +37,8 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
     M.pit = Math.asin(clamp(h[2], -1, 1)) / D; if (Math.abs(M.pit) < 80) M.yaw = Math.atan2(h[0], h[1]) / D; if (!M.set) M.y0 = M.z0 = M.yaw;
     { const y = Math.atan2(h[0], h[1]), side = [Math.cos(y), -Math.sin(y), 0], up = [side[1] * h[2], -side[0] * h[2], side[0] * h[1] - side[1] * h[0]]; M.roll = Math.atan2(dot(face, side), dot(face, up)); }
     const old = M.h, was = M.ax; M.h = h; M.ax = ax; if (first || !old) return; const d = Math.acos(clamp(dot(h, old), -1, 1)) / D, w = speed(ax, was, dt, d / dt); M.w += (w - M.w) * Math.min(1, dt * (Y.use ? 75 : 45));
-    if (bat && page === 'play') { const high = M.pit > (guard ? 36 : 50) && M.w < (guard ? 260 : 120); up = high ? up + dt : 0; if (!!guard !== (guard ? high : up > .07)) shield(!guard); } // the bat held up straight and still is a block
+    if (isDown()) { turned = M.w > 70 ? turned + d : turned * .9; if (turned > 40) shook(); }
+    if (bat && here && page === 'play') { const high = M.pit > (guard ? 36 : 50) && M.w < (guard ? 260 : 120); up = high ? up + dt : 0; if (!!guard !== (guard ? high : up > .07)) shield(!guard); } // the bat held up straight and still is a block
     // The straight-ahead direction follows a resting hand slowly, which quietly undoes drift in the picture. Aiming keeps its own, fixed one.
     if (M.w < 40 && page === 'play') M.y0 = wrap(M.y0 + wrap(M.yaw - M.y0) * Math.min(1, dt * .12));
     const tms = now(), v = h.map((q, i) => q - old[i]), vl = hyp(...v) || 1;
@@ -66,6 +69,7 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
   const shield = v => { guard = v ? 1 : 0; out.guard(guard); if (v) { fx('click'); Buzz.hit(20, 1); } spin(); };
   const mid = (L, k) => L.map(q => q[k]).sort((a, b) => a - b)[L.length >> 1];
   function swung(q) {
+    if (!here || isDown()) return; // another page is open, or this is shaking to get up
     const side = q.dir * hand < 0 ? 'f' : 'b';
     if (page === 'test') {
       if (Math.abs(q.dir) < .3 || side !== (tests.length < 3 ? 'f' : 'b')) { if (++odd > 3) { odd = 0; note = tests.length < 3 ? hand > 0 ? 'Forehand goes from right to left.' : 'Forehand goes from left to right.' : hand > 0 ? 'Backhand goes from left to right.' : 'Backhand goes from right to left.'; go('test'); } return; } // taking the racket back
@@ -98,12 +102,12 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
       : p === 'test' ? `<div class="tap"><h2>${tests.length < 3 ? tests.length ? bat ? 'Nice! Same way again' : 'Nice! Forehand again' : bat ? 'Swing the bat three times' : 'Swing three forehands' : tests.length === 3 ? bat ? 'Now three the other way' : 'Now three backhands' : bat ? 'Nice! Same way again' : 'Nice! Backhand again'}</h2><p>${note || (tests.length < 3 ? bat ? `Start on your ${hand > 0 ? 'right' : 'left'} and swing across your body.` : 'Swing across your body like you’re hitting a good shot.' : 'Swing the other way, from across your body.') + ' This teaches the game your own swing.'}</p><div class="pips">${[0, 1, 2].map(i => `<i${i < (tests.length < 3 ? tests.length : tests.length - 3) ? ' class="on"' : ''}>${i + 1}</i>`).join('')}</div></div>${b('skip', 'Skip')}`
       : p === 'ok' && bat ? `<h2>Bat ready!</h2><p><b>Swing</b> left and right to bonk. Rest between swings, because wild swinging tires you out.</p><p><b>Block:</b> stand the phone up straight and hold still.</p><p><b>Chop</b> straight down to smash through a block.</p><p><b>Knocked down?</b> Shake the phone to get up.</p>${Buzz.ios ? '<p>Keep your thumb on the bat picture to feel the hits.</p>' : ''}${b('play', 'Play', 1)}`
       : p === 'ok' ? `<h2>Racket ready!</h2><p>Your player runs to the ball. Swing as the ring closes, forehand or backhand like the screen shows.</p><p><b>Aim:</b> swing further round to the left or right. Early and late swings change it too.</p><p><b>Spin:</b> brush up for topspin, chop down for slice. Swing straight up for a lob.</p><p><b>Serve:</b> lift the phone to toss, then swing down at the top.</p>${Buzz.ios ? '<p>Keep your thumb on the racket picture to feel the ball.</p>' : ''}${b('play', 'Play', 1)}`
-      : p === 'why' ? `<h2>Swipe to swing</h2><p>${note}</p><p>${bat ? 'Swipe left or right to swing the bat, and down to chop. Hold the block button to block.' : 'Swipe the way you want the ball to go. Faster swipes hit harder. Tap for a gentle shot.'}</p>${b('play', 'Got it', 1)}`
+      : p === 'why' ? `<h2>Swipe to swing</h2>${note ? `<p>${note}</p>` : ''}<p>${bat ? 'Swipe left or right to swing the bat, and down to chop. Hold the block button to block.' : 'Swipe the way you want the ball to go. Faster swipes hit harder. Tap for a gentle shot.'}</p>${b('play', 'Got it', 1)}`
       : `<h2>${bat ? 'Bat' : 'Racket'} setup</h2>${mode === 'motion' ? b('aim', 'Set up my swing again') + b('touch', 'Swipe on the screen instead') : self.NO_TILT ? '' : b('motion', 'Swing the phone')}<div class="two"><button data-b="right" aria-pressed="${hand > 0}">Right hand</button><button data-b="left" aria-pressed="${hand < 0}">Left hand</button></div>${b('look', 'Change your look')}${b('play', 'Back to the game', 1)}`;
   }
   let lock = 0; panel.addEventListener('pointerdown', e => { if (e.target.closest('.tap')?.dataset.b !== 'aimed') return; e.preventDefault(); wake(); if (now() < lock) return; lock = now() + 400; centre(); fx('ready'); tests = []; odd = 0; note = ''; go(cal ? bat && !told++ ? 'ok' : 'play' : 'test'); });
   root.addEventListener('click', async e => {
-    const k = e.target.closest('button[data-b]')?.dataset.b; if (!k || k === 'block') return; wake(); if (k === 'play') told = 1;
+    const k = e.target.closest('button[data-b]')?.dataset.b; if (!k || k === 'block') return; wake(); if (k === 'play' && bat) told = 1;
     if (k === 'motion') { const p = ask(); go('wait'); const r = await p; if (r === 'ok') { mode = 'motion'; go('aim'); } else { mode = 'touch'; note = WHY[r]; go('why'); } }
     else if (k === 'touch') { mode = 'touch'; note = ''; go(page === 'setup' ? 'play' : 'why'); } else if (k === 'right' || k === 'left') { hand = k === 'left' ? -1 : 1; set('ca-hand', String(hand)); fx('click'); go(page); }
     else if (k === 'again') { centre(); tests = []; odd = 0; note = ''; go('test'); } else if (k === 'skip') { cal ||= { f: { ...BASE }, b: { ...BASE } }; go('ok'); } else if (k === 'look') look(); else if (k === 'mid') { centre(); fx('ready'); }
@@ -140,16 +144,17 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
     if (glow > .55 && last) { c.fillStyle = '#d6f04a'; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.arc(0, -250, 34 * glow + 8, 0, TAU); c.fill(); c.stroke(); } c.restore(); }
     for (let i = 0; i < 3; i++) { c.beginPath(); for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, q = j % 2 ? 8 : 16; c.lineTo(28 + i * 38 + Math.cos(a) * q, 30 + Math.sin(a) * q); } c.closePath(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.fillStyle = i < (o[2] || 0) ? SUN : '#ffffff50'; c.fill(); }
     if (bat && o[3] === 3) { rr(c, 24, h - 86, w - 48, 22, INK); if (o[8] > 4) rr(c, 28, h - 82, (w - 56) * o[8] / 100, 14, '#7dff8a'); }
-    const say = bat ? won > 0 ? ['You win!', '#d6f04a'] : o[3] === 3 ? [mode === 'motion' ? 'Shake to get up!' : 'Swipe to get up!', SUN] : guard ? ['Blocking', '#b9ecff'] : glow > .2 ? [last === 'fire' ? 'Mega bonk!' : last === 'sweet' ? 'Counter!' : last === 'block' ? 'Blocked it!' : last === 'hurt' ? 'Ouch!' : 'Bonk!', '#fff'] : full ? ['Hit hard!', SUN] : null : won > 0 ? ['Your point!', '#d6f04a'] : o[3] === 1 ? [mode === 'motion' ? 'Lift to toss' : 'Swipe to toss', '#fff'] : o[3] === 2 ? ['Now hit it!', '#d6f04a'] : full ? ['Swing hard!', SUN] : glow > .2 ? [last === 'fire' ? 'Sunny smash!' : last === 'sweet' ? 'Perfect!' : last === 'good' ? 'Good hit' : o[7] < 0 ? 'A bit early' : o[7] > 0 ? 'A bit late' : 'Hit', '#fff'] : null; if (say) word(c, say[0], w / 2, h - 36, 32, say[1]);
+    const say = bat ? won > 0 ? ['You win!', '#d6f04a'] : o[3] === 3 ? [mode === 'motion' ? 'Shake to get up!' : 'Swipe to get up!', SUN] : guard && o[7] ? ['Blocking', '#b9ecff'] : glow > .2 ? [last === 'fire' ? 'Mega bonk!' : last === 'sweet' ? 'Counter!' : last === 'block' ? 'Blocked it!' : last === 'hurt' ? 'Ouch!' : 'Bonk!', '#fff'] : full ? ['Hit hard!', SUN] : null : won > 0 ? ['Your point!', '#d6f04a'] : o[3] === 1 ? [mode === 'motion' ? 'Lift to toss' : 'Swipe to toss', '#fff'] : o[3] === 2 ? ['Now hit it!', '#d6f04a'] : full ? ['Swing hard!', SUN] : glow > .2 ? [last === 'fire' ? 'Sunny smash!' : last === 'sweet' ? 'Perfect!' : last === 'good' ? 'Good hit' : o[7] < 0 ? 'A bit early' : o[7] > 0 ? 'A bit late' : 'Hit', '#fff'] : null; if (say) word(c, say[0], w / 2, h - 36, 32, say[1]);
   }
   go('start');
   return { hand: () => hand, get mode() { return mode; }, back() { go(mode ? page === 'play' ? 'play' : page : 'start'); },
     // o = what the big screen says: [hits, how good, stars, serving, points won, points lost, on fire]
     update(o, on, asBat) {
+      here = 1;
       if (bat !== (asBat ? 1 : 0)) { bat = asBat ? 1 : 0; st.o = []; glow = won = 0; if (guard) shield(0); go(!mode ? 'start' : bat && !told ? mode === 'motion' ? 'ok' : 'why' : 'play'); }
       if (bat) { // [hits, how good, stars, 3 = knocked down, times hurt, blocks, mega, blocking, how far up, won]
         if (!Array.isArray(o)) { st.o = []; return page === 'play' ? spin() : 0; } const p = st.o; if (p.length) { if (o[4] > p[4]) { last = 'hurt'; glow = 1; fx('ouch'); Buzz.hit([90, 40, 60], 2); } if (o[5] > p[5]) { last = 'block'; glow = 1; fx('clack'); Buzz.hit(45, 1); } if (o[0] > p[0]) { M.learn = null; last = o[6] ? 'fire' : o[1] === 2 ? 'sweet' : 'hit'; glow = 1; fx(o[6] ? 'megabonk' : 'bonk'); Buzz.hit(o[6] ? [70, 30, 130] : o[1] === 2 ? 75 : 45, o[6] ? 3 : o[1] === 2 ? 2 : 1); } if (o[3] === 3 && p[3] !== 3) { fx('dizzy'); Buzz.hit([120, 60, 120], 3); } if (o[2] === 3 && p[2] < 3) fx('gold'); if (o[9] && !p[9]) { won = 2.4; fx('ding'); } } st.o = o; if (page === 'play') spin(); return;
       }
       if (Array.isArray(o)) { const p = st.o; if (p.length) { if (o[0] > p[0]) { if (M.learn) { M.learn[0].y += M.learn[1]; M.learn = null; } /* only a real hit teaches it your usual aim, which also follows slow drift */ last = o[6] ? 'fire' : o[1] === 2 ? 'sweet' : o[1] ? 'good' : 'hit'; glow = 1; fx(o[6] ? 'blaze' : o[1] === 2 ? 'sweet' : 'smack'); Buzz.hit(o[6] ? [60, 30, 110] : o[1] === 2 ? 70 : 40, o[6] ? 3 : o[1] === 2 ? 2 : 1); } if (o[4] > p[4]) { won = 1; fx('ding'); } if (o[3] === 2 && p[3] !== 2) fx('toss'); if (o[2] === 3 && p[2] < 3) fx('gold'); } st.o = o; } else st.o = []; if (page === 'play') spin(); },
-    stop() { F.clear(); if (guard) shield(0); } };
+    stop() { here = 0; F.clear(); if (guard) shield(0); } };
 };

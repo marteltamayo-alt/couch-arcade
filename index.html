@@ -170,8 +170,8 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
  </div>
 </main>
 
-<script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="net.js?v=3"></script>
-<script src="drive.js?v=3"></script><script src="party.js?v=5"></script><script src="tunes.js?v=4"></script><script src="bang.js?v=5"></script><script src="pixel.js?v=1"></script><script src="buzz.js?v=1"></script><script src="blaster.js?v=6"></script><script src="tennis.js?v=4"></script><script src="bonk.js?v=4"></script><script src="racket.js?v=7"></script><script src="arena.js?v=7"></script>
+<script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="net.js?v=4"></script>
+<script src="drive.js?v=3"></script><script src="party.js?v=5"></script><script src="tunes.js?v=4"></script><script src="bang.js?v=6"></script><script src="pixel.js?v=2"></script><script src="buzz.js?v=1"></script><script src="aim.js?v=1"></script><script src="blaster.js?v=7"></script><script src="tennis.js?v=4"></script><script src="bonk.js?v=4"></script><script src="racket.js?v=7"></script><script src="arena.js?v=7"></script>
 <script>{
 const $=i=>document.getElementById(i),TAU=Math.PI*2,W=1600,H=900;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,num=v=>Number.isFinite(v)?v:0;
@@ -376,7 +376,7 @@ let kbHk=0,hk=0;
 /* ---------- big screen ---------- */
 // Phones and the big screen tell each other which version they run. The older one loads the new version by itself.
 const tag=n=>`<span class="tag" role="img" aria-label="1 to ${n} players"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="5.6" r="4.1"/><path d="M2 18.5c0-4.6 3.4-7.3 8-7.3s8 2.7 8 7.3z"/></svg>1–${n}</span>`;
-const VER=18,SHOWN='2.3',DAY='30 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+SHOWN+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
+const VER=19,SHOWN='2.4',DAY='30 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+SHOWN+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
 let role=null,room=null,me=null,st='menu',match=null,cnt=0,endAt=0,lastG='kart',code='';
 const seats=new Map(),wins=new Map();
 const demos={},due={};let turnD=0;
@@ -426,8 +426,12 @@ function share(){if(role!=='screen'||!room)return;const ps={};for(const s of sea
  const o={role:'screen',v:VER,code,vis:document.hidden?0:1,st,g:match?match.g:lastG,host:host(),hn:seats.get(host())?.nm||'',ps,x:st==='play'&&GAMES[match.g].pub?.(match)||0,...(st==='pov'?{rd,dn:driver().name}:{})},j=JSON.stringify(o);if(j===sent)return;sent=j;sentT=performance.now();room.presence(o).catch(()=>{})}
 const lookOf=s=>{if(s.lk||s.pid!=='kb')return s.lk;try{const v=JSON.parse(mem.get(LS,'ca-look'));if(Array.isArray(v)&&v.length===5)s.lk=v.map(x=>clamp(num(x)|0,0,5))}catch{}return s.lk||=[1,0,0,1,0]};
 const nameOf=v=>String(v||'').replace(/[^\p{L}\p{N} '._-]/gu,'').trim().slice(0,10)||'Player';
+// Pointing games: a phone says where it points and how it moves, and aim.js makes that a crosshair which keeps up with the hand.
+// Seven numbers are a moment of aiming, eight are the aim of a shot, and two are only a place (a sliding finger).
+function aimed(s,a){const k=a.join();if(k===s.ak)return;s.ak=k;const n=performance.now(),f=s.fw||=Aim.follow();const q=[a[2],a[0],a[1],...a.slice(3,7)];if(a.length===8)s.sh=f.shot(q,n,s.cb?.[0]===3?170:90);else if(a.length===7)f.add(q,n);else if(a.length===2)f.spot(a[0],a[1],n)}
+function crosshairs(now){const G=GAMES[match.g];if(!G.point)return;for(const s of seats.values()){const q=!s.gone&&s.fw?.at(now);if(q)[s.ax,s.ay]=q}for(const p of match.ps){const s=!p.bot&&p.pid&&seats.get(p.pid);if(s&&!match.cal?.some(q=>q.p===p))G.spot(p,s.ax,s.ay)}}
 function hear(peers){const here=new Set();for(const q of peers){const d=q.presence||{};if(q.sameTab){me=q.peer;continue}if(d.role!=='pad'||typeof d.pid!=='string'||d.pid.length>24||d.pid==='kb')continue;if(d.to!==me)continue;
-  const s=sit(d.pid,nameOf(d.nm),q.peer);if(!s)continue;here.add(d.pid);const i=Array.isArray(d.i)?d.i:[];s.x=clamp(num(i[0]),-1,1);s.y=clamp(num(i[1]),-1,1);s.h=i[2]?1:0;const w=Array.isArray(d.w)?d.w:[];s.w=[clamp(num(w[0]),-1,1),w[1]?1:0,w[2]?1:0];s.hk=d.hk?1:0;s.v=num(d.v);const a=Array.isArray(d.a)?d.a:[];s.ax=clamp(num(a[0]),-1,1);s.ay=clamp(num(a[1]),-1,1);s.rg=d.rg?1:0;s.rr=clamp(num(d.rr)|0,0,2);s.rl=clamp(num(d.rl),-4,4);s.gd=clamp(num(d.gd)|0,0,2);s.hand=d.hd===-1?-1:1;const sw=Array.isArray(d.sw)?d.sw.map(num):[];if(sw.length===5||sw.length===8){const fine=sw.length===8&&!sw[4];if(s.sn!==undefined&&sw[0]>s.sn)s.sq={pw:clamp(sw[1],0,1),lift:clamp(sw[2],-1,1),dir:clamp(sw[3],-1,1),aim:sw[4]?clamp(sw[3],-1,1):null,live:sw[4]?0:1,lag:sw[4]?.03:fine?.04+clamp(sw[7],0,.2):.075,...(fine?{path:clamp(sw[5],-1,1),spin:clamp(sw[6],-1,1)}:{})};s.sn=sw[0]}const cb=Array.isArray(d.cb)?d.cb:[];s.cb=[clamp(num(cb[0])|0,0,4),clamp(num(cb[1])|0,0,4),clamp(num(cb[2])|0,0,100)];const lo=Array.isArray(d.l)?d.l.map(v=>clamp(num(v)|0,0,5)):[];if(lo.length===5&&String(lo)!==String(s.lk)){s.lk=lo;if(d.pid===host())mem.set(LS,'ca-look',JSON.stringify(lo))}if(s.v>VER&&st==='menu')stale(s.v);const n=num(i[3]);if(s.n!==null&&n>s.n)s.taps=1;s.n=n;
+  const s=sit(d.pid,nameOf(d.nm),q.peer);if(!s)continue;here.add(d.pid);const i=Array.isArray(d.i)?d.i:[];s.x=clamp(num(i[0]),-1,1);s.y=clamp(num(i[1]),-1,1);s.h=i[2]?1:0;const w=Array.isArray(d.w)?d.w:[];s.w=[clamp(num(w[0]),-1,1),w[1]?1:0,w[2]?1:0];s.hk=d.hk?1:0;s.v=num(d.v);const a=Array.isArray(d.a)?d.a.slice(0,8).map(num):[];s.ax=clamp(num(a[0]),-1,1);s.ay=clamp(num(a[1]),-1,1);aimed(s,a);s.rg=d.rg?1:0;s.rr=clamp(num(d.rr)|0,0,2);s.rl=clamp(num(d.rl),-4,4);s.gd=clamp(num(d.gd)|0,0,2);s.hand=d.hd===-1?-1:1;const sw=Array.isArray(d.sw)?d.sw.map(num):[];if(sw.length===5||sw.length===8){const fine=sw.length===8&&!sw[4];if(s.sn!==undefined&&sw[0]>s.sn)s.sq={pw:clamp(sw[1],0,1),lift:clamp(sw[2],-1,1),dir:clamp(sw[3],-1,1),aim:sw[4]?clamp(sw[3],-1,1):null,live:sw[4]?0:1,lag:sw[4]?.03:fine?.04+clamp(sw[7],0,.2):.075,...(fine?{path:clamp(sw[5],-1,1),spin:clamp(sw[6],-1,1)}:{})};s.sn=sw[0]}const cb=Array.isArray(d.cb)?d.cb:[];s.cb=[clamp(num(cb[0])|0,0,4),clamp(num(cb[1])|0,0,4),clamp(num(cb[2])|0,0,100)];const lo=Array.isArray(d.l)?d.l.map(v=>clamp(num(v)|0,0,5)):[];if(lo.length===5&&String(lo)!==String(s.lk)){s.lk=lo;if(d.pid===host())mem.set(LS,'ca-look',JSON.stringify(lo))}if(s.v>VER&&st==='menu')stale(s.v);const n=num(i[3]);if(s.n!==null&&n>s.n)s.taps=1;s.n=n;
   const c=Array.isArray(d.c)?d.c:[],k=num(c[1]);if(s.k!==null&&k>s.k&&String(c[0]).startsWith('rd:')){const o=c[0].slice(3);if(road&&(driver().pid===d.pid||o==='view'&&crew?.includes(d.pid)))road.cmd(o,d.pid)}
   else if(s.k!==null&&k>s.k&&String(c[0]).startsWith('buy:')){const p=st==='play'&&match.ps.find(p=>p.pid===d.pid);if(p)GAMES[match.g].buy?.(match,p,c[0].slice(4))}
   else if(s.k!==null&&k>s.k&&String(c[0]).startsWith('do:')){const p=st==='play'&&match.ps.find(p=>p.pid===d.pid);if(p)GAMES[match.g].act?.(match,p,c[0].slice(3))}
@@ -465,10 +469,10 @@ function loop(now){if(role!=='screen')return;requestAnimationFrame(loop);const[d
  if(st==='menu'){if(frame===300)three().catch(()=>{});if((demoT+=dt)<.0145)return;const dt2=Math.min(.1,demoT);demoT=0;const ks=Object.keys(GAMES).filter(k=>!GAMES[k].img);for(const g of ks)due[g]=Math.min(.1,(due[g]||0)+dt2);if(!calm||frame<ks.length*2)for(let j=0;j<3;j++){const g=ks[turnD++%ks.length],cv=$('demo-'+g),q=cv.getBoundingClientRect();if(q.bottom<0||q.top>innerHeight)continue;let d=demos[g];if(!d||GAMES[g].done(d))d=demos[g]=demo(g);const n=Math.round(due[g]*60);due[g]-=n/60;for(let i=0;i<n;i++)tick(d,1/60);if(calm)for(let i=0;i<90;i++)tick(d,1/60);const c=fit(cv);paint(c,d,cv.width,cv.height,1)}
   sofa(now/1000);return}
  if(st==='pov')return;
- kb();acc=exact?dt:acc+dt;was2=null;while(acc>=STEP-1e-6){acc=Math.max(0,acc-STEP);if(st==='count'){GAMES[match.g].idle?.(match,aimers());const ld=GAMES[match.g].wait?.();if(cnt<3.3&&((ld&&(match.hold=(match.hold||0)+1/60)<12)||!ld&&(match.aim=aiming())&&(match.hold2=(match.hold2||0)+1/60)<240))continue;match.aim=0;match.cnt=cnt;const a=Math.ceil(cnt-.4);cnt-=1/60;const b=Math.ceil(cnt-.4);if(b<a)snd(b>0?440:880,b>0?.12:.4,'square',.07);if(cnt<=.4){st='play';for(const s of seats.values()){s.taps=0;s.sq=null}share()}}
+ kb();if(st==='play'||st==='count')crosshairs(now);acc=exact?dt:acc+dt;was2=null;while(acc>=STEP-1e-6){acc=Math.max(0,acc-STEP);if(st==='count'){GAMES[match.g].idle?.(match,aimers());const ld=GAMES[match.g].wait?.();if(cnt<3.3&&((ld&&(match.hold=(match.hold||0)+1/60)<12)||!ld&&(match.aim=aiming())&&(match.hold2=(match.hold2||0)+1/60)<240))continue;match.aim=0;match.cnt=cnt;const a=Math.ceil(cnt-.4);cnt-=1/60;const b=Math.ceil(cnt-.4);if(b<a)snd(b>0?440:880,b>0?.12:.4,'square',.07);if(cnt<=.4){st='play';for(const s of seats.values()){s.taps=0;s.sq=null}share()}}
   // Setting up again in the middle of a game: alone, the game waits; with friends, it goes on and that player is safe
   else if(st==='play'&&tuned()&&(match.cal=calib().filter(q=>q.cb[0]>0)).length&&match.ps.filter(p=>!p.bot).length===1){for(const s of seats.values())s.taps=0}
-  else{if(st==='play'){for(const p of match.ps){if(match.cal)p.cal=match.cal.some(q=>q.p===p)?1:0;const s=p.pid&&seats.get(p.pid);if(s&&!p.bot){p.x=s.x;p.y=s.y;p.h=s.h;p.tap=s.taps;p.byMouse=s.byMouse;s.taps=0;p.ax=s.ax||0;p.ay=s.ay||0;p.hk=s.pid==='kb'?kbHk:s.hk||0;p.lk=lookOf(s);if(GAMES[match.g].link){GAMES[match.g].link(p,s);if(s.sq){p.sw=s.sq;s.sq=null}}}else p.hk=0}}
+  else{if(st==='play'){for(const p of match.ps){if(match.cal)p.cal=match.cal.some(q=>q.p===p)?1:0;const s=p.pid&&seats.get(p.pid);if(s&&!p.bot){p.x=s.x;p.y=s.y;p.h=s.h;p.tap=s.taps;p.byMouse=s.byMouse;s.taps=0;p.ax=s.ax||0;p.ay=s.ay||0;if(p.tap&&s.sh)[p.ax,p.ay]=s.sh;s.sh=null;p.hk=s.pid==='kb'?kbHk:s.hk||0;p.lk=lookOf(s);if(GAMES[match.g].link){GAMES[match.g].link(p,s);if(s.sq){p.sw=s.sq;s.sq=null}}}else p.hk=0}}
    if(st==='play'||match.g!=='sumo'&&!GAMES[match.g].hold){if(!exact&&acc<STEP)keep(match);tick(match,1/60)}else fxStep(match,1/60);
    if(st==='play'&&!endAt&&GAMES[match.g].done(match))endAt=match.t+1.1;if(st==='play'&&endAt&&match.t>=endAt)finish()}}
  const cv=$('cv'),c=fit(cv),pic=()=>{paint(c,match,cv.width,cv.height,0);hud(c)};if(was2)seenWas=was2;if(st==='play'&&!exact&&seenWas){was2=seenWas;glide(match,Math.min(1,acc/STEP),pic)}else{seenWas=null;pic()}if(frame%8===0)bigShop();if(now-sentT>200)share()}
@@ -535,7 +539,8 @@ function look(peers){const S=peers.filter(p=>p.presence?.role==='screen'&&typeof
  scr=want&&(S.find(p=>p.peer===to)||S.find(p=>p.presence.code===want))||null;
  if(scr&&scr.peer!==to){to=scr.peer;push()}if(scr&&num(scr.presence.v)>VER)stale(scr.presence.v);
  draw()}
-const mkGun=g=>gun||=Blaster({root:$('gun'),fx:(...a)=>tn.fx(...a),wake,calm,get:k=>mem.get(LS,k),set:(k,v)=>mem.set(LS,k,v),guns:g.GUNS,hack:()=>hk,looked:()=>{lookOn=0;rkt?.back();push();draw()},out:{aim:(x,y)=>{if(shown!=='gun')return;aim=[x,y];push()},fire:(d,q)=>{if(q&&!inp[2])return;inp=[0,inp[1],d,inp[3]+(d?1:0)];push()},duck:v=>{if(shown==='gun')setI(1,v)},act:k=>order('do:'+k),state:(r,l,b)=>{gunR=r;gunL=l;gunC=b;push()}}});
+let pinT=-1e9,pinN=0;const lay=q=>[q[1],q[2],q[0],...q.slice(3,7)].map((v,i)=>i<2?Math.round(v*1e4)/1e4:Math.round(v*100)/100);
+const mkGun=g=>gun||=Blaster({root:$('gun'),fx:(...a)=>tn.fx(...a),wake,calm,get:k=>mem.get(LS,k),set:(k,v)=>mem.set(LS,k,v),guns:g.GUNS,hack:()=>hk,looked:()=>{lookOn=0;rkt?.back();push();draw()},out:{aim:(x,y,q)=>{if(shown!=='gun'||q&&room.aim?.(q)||q&&performance.now()-pinT<40)return;aim=q?lay(q):[x,y];push()},shot:q=>{if(shown!=='gun')return;pinT=performance.now();aim=[...lay(q),++pinN];push()},slow:()=>(room.delay?.()||0)>70,fire:(d,q)=>{if(q&&!inp[2])return;inp=[0,inp[1],d,inp[3]+(d?1:0)];push()},duck:v=>{if(shown==='gun')setI(1,v)},act:k=>order('do:'+k),state:(r,l,b)=>{gunR=r;gunL=l;gunC=b;push()}}});
 // iPhones offer to undo typing when they are shaken. A fresh page has nothing to undo, so load it anew before the first swing.
 let typedIn=0;for(const i of['nm','cd'])$(i)?.addEventListener('input',()=>typedIn=1);const shaky=()=>typedIn&&!self.NO_TILT&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const old=()=>scr&&num(scr.presence.v)<VER;
@@ -573,7 +578,7 @@ const stick=$('stick'),fire=$('fire');let kickT=0,kickG=null,okF=0;
 // Shooting games: one buzz for each shot while Fire is down
 const kick=()=>{clearTimeout(kickT);if(fp===null||!kickG||shown!=='ctl')return;const[s,ms]=kickG.g.kick(kickG.o);if(okF)Buzz.hit(ms);kickT=setTimeout(kick,s*1000)};fire.dataset.buzz='';
 let sp=null,org=[0,0],fp=null,fo=[0,0],aim=[0,0],aimOn=false;
-const setAim=(x,y)=>{if(aim[0]===x&&aim[1]===y)return;aim=[x,y];fire.style.setProperty('--ax',x*20+'px');fire.style.setProperty('--ay',y*20+'px');push()};
+const setAim=(x,y)=>{if(aim.length<3&&aim[0]===x&&aim[1]===y)return;aim=[x,y];fire.style.setProperty('--ax',x*20+'px');fire.style.setProperty('--ay',y*20+'px');push()};
 const setI=(k,v)=>{if(inp[k]!==v){inp=[...inp];inp[k]=v;push()}};
 function knob(x,y,ox,oy){$('knobbase').style.left=ox;$('knobbase').style.top=oy;$('knob').style.left=ox;$('knob').style.top=oy;$('knob').style.transform=`translate(${x*56}px,${y*56}px)`}
 function rest(){sp=fp=null;setAim(0,0);knob(0,0,'50%','50%');for(const i of $('arrows').children)i.className='';fire.classList.remove('on');if(inp[0]||inp[1]||inp[2]){inp=[0,0,0,inp[3]];push()}}
@@ -605,5 +610,6 @@ room.onNote(k=>{const t={missing:'No screen has that code. Check the four letter
 const link=(location.hash.match(/^#([A-Za-z]{4})$/)||[])[1],back=mem.get(SS,'ca-want');
 if(link||back||phone){want=link?link.toUpperCase():back||null;toPad();if(back&&(!link||back===link.toUpperCase()))joinNow()}else toScreen();
 room.onPeers(c=>{for(const p of c.peers)if(p.sameTab)me=p.peer;role==='screen'?hear(c.peers):look(c.peers)});
+room.onAim((pid,q)=>{const s=role==='screen'&&seats.get(pid);if(s)(s.fw||=Aim.follow()).add(q,performance.now())});
 room.onConnection(ok=>{if(role==='screen'){$('net').textContent=ok?'Ready for phones':'Connecting…';sent='';share()}else if(!ok&&want)$('pnet').textContent='Connection lost. Reconnecting to '+want+'…'});
 }</script></body></html>

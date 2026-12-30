@@ -26,6 +26,7 @@ A party game console in the browser. Open it on a computer as the big screen and
 | `pixel.js` | Pixel Panic: rules, pixel art and its five cartridges |
 | `buzz.js` | Phone vibration for shots and racket hits (Android and iPhone) |
 | `blaster.js` | The phone as a blaster: calibration, motion aiming and the ammo screen |
+| `aim.js` | Steadies the aim on the phone, and on the big screen keeps the crosshair up with the hand |
 | `tennis.js` | Sunny Smash: rules, computer rivals, players and court |
 | `bonk.js` | Bonk Boxing: rules, computer rivals, boxers and ring |
 | `racket.js` | The phone as a racket or a bat: setup, swing detection and its screen |

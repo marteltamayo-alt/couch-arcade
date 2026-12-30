@@ -5,7 +5,7 @@ const Net = (() => {
   const PREFIX = 'couch-arcade-v1-', STALE = 6000, MAX = 14;
   let peer = null, mode = null, code = '', id = 'me', mine = {}, up = false, tries = 0;
   let timer = 0, lastSend = 0, sendT = 0, everJoined = false, run = 0;
-  const conns = new Map(), peerFns = [], upFns = [];
+  const conns = new Map(), peerFns = [], upFns = [], aimFns = [];
   let note = () => {}, onNewCode = () => {};
 
   const peers = () => [{ peer: id, sameTab: true, presence: mine }, ...[...conns.values()].filter(c => c.data).map(c => ({ peer: c.key, sameTab: false, presence: c.data }))];
@@ -23,14 +23,33 @@ const Net = (() => {
       const u = {}; let any = 0; for (const k in mine) { const v = JSON.stringify(mine[k]); if (v !== c.was[k]) { c.was[k] = v; u[k] = mine[k] === undefined ? null : mine[k]; any = 1; } } for (const k in c.was) if (!(k in mine)) { delete c.was[k]; u[k] = null; any = 1; } if (any) sendTo(c, { u });
     } if (late) queue();
   };
-  const queue = () => { if (!sendT) sendT = setTimeout(flush, Math.max(0, 14 - (performance.now() - lastSend))); };
+  // Straight away if it can: timers run late on a phone that saves power
+  const queue = () => { if (sendT) return; const wait = 9 - (performance.now() - lastSend); if (wait > .5) sendT = setTimeout(flush, wait); else { sendT = 1; Promise.resolve().then(flush); } };
+  // A second, faster lane, for where a phone points. Only the newest spot matters there, so nothing is kept in line or sent twice:
+  // on poor Wi-Fi a lost message no longer holds up the ones behind it. The phone times a round trip now and then, which also proves the lane works.
+  function lane(c) {
+    try {
+      const d = c.link.peerConnection.createDataChannel('aim', { negotiated: true, id: 77, ordered: false, maxRetransmits: 0 }); d.binaryType = 'arraybuffer'; c.fast = d; c.ping = c.pong = -1e9;
+      d.onmessage = e => {
+        let m; try { m = new Float64Array(e.data); } catch { return; } if (conns.get(c.key) !== c) return;
+        if (m.length === 1) { if (mode === 'host') { try { d.send(m); } catch {} } else { const t = performance.now(), ms = t - m[0]; if (ms >= 0 && ms < 5000) { c.pong = t; c.low = Math.min(ms, (c.low ?? ms) + 1); } } }
+        else if (mode === 'host' && c.data) { c.seen = performance.now(); aimFns.forEach(f => f(c.data.pid, [...m])); }
+      };
+    } catch {}
+  }
+  const ping = (c, t) => { const d = c.fast; if (d && d.readyState === 'open' && t - c.ping > 220) { c.ping = t; try { d.send(new Float64Array([t])); } catch {} } };
+  // Says whether the big screen is sure to get it; if not, it has to go the usual way as well
+  function aim(q) {
+    const c = mode === 'join' && [...conns.values()][0], d = c && c.fast; if (!d || d.readyState !== 'open') return false; const t = performance.now();
+    ping(c, t); try { if (!(d.bufferedAmount > 500)) d.send(new Float64Array([...q, (c.low || 0) / 2])); } catch { return false; } return t - c.pong < 1200;
+  }
   const drop = c => { if (conns.get(c.key) === c) { conns.delete(c.key); tell(); if (mode === 'join') setUp(false); } try { c.link.close(); } catch {} };
 
   function wire(link, key) {
     const c = { link, key, data: null, seen: performance.now() };
     link.on('open', () => {
       if (mode === 'host' && conns.size >= MAX) return link.close();
-      c.seen = performance.now(); conns.set(key, c); full(c);
+      c.seen = performance.now(); conns.set(key, c); full(c); lane(c);
       if (mode === 'join') { everJoined = true; setUp(true); }
     });
     link.on('data', m => {
@@ -82,7 +101,7 @@ const Net = (() => {
 
   function beat() {
     const n = performance.now();
-    for (const c of [...conns.values()]) { if (n - c.seen > STALE) drop(c); else sendTo(c, { b: 1 }); }
+    for (const c of [...conns.values()]) { if (n - c.seen > STALE) drop(c); else { sendTo(c, { b: 1 }); if (mode === 'join') ping(c, n); } }
     if (mode === 'join' && !conns.size && peer && peer.open && n - (beat.t || 0) > 3000) { beat.t = n; dial(); }
   }
   function begin(m, c) { stop(); mode = m; code = c; everJoined = false; tries = 0; beat.t = performance.now(); open(); timer = setInterval(beat, 1000); }
@@ -98,6 +117,9 @@ const Net = (() => {
     onNote: f => { note = f; },
     async presence(p) { mine = { ...mine }; for (const k in p) { if (p[k] === null) delete mine[k]; else mine[k] = p[k]; } queue(); },
     peers,
+    aim, onAim: f => { aimFns.push(f); },
+    // The quickest round trip lately, in ms: a busy computer answers late now and then, a slow connection every time
+    delay: () => (mode === 'join' && [...conns.values()][0]?.low) || 0,
     onPeers: f => { peerFns.push(f); tell(); },
     onConnection: f => { upFns.push(f); f(up); }
   };

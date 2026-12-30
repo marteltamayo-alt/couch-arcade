@@ -40,31 +40,45 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack, looked }) =>
   const GUESS = [2.6, 0, 0, 0, -4.5, 0, 0, 0]; let M = saved[0] ? saved : GUESS, low = -12;
   function setM(m) { M = m; for (low = -1; low > -45 && at(M, uv(C.y, C.p + low, C))[1] < 1; low--); } // how far down the bottom edge is
   /* ---------- aiming ---------- */
-  // Where the top edge of the phone points, as degrees to the right and degrees up.
-  const S = { t: 0, yaw: 0, pit: 0, fy: null, fp: 0, vy: 0, vp: 0, hist: [], raw: [], hold: 0, yt: 0, y0: 0, vmax: 0, on: false }, C = { y: 0, p: 0 }; function wrap(a) { return ((a + 180) % 360 + 360) % 360 - 180; } let ax = 0, ay = 0, duck = 0, sentA = 0;
+  // Where the top edge of the phone points, as degrees to the right and degrees up. aim.js keeps it calm at rest and glued to the hand when it moves.
+  const S = { t: 0, yaw: 0, pit: 0, R: null, o: null, hist: [], raw: [], yt: 0, y0: 0, vmax: 0, on: false }, C = { y: 0, p: 0 }, St = Aim.steady(), Gy = Aim.gyro(); function wrap(a) { return ((a + 180) % 360 + 360) % 360 - 180; } let ax = 0, ay = 0, duck = 0, sentA = 0;
+  // Every tick of the sensor comes as two events, the angles and the turning speed, in no fixed order. If the speed always follows right after, wait for it.
+  let wait = 0, angT = 0, after = 9;
+  function spun(e) { Gy.hear(e.rotationRate); if (angT) after += (Math.min(20, now() - angT) - after) * .1; if (wait) take(); }
   function sensor(e) {
-    if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') return; const a = (e.alpha || 0) * D, b = e.beta * D, t = now(), dt = clamp((t - S.t) / 1000, .004, .1); S.t = t;
-    const x = -Math.sin(a) * Math.cos(b), y = Math.cos(a) * Math.cos(b), z = Math.sin(b), pit = Math.asin(clamp(z, -1, 1)) / D; if (Math.abs(pit) < 82) S.yaw = Math.atan2(x, y) / D; S.pit = pit;
-    if (S.fy === null) { S.fy = S.yaw; S.fp = S.pit; }
-    // Steady when the hand is still, quick when it flicks
-    const dy = wrap(S.yaw - S.fy), dp = S.pit - S.fp, v = hyp(dy, dp) / dt, k = 1 - Math.exp(-dt * TAU * (1.5 + v * .045)); S.v = v; S.fy = wrap(S.fy + dy * k); S.fp += dp * k; S.raw.push([t, S.yaw, S.pit]); while (S.raw.length > 60) S.raw.shift();
-    // A phone lying perfectly still can't be turning: whatever the sensor still reports is drift, so take it out again
-    S.vmax = Math.max(S.vmax, v); if (t - S.yt > 800) { const d = wrap(S.fy - S.y0); if (S.vmax < 6 && Math.abs(d) < .1) C.y = wrap(C.y + d); S.yt = t; S.y0 = S.fy; S.vmax = 0; } aimNow();
+    if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') return; if (wait) { take(); after += 3; }
+    const a = (e.alpha || 0) * D, b = e.beta * D, g = e.gamma * D, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b), sg = Math.sin(g), cg = Math.cos(g);
+    S.R = [[ca * cg - sa * sb * sg, sa * cg + ca * sb * sg, -cb * sg], [-sa * cb, ca * cb, sb], [ca * sg + sa * sb * cg, sa * sg - ca * sb * cg, cb * cg]]; // the phone's right, top and front, in the room
+    S.pit = Math.asin(clamp(sb, -1, 1)) / D; if (Math.abs(S.pit) < 82) S.yaw = Math.atan2(-sa * cb, ca * cb) / D; angT = now(); wait = 1; if (!(after < 5)) take();
   }
-  function aimNow() {
-    if (mode !== 'motion' || page !== 'play' && page !== 'test') return; const t = now(), dp = S.fp - C.p;
-    if (page === 'play') { const d = dp < low - (duck ? 7 : 13) ? 1 : 0; if (d !== duck) { duck = d; out.duck(duck); } if (duck) return; }
+  function take() {
+    wait = 0; const t = angT, gap = t - S.t, rate = Gy.read(S.R, (gap > St.beat * 1.6 ? Math.min(gap, 200) : St.beat) / 1000); S.t = t; S.raw.push([t, S.yaw, S.pit]); while (S.raw.length > 60) S.raw.shift();
+    const o = St.add(S.yaw, S.pit, t, rate); if (!o) return; S.o = o;
+    // A phone lying perfectly still can't be turning: whatever the sensor still reports is drift, so take it out again
+    S.vmax = Math.max(S.vmax, o.raw); if (t - S.yt > 800) { const d = wrap(o.y - S.y0); if (S.vmax < (rate ? 1.5 : 4) && Math.abs(d) < .1) C.y = wrap(C.y + d); S.yt = t; S.y0 = o.y; S.vmax = 0; } aimNow(o);
+  }
+  function aimNow(o) {
+    if (mode !== 'motion' || page !== 'play' && page !== 'test') return;
+    if (page === 'play') { const d = o.p - C.p < low - (duck ? 7 : 13) ? 1 : 0; if (d !== duck) { duck = d; out.duck(duck); } if (duck) return; }
     // Pointing far past the left or right edge pulls the middle along, which quietly undoes drift
-    let q = at(M, uv(S.fy, S.fp, C)); for (let i = 0; i < 60 && Math.abs(q[0]) > 1.7 && page === 'play'; i++) { C.y = wrap(C.y + Math.sign(q[0]) * .5); q = at(M, uv(S.fy, S.fp, C)); }
-    const x = clamp(q[0], -1, 1), y = clamp(q[1], -1, 1); S.hist.push([t, x, y]); while (S.hist.length > 20) S.hist.shift(); if (t < S.hold) return; send(x, y);
+    const see = (y, p) => at(M, uv(y, p, C)); let q = see(o.y, o.p); for (let i = 0; i < 60 && Math.abs(q[0]) > 1.7 && page === 'play'; i++) { C.y = wrap(C.y + Math.sign(q[0]) * .5); q = see(o.y, o.p); }
+    // For the big screen: when, where, how fast that changes a second, and how fast the speed itself changes
+    let v = [o.vy, o.vp], w = [o.ay, o.ap]; if (S.tap && S.t - S.tap.t < 110) { const d = v.map((n, i) => n - S.tap.v[i]), n = hyp(...d), k = n > 40 ? 1 - 40 / n : 0; v = d.map((n, i) => S.tap.v[i] + n * k); w = w.map(n => n * k); } // for a blink after a tap, a small change of speed is only the nudge
+    const r = see(o.y + .25, o.p), u = see(o.y, o.p + .25), m = [o.t, q[0], q[1]]; for (const [y, p] of [v, w]) for (const i of [0, 1]) m.push((r[i] - q[i]) * 4 * y + (u[i] - q[i]) * 4 * p); for (const i of [1, 2]) if (Math.abs(m[i]) > 1.6) { m[i] = clamp(m[i], -1.6, 1.6); m[i + 2] = m[i + 4] = 0; }
+    ax = clamp(q[0], -1, 1); ay = clamp(q[1], -1, 1); S.hist.push([S.t, m, [o.vy, o.vp]]); while (S.hist.length > 40) S.hist.shift(); out.aim(ax, ay, m);
+  }
+  // A tap nudges the phone, so a shot goes on from where the hand was just before it, at the pace it had then. The big screen works out the exact spot.
+  function pin() {
+    const t = now(), h = S.hist.filter(h => t - h[0] >= 30).pop(); if (!h || t - h[0] > 400) return null; S.tap = { t, v: h[2] };
+    const [, x, y, vx, vy] = h[1], k = Math.min(.07, (t - h[0]) / 1000); out.shot(h[1]); return [clamp(x + vx * k, -1, 1), clamp(y + vy * k, -1, 1)];
   }
   function send(x, y, force) { x = Math.round(x * 1000) / 1000; y = Math.round(y * 1000) / 1000; const t = now(); if (!force && (x === ax && y === ay || t - sentA < (self.NO_TILT ? 45 : 14))) return; ax = x; ay = y; sentA = t; out.aim(x, y); }
-  function centre() { S.fy = S.yaw; S.fp = S.pit; C.y = S.yaw; C.p = S.pit; setM(M); S.hist = []; duck = 0; out.duck(0); send(0, 0, 1); }
+  function centre() { St.set(S.yaw, S.pit, S.t); C.y = S.yaw; C.p = S.pit; setM(M); S.hist = []; duck = 0; out.duck(0); ax = ay = 0; }
   // Must be called straight from a tap: iPhones only show the permission question then.
   async function ask() {
     if (self.NO_TILT) return 'here'; if (!isSecureContext) return 'secure'; const E = self.DeviceOrientationEvent; if (!E) return 'none';
-    if (typeof E.requestPermission === 'function') { let r; try { r = await E.requestPermission(); } catch { r = 'denied'; } if (r !== 'granted') return 'denied'; }
-    if (!S.on) { S.on = true; addEventListener('deviceorientation', sensor); } for (let i = 0; i < 30 && !S.t; i++) await new Promise(r => setTimeout(r, 50)); return S.t ? 'ok' : 'none';
+    const F = self.DeviceMotionEvent; if (typeof E.requestPermission === 'function') { let r; const q = E.requestPermission(); try { F?.requestPermission?.().catch(() => {}); } catch {} try { r = await q; } catch { r = 'denied'; } if (r !== 'granted') return 'denied'; }
+    if (!S.on) { S.on = true; addEventListener('deviceorientation', sensor); addEventListener('devicemotion', spun); } for (let i = 0; i < 30 && !S.t; i++) await new Promise(r => setTimeout(r, 50)); return S.t ? 'ok' : 'none';
   }
   const WHY = { here: 'Motion aiming only works on the website version, so here you aim with touch.', none: 'This phone isn’t sharing its motion sensor, so you’re set to touch.', secure: 'Motion aiming needs a secure (https) address, so you’re set to touch.', denied: 'Motion access is off, so you’re set to touch. To turn it on, close this page, open it again and choose Allow.' };
 
@@ -72,7 +86,7 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack, looked }) =>
   const HOLD = `<svg viewBox="0 0 300 130" aria-hidden="true" style="width:min(100%,300px);margin:0 auto"><rect x="196" y="8" width="96" height="62" rx="8" fill="#fff" stroke="${INK}" stroke-width="6"/><circle cx="244" cy="39" r="15" fill="#ff5a4d"/><circle cx="244" cy="39" r="6" fill="#fff"/><path d="M116 77 L212 47" stroke="${INK}" stroke-width="5" stroke-dasharray="3 12" stroke-linecap="round"/><g transform="rotate(-17 66 92)"><rect x="12" y="66" width="104" height="50" rx="11" fill="${INK}"/><rect x="18" y="72" width="92" height="38" rx="6" fill="#fff"/><rect x="22" y="77" width="28" height="28" rx="8" fill="#ff4d4d"/><rect x="55" y="80" width="11" height="22" rx="5" fill="#1f8fff"/><g fill="${SUN}" stroke="${INK}" stroke-width="2"><rect x="72" y="78" width="16" height="7" rx="3"/><rect x="91" y="78" width="16" height="7" rx="3"/><rect x="72" y="88" width="16" height="7" rx="3"/><rect x="91" y="88" width="16" height="7" rx="3"/><rect x="72" y="98" width="16" height="7" rx="3"/><rect x="91" y="98" width="16" height="7" rx="3"/></g></g></svg>`;
   const target = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#fff"/><circle cx="50" cy="50" r="34" fill="#ff5a4d"/><circle cx="50" cy="50" r="21" fill="#fff"/><circle cx="50" cy="50" r="9" fill="#ff5a4d"/></svg>';
   const map = (k, L) => `<svg viewBox="0 0 160 90" aria-hidden="true"><rect x="4" y="4" width="152" height="82" rx="10" fill="#fff" stroke="${INK}" stroke-width="6"/>${L.map(([x, y], i) => `<circle cx="${80 + x * 72}" cy="${45 + y * 37}" r="${i === k ? 11 : 6}" fill="${i < k ? '#3fae5a' : i === k ? '#ff5a4d' : '#d8d2c4'}" stroke="${INK}" stroke-width="${i === k ? 4 : 2}"/>`).join('')}</svg>`, dots = (k, n) => `<p aria-label="${k + 1} of ${n}">${k + 1} of ${n}</p>`;
-  const b = (k, t, m) => `<button data-b="${k}"${m ? ' class="main"' : ''}>${t}</button>`; let P = [], shots = [], hits = 0, stillT = 0, stillF = 0; const NAME = ['middle', 'top left', 'top right', 'bottom right', 'bottom left'], state = () => out.state(ready, lk, cal);
+  const b = (k, t, m) => `<button data-b="${k}"${m ? ' class="main"' : ''}>${t}</button>`; const slow = () => out.slow?.() ? '<p><b>The connection to the big screen is slow right now.</b> Put the phone and the computer on the same Wi\u2011Fi, close to the router.</p>' : ''; let P = [], shots = [], hits = 0, stillT = 0, stillF = 0; const NAME = ['middle', 'top left', 'top right', 'bottom right', 'bottom left'], state = () => out.state(ready, lk, cal);
   function go(p) {
     page = p; const play = p === 'play'; mag.hidden = barEl.hidden = trg.hidden = !play; barEl.classList.toggle('two', mode !== 'motion'); panel.hidden = play; recentre.hidden = mode !== 'motion';
     root.classList.toggle('cal', /^(still|spot|test)$/.test(p)); cal = p === 'still' ? [1, 0, 0] : p === 'spot' ? [2, P.length, 0] : p === 'test' ? [3, shots.length, 0] : p === 'score' ? [4, 0, hits] : [0, 0, 0];
@@ -83,11 +97,11 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack, looked }) =>
       : p === 'still' ? `<div class="tap">${HOLD}<h2>Point at the big screen and keep still</h2><p>Hold it the way you’ll play.</p><div class="fill"><i></i></div></div>`
       : p === 'spot' ? `<div class="tap" data-b="taps">${map(P.length, SPOTS)}<h2>Aim at the ${NAME[P.length]} target, then tap</h2><p>${note || 'Look along the phone like a pointer. Tap anywhere here.'}</p>${dots(P.length, 5)}</div>`
       : p === 'test' ? `<div class="tap" data-b="tapt">${map(shots.length, TEST)}<h2>Test shots: hit the ${tgt()}</h2><p>Use your crosshair on the big screen. Tap to fire.</p>${dots(shots.length, 5)}</div>`
-      : p === 'score' ? `<h2 class="num">${hits}%</h2><h2>${hits >= 95 ? 'Dead-on accurate' : hits >= 88 ? 'Close, but it can be better' : 'Let’s line that up again'}</h2><p>${hits >= 95 ? 'That is how close your test shots landed. If the crosshair ever wanders, point at the middle and tap Recentre.' : 'For 95% or more, stay in one spot, keep your wrist still and take your time on each target.'}</p>${hits >= 95 ? b('play', 'Play', 1) + b('still', 'Calibrate again') : b('still', 'Calibrate again', 1) + b('play', 'Play anyway')}`
+      : p === 'score' ? `<h2 class="num">${hits}%</h2><h2>${hits >= 95 ? 'Dead-on accurate' : hits >= 88 ? 'Close, but it can be better' : 'Let’s line that up again'}</h2><p>${hits >= 95 ? 'That is how close your test shots landed. If the crosshair ever wanders, point at the middle and tap Recentre.' : 'For 95% or more, stay in one spot, keep your wrist still and take your time on each target.'}</p>${slow()}${hits >= 95 ? b('play', 'Play', 1) + b('still', 'Calibrate again') : b('still', 'Calibrate again', 1) + b('play', 'Play anyway')}`
       : p === 'centre' ? `<div class="tap" data-b="tapc">${target}<h2>Point at the middle of the big screen</h2><p>Hold it there and tap here.</p></div>${b('still', 'Do the full calibration')}`
       : p === 'look' ? `<canvas class="face" width="300" height="300"></canvas>${LOOK.map(([n, L], i) => `<div class="row"><b>${n}</b><div>${L.map((v, j) => v[0] === '#' ? `<button data-l="${i},${j}" aria-label="${n} ${j + 1}" aria-pressed="${lk[i] === j}" style="background:${v}"></button>` : `<button data-l="${i},${j}" aria-pressed="${lk[i] === j}">${v}</button>`).join('')}</div></div>`).join('')}${b('lookok', 'Done', 1).replace('main', 'main stay')}`
       : p === 'why' ? `<h2>Aim with touch</h2><p>${note}</p><p>Slide on the bullets to aim and press Fire to shoot.</p>${b('play', 'Got it', 1)}`
-      : `<h2>Blaster setup</h2>${mode === 'motion' ? b('still', 'Calibrate again') + b('centre', 'Just point at the middle again') + b('touch', 'Aim with touch') : self.NO_TILT ? '' : b('motion', 'Aim by pointing the phone')}${b('look', 'Change your look')}${b('play', 'Back to the game', 1)}`;
+      : `<h2>Blaster setup</h2>${slow()}${mode === 'motion' ? b('still', 'Calibrate again') + b('centre', 'Just point at the middle again') + b('touch', 'Aim with touch') : self.NO_TILT ? '' : b('motion', 'Aim by pointing the phone')}${b('look', 'Change your look')}${b('play', 'Back to the game', 1)}`;
     if (p === 'still') { stillT = 0; stillF = now(); requestAnimationFrame(steady); }
     if (p === 'look') portrait(panel.querySelector('.face').getContext('2d'));
   }
@@ -103,9 +117,9 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack, looked }) =>
       const [x, y] = SPOTS[P.length], m = P[0], far = m && (Math.sign(wrap(q.yaw - m.yaw)) !== Math.sign(x) || Math.sign(m.pit - q.pit) !== Math.sign(y) || Math.abs(wrap(q.yaw - m.yaw)) < 2.5 || Math.abs(q.pit - m.pit) < 1.2); if (far) { note = `That didn’t look like the ${NAME[P.length]}. Aim at the red target and tap again.`; fx('click'); return go('spot'); }
       P.push({ ...q, x, y }); note = ''; fx('pop'); fx('ding', 1 + P.length * .1); if (P.length < 5) return go('spot');
       const F = fit(P); if (!F || F.err > .16 || !(F.M[0] > .6) || !(F.M[4] < -.6)) { P = []; note = 'Those targets didn’t line up. Stay in one spot and let’s try again.'; return go('spot'); }
-      C.y = F.C.y; C.p = F.C.p; setM(F.M); S.hist = []; S.fy = S.yaw; S.fp = S.pit; set('ca-cal', JSON.stringify(F.M.map(v => Math.round(v * 1e4) / 1e4))); shots = []; return go('test');
+      C.y = F.C.y; C.p = F.C.p; setM(F.M); S.hist = []; St.set(S.yaw, S.pit, S.t); set('ca-cal', JSON.stringify(F.M.map(v => Math.round(v * 1e4) / 1e4))); shots = []; return go('test');
     }
-    if (k === 'tapt') { const o = S.v < 45 && S.hist.filter(h => now() - h[0] >= 45).pop() || [0, ax, ay], [x, y] = TEST[shots.length]; send(o[1], o[2], 1); S.hold = now() + 160; const miss = hyp((o[1] - x) / 2, (o[2] - y) * 9 / 32) * 100; shots.push(miss); Buzz.hit(26); fx('pop'); fx(miss < 5 ? gm.retro ? 'bit' : 'splat' : 'thud');
+    if (k === 'tapt') { const o = pin() || [ax, ay], [x, y] = TEST[shots.length], miss = hyp((o[0] - x) / 2, (o[1] - y) * 9 / 32) * 100; shots.push(miss); Buzz.hit(26); fx('pop'); fx(miss < 5 ? gm.retro ? 'bit' : 'splat' : 'thud');
       if (shots.length < 5) return go('test'); hits = Math.round(clamp(100 - shots.reduce((a, v) => a + v, 0) / 5, 0, 100)); fx(hits >= 95 ? 'gold' : 'dizzy'); go('score'); }
   });
   root.addEventListener('click', async e => {
@@ -121,7 +135,7 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack, looked }) =>
   function reload() { if (!live || gun || am >= guns[0].mag) return; out.act('load'); fx('reload'); }
   function shot(t) { cd = t + guns[gun].cd * 1000 * (hack() ? .6 : 1); recoil = 1; tapAt = t; const i = guns[gun].mag - am; if (!hack()) am--; flying.push({ i, t }); if (flying.length > 12) flying.shift(); fx((gm.fxn || DEF)[gun]); Buzz.hit([26, 45, 16, 70][gun] || 26, gun === 3 ? 2 : 1); }
   function pull() {
-    const t = now(); if (mode === 'motion' && S.v < 45 && !duck) { const o = S.hist.filter(h => t - h[0] >= 45).pop(); if (o) send(o[1], o[2], 1); S.hold = t + 80; } // a tap nudges the phone, so use the aim from just before it
+    const t = now(); if (mode === 'motion' && !duck) pin();
     held++; out.fire(1); if (!live || hearts <= 0 || rl || duck || t < cd) return; if (am > 0 || hack()) shot(t); else { dry = t; fx('click'); }
   }
   const letGo = () => { held = Math.max(0, held - 1); if (!held) out.fire(0); };

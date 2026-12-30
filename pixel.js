@@ -210,7 +210,8 @@ const Pixel = K => {
       s.ps.forEach((p, i) => Object.assign(p, { i, px: W / 2 + (i - (s.ps.length - 1) / 2) * 120, py: H * .45, gun: 0, am: GUNS[0].mag, inv: 0, cd: 0, rl: 0, zz: 0, combo: 0, best: 0, hits: 0, shots: 0, fl: 0, hm: 0, bt: rnd(.3, .8), tg: null })); if (!s.live) pixel.go(s);
     },
     go(s) { s.ph = 'play'; s.pt = 0; s.bombs = []; s.note = null; s.cap = null; s.cw = rnd(5, 8); s.tense = 9; for (const p of s.ps) { p.tg = null; p.rl = 0; p.zz = 0; p.am = GUNS[p.gun].mag; } CART[s.k].init(s); s.left = CART[s.k].T; },
-    idle(s, seats) { for (const [p, q] of seats) if (q) { p.px += ((clamp(q.ax || 0, -1, 1) + 1) / 2 * W - p.px) * .4; p.py += ((clamp(q.ay || 0, -1, 1) + 1) / 2 * H - p.py) * .4; if (q.lk) p.lk = q.lk; } },
+    idle(s, seats) { for (const [p, q] of seats) if (q) { pixel.spot(p, q.ax, q.ay); if (q.lk) p.lk = q.lk; } },
+    spot(p, x, y) { p.px = (clamp(x || 0, -1, 1) + 1) / 2 * W; p.py = (clamp(y || 0, -1, 1) + 1) / 2 * H; }, // aim.js has done the smoothing
     calib, tune: s => s.ph === 'fin' ? 'lobby' : CART[s.k].song,
     act(s, p, k) { if (k === 'load') pixel.reload(s, p, .6); }, reload(s, p, t) { if (p.rl > 0 || p.gun || p.am >= GUNS[0].mag) return; p.rl = t; sound(s, 'rl' + p.i, .2, 'down', 1, .6); },
     fire(s, p) {
@@ -221,7 +222,7 @@ const Pixel = K => {
     step(s, dt) {
       const R = CART[s.k]; s.pt += dt; for (const q of s.nums) { q.l -= dt * 1.15; q.y -= dt * 15; } s.nums = s.nums.filter(q => q.l > 0); for (const q of s.bits) { q.l -= dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.g !== 0) q.vy += 150 * dt; } s.bits = s.bits.filter(q => q.l > 0); for (const q of s.rings) { q.l -= dt * 2.6; q.r += (q.R - q.r) * Math.min(1, dt * 14); } s.rings = s.rings.filter(q => q.l > 0);
       for (const p of s.ps) {
-        if (p.bot) pixel.think(s, p, dt); const tx = clamp((p.ax + 1) / 2, 0, 1) * W, ty = clamp((p.ay + 1) / 2, 0, 1) * H, k = 1 - Math.exp(-dt * 34); if (!p.bot && p.tap) { p.px = tx; p.py = ty; } else if (!p.bot) { p.px += (tx - p.px) * k; p.py += (ty - p.py) * k; }
+        if (p.bot) pixel.think(s, p, dt); else pixel.spot(p, p.ax, p.ay);
         p.cd -= dt; p.fl -= dt; p.hm -= dt; p.inv -= dt; p.zz -= dt; if (p.rl > 0 && (p.rl -= dt) <= 0) { p.am = GUNS[p.gun].mag; sound(s, 'rd' + p.i, .1, 'pick', 1, .6); } if (p.cal) { p.inv = Math.max(p.inv, .6); p.tap = p.h = 0; } const dip = p.y > .5 && !p.bot; if (dip) pixel.reload(s, p, .4); p.tq = p.tap ? .16 : Math.max(0, (p.tq || 0) - dt); if (s.ph !== 'play' || p.zz > 0) continue;
         if ((p.tq > 0 || p.h && GUNS[p.gun].auto || p.h && p.hk) && p.cd <= 0 && !dip) { p.tq = 0; if (p.rl > 0) continue; if (p.am > 0 || p.hk) pixel.fire(s, p); else { p.cd = .15; num(s, 'Reload!', p.px / Z, p.py / Z - 14, '#ff8f9f'); pixel.reload(s, p, .9); } }
       }

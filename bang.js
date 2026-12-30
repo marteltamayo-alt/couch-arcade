@@ -36,7 +36,8 @@ const Bang = K => {
       if (k === 1) say2('Point your phone here and keep still', 'Hold it the way you\u2019ll play'); else if (k === 2) say2('Aim at the target, then tap your phone', 'Target ' + (one[1] + 1) + ' of 5'); else if (k === 3) say2('Test shots: hit the ' + (s.tgt || 'pie'), 'Shot ' + (one[1] + 1) + ' of 5'); else if (k === 4) say2(one[2] + '% accurate', one[2] >= 95 ? 'Tap Play on your phone' : 'Calibrate again on your phone for a closer aim'); else if (one) say2('Pick up your phone', 'Follow the steps on it to set up your aim'); else say2('Set up your aim on your phones', 'Waiting for ' + L.slice(0, 4).map(q => q.p.nm).join(', ') + (L.length > 4 ? ' and more' : ''));
     },
     tune: s => s.ph === 'ko' || s.ph === 'clear' || s.ph === 'win' || s.ph === 'lose' ? null : s.boss ? 'boss' : ['west', 'market', 'moon'][s.sg], jing: 1,
-    idle(s, seats) { for (const [p, q] of seats) if (q) { p.px += ((clamp(q.ax || 0, -1, 1) + 1) / 2 * W - p.px) * .4; p.py += ((clamp(q.ay || 0, -1, 1) + 1) / 2 * H - p.py) * .4; if (q.lk) p.lk = q.lk; } },
+    idle(s, seats) { for (const [p, q] of seats) if (q) { bang.spot(p, q.ax, q.ay); if (q.lk) p.lk = q.lk; } },
+    spot(p, x, y) { p.px = (clamp(x || 0, -1, 1) + 1) / 2 * W; p.py = (clamp(y || 0, -1, 1) + 1) / 2 * H; }, // aim.js has done the smoothing
     // Set up one stop: how many baddies, and the barrels
     stop(s) {
       const n = s.ps.length, g = s.sg; s.foes = []; s.bolts = []; s.ph = 'go'; s.pt = 0; s.sp = 1; s.cx = s.st * GAP; s.brs = [[-13.4, 42], [12.6, 41]].map(([x, D]) => ({ X: s.cx + x, Y: 0, D, dead: 0 }));
@@ -90,7 +91,7 @@ const Bang = K => {
       const talk = s.ph === 'clear' || s.ph === 'win' || s.ph === 'lose'; s.face = lerp(s.face, talk ? 1 : 0, Math.min(1, dt * 5));
       for (const p of P) {
         if (p.bot) bang.think(s, p, dt);
-        const tx = clamp((p.ax + 1) / 2, 0, 1) * W, ty = clamp((p.ay + 1) / 2, 0, 1) * H, k = 1 - Math.exp(-dt * 34); if (!p.bot && p.tap) { p.px = tx; p.py = ty; } else if (!p.bot) { p.px += (tx - p.px) * k; p.py += (ty - p.py) * k; }
+        else bang.spot(p, p.ax, p.ay);
         p.cd -= dt; p.fl -= dt; p.hm -= dt; p.inv -= dt; p.ouch = Math.max(0, p.ouch - dt); if (p.rl > 0 && (p.rl -= dt) <= 0) { p.am = GUNS[p.gun].mag; sound(s, 'rd' + p.i, .1, 'ready', 1, .7); }
         if (p.cal) { p.inv = Math.max(p.inv, .6); p.tap = p.h = 0; } const down = p.y > .5 && !p.bot; if (down) bang.reload(s, p, .45); p.dk = lerp(p.dk, down || p.rl > 0 ? 1 : 0, Math.min(1, dt * 13)); p.tq = p.tap ? .16 : Math.max(0, (p.tq || 0) - dt); if (p.hearts <= 0 || talk || s.ph === 'move') continue; // a tap just before the blaster is ready still counts
         if ((p.tq > 0 || p.h && GUNS[p.gun].auto || p.h && p.hk) && p.cd <= 0 && !down) { p.tq = 0; if (p.rl > 0) continue; if (p.am > 0 || p.hk) bang.fire(s, p); else { p.cd = .15; sound(s, 'mt' + p.i, .1, 'click'); pop(s, p.px, p.py - 50, 'Reload!', '#ff9f9f', 38); bang.reload(s, p, 1.05); } }

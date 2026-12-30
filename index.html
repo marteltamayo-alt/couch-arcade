@@ -170,8 +170,8 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
  </div>
 </main>
 
-<script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="net.js?v=2"></script>
-<script src="drive.js?v=3"></script><script src="party.js?v=5"></script><script src="tunes.js?v=4"></script><script src="bang.js?v=4"></script><script src="pixel.js?v=1"></script><script src="buzz.js?v=1"></script><script src="blaster.js?v=5"></script><script src="tennis.js?v=3"></script><script src="bonk.js?v=3"></script><script src="racket.js?v=6"></script><script src="arena.js?v=6"></script>
+<script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="net.js?v=3"></script>
+<script src="drive.js?v=3"></script><script src="party.js?v=5"></script><script src="tunes.js?v=4"></script><script src="bang.js?v=5"></script><script src="pixel.js?v=1"></script><script src="buzz.js?v=1"></script><script src="blaster.js?v=6"></script><script src="tennis.js?v=4"></script><script src="bonk.js?v=4"></script><script src="racket.js?v=7"></script><script src="arena.js?v=7"></script>
 <script>{
 const $=i=>document.getElementById(i),TAU=Math.PI*2,W=1600,H=900;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,num=v=>Number.isFinite(v)?v:0;
@@ -370,13 +370,13 @@ function backdrop(g,w){const k=g+w;let b=bgs.get(k);if(!b){for(const q of bgs.ke
 function fit(cv){const r=Math.min(2,devicePixelRatio||1),w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return cv.getContext('2d')}
 function paint(c,s,cw,ch,cover){const k=cover?Math.max(cw/W,ch/H):Math.min(cw/W,ch/H),w=Math.round(W*k),x=(cw-w)/2,y=(ch-H*k)/2;
  c.setTransform(1,0,0,1,0,0);c.fillStyle=GAMES[s.g].bgc;c.fillRect(0,0,cw,ch);const j=s.shake&&!calm?s.shake*24:0;
- c.setTransform(k,0,0,k,x+rnd(-j,j)*k,y+rnd(-j,j)*k);c.drawImage(backdrop(s.g,w),0,0,W,H);GAMES[s.g].draw(c,s);fxDraw(c,s);}
+ c.setTransform(k,0,0,k,x+rnd(-j,j)*k,y+rnd(-j,j)*k);if(!GAMES[s.g].solid||GAMES[s.g].wait())c.drawImage(backdrop(s.g,w),0,0,W,H);GAMES[s.g].draw(c,s);fxDraw(c,s);}
 let kbHk=0,hk=0;
 
 /* ---------- big screen ---------- */
 // Phones and the big screen tell each other which version they run. The older one loads the new version by itself.
 const tag=n=>`<span class="tag" role="img" aria-label="1 to ${n} players"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="5.6" r="4.1"/><path d="M2 18.5c0-4.6 3.4-7.3 8-7.3s8 2.7 8 7.3z"/></svg>1–${n}</span>`;
-const VER=17,SHOWN='2.2',DAY='30 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+SHOWN+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
+const VER=18,SHOWN='2.3',DAY='30 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+SHOWN+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
 let role=null,room=null,me=null,st='menu',match=null,cnt=0,endAt=0,lastG='kart',code='';
 const seats=new Map(),wins=new Map();
 const demos={},due={};let turnD=0;
@@ -395,7 +395,7 @@ function start(g){if(g==='road')return openRoad();if(!GAMES[g])return;$('bacts')
 let road=null,rd=null,drv=null,drvSet=false,lostDrv=null,libs=null;
 const lib=u=>new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=no;document.head.append(e)});
 let lib3=null;const three=()=>lib3||(lib3=lib('three.min.js').catch(e=>{lib3=null;throw e}));
-const roadLibs=()=>libs||(libs=three().then(()=>lib('road.js?v=5')).catch(e=>{libs=null;throw e}));
+const roadLibs=()=>libs||(libs=three().then(()=>lib('road.js?v=6')).catch(e=>{libs=null;throw e}));
 const coarse=()=>matchMedia('(pointer:coarse)').matches;
 async function launch(o,alive){const w=document.createElement('div');w.className='dr';document.body.append(w);Drive.fit(w);Drive.panel(w,'<h2>Loading Open road…</h2>',()=>{},1);
  try{await roadLibs()}catch{Drive.panel(w,'<h2>Open road didn\u2019t load</h2><p>Check your internet and try again.</p><div class="row">'+Drive.btn('x','Back')+'</div>',()=>{w.remove();o.exit()},1);return null}
@@ -452,19 +452,26 @@ function bigAct(k){const G=match&&st==='play'&&GAMES[match.g],p=G&&G.acts&&buyer
 for(const i of['bshop','bacts'])$(i).onclick=e=>{const b=e.target.closest('[data-k]');if(b){b.blur();bigAct(b.dataset.k)}};
 // Pointing games wait for every phone to finish its one-tap setup.
 const aimers=()=>new Map(match.ps.map(p=>[p,seats.get(p.pid)])),tuned=()=>GAMES[match.g].point||GAMES[match.g].swing,busyP=s=>GAMES[match.g].swing?!s.rr:!s.rg||s.cb?.[0]>0,aiming=()=>tuned()&&match.ps.some(p=>{const s=p.pid&&p.pid!=='kb'&&seats.get(p.pid);return s&&!s.gone&&s.v>=(GAMES[match.g].swing?8:5)&&busyP(s)})?1:0,calib=()=>match.ps.map(p=>({p,s:p.pid&&p.pid!=='kb'&&seats.get(p.pid)})).filter(q=>q.s&&!q.s.gone&&!q.p.bot&&busyP(q.s)).map(q=>({p:q.p,cb:GAMES[match.g].swing?[1,0,0]:q.s.cb||[0,0,0],ax:q.s.ax||0,ay:q.s.ay||0}));
-let last=0,acc=0,frame=0;
-function loop(now){if(role!=='screen')return;requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000||0);last=now;frame++;music(now);if(frame%20===0)sl();
+let last=0,acc=0,frame=0,whole=0,demoT=0;
+// Screens refresh 60, 120, 144... times a second and the games count in 60ths. On a 60 screen every picture is exactly one step.
+// On a faster one, glide() draws things part of the way between the last two steps, so nothing stutters.
+const STEP=1/60,LINE=['x','y','z','X','Y','Z','px','py','D','cx'],TURN=['a','yaw','pit','roll','aim'];
+const onBeat=dt=>{for(const[m,e]of[[1,.12],[2,.12],[3,.12],[.5,.05]])if(Math.abs(dt-STEP*m)<STEP*e)return[STEP*m,m>=1];return[dt,false]};
+function movers(s){const L=[s];for(const k in s){const v=s[k];if(Array.isArray(v)){if(v.length&&v.length<400&&v[0]&&typeof v[0]==='object'&&!Array.isArray(v[0]))for(const o of v)o&&L.push(o)}else if(v&&typeof v==='object'&&typeof(v.x??v.X)==='number')L.push(v)}return L}
+let was2=null,seenWas=null;const keep=s=>{was2=[];const aim=GAMES[s.g].point;for(const o of new Set(movers(s))){const v=[];for(const k of LINE)if(typeof o[k]==='number'&&!(aim&&k[0]==='p'))v.push(k,o[k],0);for(const k of TURN)if(typeof o[k]==='number')v.push(k,o[k],1);was2.push([o,v])}};
+function glide(s,u,f){const back=[];if(was2)for(const[o,v]of was2)for(let i=0;i<v.length;i+=3){const k=v[i],b=o[k],d=v[i+2]?adiff(b,v[i+1]):b-v[i+1];if(d&&Math.abs(d)<(v[i+2]?.6:40)){back.push(o,k,b);o[k]=b-d*(1-u)}}try{f()}finally{for(let i=0;i<back.length;i+=3)back[i][back[i+1]]=back[i+2]}}
+function loop(now){if(role!=='screen')return;requestAnimationFrame(loop);const[dt,even]=onBeat(Math.min(.1,(now-last)/1000||0)),exact=even&&whole;whole=even;last=now;frame++;music(now);if(frame%20===0)sl();
  for(const s of[...seats.values()])if(s.gone){const a=now-s.gone;if(a>2000){const p=match?.ps.find(p=>p.pid===s.pid);if(p)p.bot=1}if(a>8000&&st==='menu'){seats.delete(s.pid);share()}}
- if(st==='menu'){const ks=Object.keys(GAMES).filter(k=>!GAMES[k].img);for(const g of ks)due[g]=Math.min(.1,(due[g]||0)+dt);if(!calm||frame<ks.length*2)for(let j=0;j<3;j++){const g=ks[turnD++%ks.length],cv=$('demo-'+g),q=cv.getBoundingClientRect();if(q.bottom<0||q.top>innerHeight)continue;let d=demos[g];if(!d||GAMES[g].done(d))d=demos[g]=demo(g);const n=Math.round(due[g]*60);due[g]-=n/60;for(let i=0;i<n;i++)tick(d,1/60);if(calm)for(let i=0;i<90;i++)tick(d,1/60);const c=fit(cv);paint(c,d,cv.width,cv.height,1)}
+ if(st==='menu'){if(frame===300)three().catch(()=>{});if((demoT+=dt)<.0145)return;const dt2=Math.min(.1,demoT);demoT=0;const ks=Object.keys(GAMES).filter(k=>!GAMES[k].img);for(const g of ks)due[g]=Math.min(.1,(due[g]||0)+dt2);if(!calm||frame<ks.length*2)for(let j=0;j<3;j++){const g=ks[turnD++%ks.length],cv=$('demo-'+g),q=cv.getBoundingClientRect();if(q.bottom<0||q.top>innerHeight)continue;let d=demos[g];if(!d||GAMES[g].done(d))d=demos[g]=demo(g);const n=Math.round(due[g]*60);due[g]-=n/60;for(let i=0;i<n;i++)tick(d,1/60);if(calm)for(let i=0;i<90;i++)tick(d,1/60);const c=fit(cv);paint(c,d,cv.width,cv.height,1)}
   sofa(now/1000);return}
  if(st==='pov')return;
- kb();acc+=dt;while(acc>=1/60){acc-=1/60;if(st==='count'){GAMES[match.g].idle?.(match,aimers());const ld=GAMES[match.g].wait?.();if(cnt<3.3&&((ld&&(match.hold=(match.hold||0)+1/60)<12)||!ld&&(match.aim=aiming())&&(match.hold2=(match.hold2||0)+1/60)<240))continue;match.aim=0;match.cnt=cnt;const a=Math.ceil(cnt-.4);cnt-=1/60;const b=Math.ceil(cnt-.4);if(b<a)snd(b>0?440:880,b>0?.12:.4,'square',.07);if(cnt<=.4){st='play';for(const s of seats.values()){s.taps=0;s.sq=null}share()}}
+ kb();acc=exact?dt:acc+dt;was2=null;while(acc>=STEP-1e-6){acc=Math.max(0,acc-STEP);if(st==='count'){GAMES[match.g].idle?.(match,aimers());const ld=GAMES[match.g].wait?.();if(cnt<3.3&&((ld&&(match.hold=(match.hold||0)+1/60)<12)||!ld&&(match.aim=aiming())&&(match.hold2=(match.hold2||0)+1/60)<240))continue;match.aim=0;match.cnt=cnt;const a=Math.ceil(cnt-.4);cnt-=1/60;const b=Math.ceil(cnt-.4);if(b<a)snd(b>0?440:880,b>0?.12:.4,'square',.07);if(cnt<=.4){st='play';for(const s of seats.values()){s.taps=0;s.sq=null}share()}}
   // Setting up again in the middle of a game: alone, the game waits; with friends, it goes on and that player is safe
   else if(st==='play'&&tuned()&&(match.cal=calib().filter(q=>q.cb[0]>0)).length&&match.ps.filter(p=>!p.bot).length===1){for(const s of seats.values())s.taps=0}
   else{if(st==='play'){for(const p of match.ps){if(match.cal)p.cal=match.cal.some(q=>q.p===p)?1:0;const s=p.pid&&seats.get(p.pid);if(s&&!p.bot){p.x=s.x;p.y=s.y;p.h=s.h;p.tap=s.taps;p.byMouse=s.byMouse;s.taps=0;p.ax=s.ax||0;p.ay=s.ay||0;p.hk=s.pid==='kb'?kbHk:s.hk||0;p.lk=lookOf(s);if(GAMES[match.g].link){GAMES[match.g].link(p,s);if(s.sq){p.sw=s.sq;s.sq=null}}}else p.hk=0}}
-   if(st==='play'||match.g!=='sumo'&&!GAMES[match.g].hold)tick(match,1/60);else fxStep(match,1/60);
+   if(st==='play'||match.g!=='sumo'&&!GAMES[match.g].hold){if(!exact&&acc<STEP)keep(match);tick(match,1/60)}else fxStep(match,1/60);
    if(st==='play'&&!endAt&&GAMES[match.g].done(match))endAt=match.t+1.1;if(st==='play'&&endAt&&match.t>=endAt)finish()}}
- const cv=$('cv'),c=fit(cv);paint(c,match,cv.width,cv.height,0);hud(c);if(frame%8===0)bigShop();if(now-sentT>200)share()}
+ const cv=$('cv'),c=fit(cv),pic=()=>{paint(c,match,cv.width,cv.height,0);hud(c)};if(was2)seenWas=was2;if(st==='play'&&!exact&&seenWas){was2=seenWas;glide(match,Math.min(1,acc/STEP),pic)}else{seenWas=null;pic()}if(frame%8===0)bigShop();if(now-sentT>200)share()}
 const cvk=()=>{const w=$('cv').clientWidth,h=$('cv').clientHeight,k=Math.min(w/W,h/H);return[k,(w-W*k)/2,(h-H*k)/2]};
 function hud(c){const n=GAMES[match.g].board?0:match.ps.length,w=Math.min(190,1500/n),x0=W/2-n*w/2;(n?match.ps:[]).forEach((p,i)=>{const x=x0+i*w;rr(c,x+4,8,w-8,50,25,'#1d1a16');rr(c,x+4,8,50,50,25,COL[p.ci][0]);buddy(c,x+29,37,16,p.ci);c.font=font(26);c.textBaseline='middle';c.fillStyle='#fff';c.textAlign='right';const v=String(GAMES[match.g].hud(p,match)),vw=c.measureText(v).width;c.fillText(v,x+w-20,34);c.font=font(20);c.textAlign='left';c.fillText(p.nm,x+61,34,Math.max(30,w-90-vw))});
  if(st==='count'){c.fillStyle=GAMES[match.g].img||GAMES[match.g].point?'#1d1a1626':'#1d1a1680';c.fillRect(-W,-H,W*3,H*3);if(match.aim){GAMES[match.g].calib(c,match,calib(),1);return}const k=Math.ceil(cnt-.4);const pg=tuned();label(c,k>3?'3':String(k||1),pg?W*.2:W/2,H/2-30,260,'#ffc917');label(c,GAMES[match.g].name,W/2,pg?H-150:H/2+140,pg?84:64);if(seats.has('kb'))label(c,coarse()?GAMES[match.g].touch?GAMES[match.g].touch:GAMES[match.g].point?'Tap where you want to shoot':'Left thumb moves, right thumb is '+GAMES[match.g].btn.toLowerCase():GAMES[match.g].keys||'Keyboard: arrow keys to move, space to '+GAMES[match.g].btn.toLowerCase(),W/2,pg?H-75:H/2+215,34)}
@@ -572,7 +579,7 @@ function knob(x,y,ox,oy){$('knobbase').style.left=ox;$('knobbase').style.top=oy;
 function rest(){sp=fp=null;setAim(0,0);knob(0,0,'50%','50%');for(const i of $('arrows').children)i.className='';fire.classList.remove('on');if(inp[0]||inp[1]||inp[2]){inp=[0,0,0,inp[3]];push()}}
 function moveS(e){const r=stick.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
  if(!$('arrows').hidden){const v=x<r.width/2?-1:1;[...$('arrows').children].forEach((i,k)=>i.className=(k?1:-1)===v?'on':'');return setI(0,v)}
- let dx=(x-org[0])/56,dy=(y-org[1])/56;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}knob(dx,dy,org[0]+'px',org[1]+'px');const q=v=>Math.round(v*20)/20,a=q(dx),b=q(dy);if(a!==inp[0]||b!==inp[1]){inp=[a,b,inp[2],inp[3]];push()}}
+ let dx=(x-org[0])/56,dy=(y-org[1])/56;const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}knob(dx,dy,org[0]+'px',org[1]+'px');const q=v=>Math.round(v*50)/50,a=q(dx),b=q(dy);if(a!==inp[0]||b!==inp[1]){inp=[a,b,inp[2],inp[3]];push()}}
 stick.onpointerdown=e=>{if(sp!==null)return;sp=e.pointerId;try{stick.setPointerCapture(sp)}catch{}const r=stick.getBoundingClientRect();org=[clamp(e.clientX-r.left,Math.min(75,r.width/2),Math.max(r.width-75,r.width/2)),clamp(e.clientY-r.top,Math.min(75,r.height/2),Math.max(r.height-75,r.height/2))];moveS(e)};
 stick.onpointermove=e=>{if(e.pointerId===sp)moveS(e)};
 stick.onpointerup=stick.onpointercancel=e=>{if(e.pointerId!==sp)return;sp=null;knob(0,0,'50%','50%');for(const i of $('arrows').children)i.className='';inp=[0,0,inp[2],inp[3]];push()};

@@ -259,7 +259,7 @@ const Road = (() => {
     const q = s => root.querySelector(s), best = store.get('ca-road-best', { endless: null, challenge: null, free: null, trial: {} });
     // Everything on the road is shared (W). Each player (P) inherits from it and adds their own car; G is the player being worked on.
     let W = null, P = [], multi = false, box2 = { w: 1, h: 1 }; const views = {}, snds = [], ord = n => n + (['th', 'st', 'nd', 'rd'][n] || 'th'), each = f => { for (const p of P) { G = p; f(p); } G = P[0]; };
-    let R, world, pit, snd = null, ph = 'load', mode = 'endless', course = COURSES[0], G = null, raf = 0, last = 0, acc = 0, frame = 0, closed = false, panelUp = false, slow = 0, ratio = 1, statT = 0, note = '';
+    let R, world, pit, snd = null, ph = 'load', mode = 'endless', course = COURSES[0], G = null, raf = 0, last = 0, frame = 0, closed = false, panelUp = false, pace = Pacer(.5), warmed = '', ratio = 1, statT = 0, note = '';
     const timed = () => mode === 'trial' || mode === 'race'; // both run one course to a finish line
     const keys = {}; let kx = 0;
     const ctl = Drive.controls(root, c => cmd(c)); ctl.mode();
@@ -291,7 +291,8 @@ const Road = (() => {
       P.forEach((p, i) => { const c = world.pcs[i]; c.paint.color.set(p.col); p.snd = snds[i] || snd; }); if (was !== P.length) { size(); shadows(); } world.players(P.length); hudBuild();
       world.reset(tr, marks); if (world.th !== tm) { world.theme(tm); pit.theme(); } world.stream([G.s], true);
       const n = density(); for (let i = 0; i < n; i++) spawn(90 + i * 480 / Math.max(1, n) + rnd(0, 25), 1); for (let i = 0; i < (multi ? P.length * 5 : 9); i++) G.cars.push(mk({ opp: 1, own: i % P.length, s: rnd(0, 700), x: OPP + [-5.55, -1.85, 1.85, 5.55][i % 4], v: rnd(24, 34) }));
-      Drive.panel(root, ''); panelUp = false; acc = 0; state('count'); each(hudDraw);
+      if (warmed !== world.th) { warmed = world.th; warmUp(R, world.scene); warmUp(R, pit.scene); }
+      Drive.panel(root, ''); panelUp = false; pace.rest(); state('count'); each(hudDraw);
     }
     const density = () => mode === 'free' ? { off: 0, light: 5, normal: 9, heavy: 15 }[set.traffic] : mode === 'race' ? 2 : timed() ? 5 : mode === 'challenge' ? Math.min(18, 5 + G.lvl * 1.7) | 0 : Math.min(15, 7 + G.s / 900) | 0;
     function mk(o) { const k = o.kind ?? (Math.random() < .5 ? 0 : Math.random() < .5 ? 1 : Math.random() < .55 ? 2 : 3), K = world.kinds[k]; return { kind: k, len: K.len, w: K.w, col: k === 3 ? ['#b52822', '#1f4b8f', '#e8e6df', '#2f5e46'][Math.random() * 4 | 0] : PAINT[Math.random() * PAINT.length | 0], v0: o.v, lc: rnd(3, 10), yaw: 0, hit: 0, vx: 0, brake: 0, ...o }; }
@@ -339,7 +340,7 @@ const Road = (() => {
     }
     function feel(dt) {
       const c = G, { yaw, a, slip, i } = c.now; c.roll += (clamp(-(yaw * c.v) * .0022, -.045, .045) - c.roll) * Math.min(1, dt * 5); c.pit += (clamp(a * -.0016, -.02, .028) - c.pit) * Math.min(1, dt * 6); c.shake = Math.max(0, c.shake - dt * 1.9); c.flash = Math.max(0, c.flash - dt * 2.2);
-      const sq = clamp(Math.abs(slip) * 2.6 - .18, 0, 1) * clamp(c.v / 12, 0, 1) + (i.b && c.v > 20 ? .22 : 0); c.sq = Math.min(1, sq); c.brk = i.b || i.h; if (sq > .3 && Math.random() < .5) { const p = c.tr.at(c.s - 1.6, c.x + (Math.random() < .5 ? -.8 : .8)); world.puff(p.x, p.y + .4, p.z); }
+      const sq = clamp(Math.abs(slip) * 2.6 - .18, 0, 1) * clamp(c.v / 12, 0, 1) + (i.b && c.v > 20 ? .22 : 0); c.sq = Math.min(1, sq); c.brk = i.b || i.h; if (sq > .3 && Math.random() < dt * 45) { const p = c.tr.at(c.s - 1.6, c.x + (Math.random() < .5 ? -.8 : .8)); world.puff(p.x, p.y + .4, p.z); }
       if (sq > .35 && Math.abs(slip) > .2) { c.dp = (c.dp || 0) + dt; if (c.dp > .8 && !c.dg) { c.dg = 1; if (!timed()) { bonus(100, 'Drift'); } else flash('Drift'); } } else { c.dp = 0; c.dg = 0; }
     }
     // players' cars against each other: side by side they push apart, nose to tail they swap speed
@@ -440,13 +441,13 @@ const Road = (() => {
       R.clear(); R.render(w.scene, cam); if (!chase) { R.clearDepth(); R.render(pit.scene, cc); } v.el.querySelector('.flash').style.opacity = v.gone ? 0 : c.flash;
     }
     function loop(now) {
-      if (closed) return; raf = requestAnimationFrame(loop); const ms = now - last; last = now; const dt = Math.min(.1, ms / 1000 || 0); frame++;
+      if (closed) return; raf = requestAnimationFrame(loop); const ms = now - last; last = now; const dt = typeof onBeat === 'function' ? onBeat(Math.min(.1, ms / 1000 || 0))[0] : Math.min(.1, ms / 1000 || 0); frame++;
       if (ph === 'run' || ph === 'count') { const l = opts.lost(); if (l || document.hidden) { note = ''; pause(l === true ? 'The phone disconnected' : l ? l + '\u2019s phone disconnected' : ''); } }
       if (ph === 'count') { const a = Math.ceil(G.cnt - .6); G.cnt -= dt; const b = Math.ceil(G.cnt - .6), el = q('.count'); if (b !== a || !el.firstChild) { el.innerHTML = `<span>${b > 0 ? Math.min(3, b) : 'Go'}</span>`; if (b <= 3) snd?.beep(b > 0 ? 440 : 880, b > 0 ? .16 : .45); if (b <= 0) { state('run'); el.hidden = false; setTimeout(() => { if (ph === 'run') el.hidden = true; el.innerHTML = ''; }, 800); } } each(c => { c.rpm += ((input(dt).g ? 5200 : 1000) - c.rpm) * dt * 5; }); }
-      if (ph === 'run') { acc += dt; while (acc >= 1 / 90) { acc -= 1 / 90; step(1 / 90); if (ph !== 'run') break; } }
+      if (ph === 'run') { const n = Math.max(1, Math.ceil(dt * 90 - .02)); for (let i = 0; i < n && ph === 'run'; i++) step(dt / n); } // whole steps for every picture, so the road never stutters
       for (let i = 0; i < snds.length; i++) { const snd = snds[i], G = P[i]; if (!G || G.gone) { snd.level(0); continue; } const live = ph === 'run' || ph === 'count'; snd.level(1 / Math.sqrt(P.length) * (live && !opts.muted() ? set.vol / 100 * .7 : ph === 'over' && !opts.muted() ? .12 : 0)); if (live) snd.drive(G.rpm, G.load, G.v, G.sq || 0, Math.abs(G.x) > 7.5 && G.v > 4 ? .8 : G.v / 260, G.scrape); else snd.drive(900, 0, 0, 0, 0, 0); }
       if (G && (ph !== 'menu' && ph !== 'pause' || frame % 4 === 0)) draw(dt); status();
-      if (ph === 'run' && set.quality === 'auto' && ms < 200) { slow += (ms - slow) * .03; if (frame % 90 === 0) { if (slow > 26 && ratio > .5) { ratio *= .82; size(); if (R.shadowMap.enabled && ratio < .75) { world.sun.castShadow = false; } } else if (slow < 14 && ratio < 1) { ratio = Math.min(1, ratio * 1.08); size(); } } }
+      if (ph === 'run' && set.quality === 'auto' && pace.tick(ms, now)) { ratio = pace.q; size(); if (R.shadowMap.enabled && ratio < .72) world.sun.castShadow = false; }
     }
     function pause(why) { if (ph !== 'run' && ph !== 'count') return; back = ph; state('pause'); const p = Drive.panel(root, Drive.html.pause(), cmd, 1); if (why) { const e = document.createElement('p'); e.textContent = why; p.querySelector('h2').after(e); } }
     let back = 'run'; function resume() { if (ph !== 'pause') return; if (multi) for (const p of P) if (!p.gone && !p.end && !opts.here(p.pid)) { p.end = .01; p.title = 'Left the race'; } Drive.panel(root, ''); last = performance.now(); G.cnt = back === 'count' ? Math.max(G.cnt, 1.6) : 2.6; q('.count').innerHTML = ''; state('count'); }
@@ -459,7 +460,7 @@ const Road = (() => {
       if (c === 'view' && multi && ph !== 'menu') { const p = P.find(p => p.pid === (who || 'kb')); if (p) { views[p.pid] = p.view = p.view === 'chase' ? 'cockpit' : 'chase'; p.cam = null; G = p; flash(p.view === 'chase' ? 'Chase view' : 'Driver view'); G = P[0]; if (ph === 'pause') draw(0); } return; }
       if (c === 'view') { set.view = set.view === 'chase' ? 'cockpit' : 'chase'; Drive.save(); if (G) { G.cam = null; G.view = set.view; if (ph === 'pause') draw(0); } flash(set.view === 'chase' ? 'Chase view' : 'Driver view'); return status(1); }
       if (k[0] === 'courses') return void Drive.panel(root, Drive.html.courses({ best: bests(), race: k[1] === 'race' }), cmd);
-      if (c === 'settings') { if (ph === 'run' || ph === 'count') pause(); const was = ph, qy = set.quality, tm = set.time; panelUp = true; Drive.settings(root, opts.touch && !opts.driver().remote ? 'solo' : 'pc', () => { panelUp = false; ctl.mode(); if (qy !== set.quality) { ratio = 1; shadows(); size(); } if (tm !== set.time && set.time !== 'auto') { world.theme(set.time); pit.theme(); } if (was === 'pause') { ph = 'run'; pause(); } else menu(); }); return; }
+      if (c === 'settings') { if (ph === 'run' || ph === 'count') pause(); const was = ph, qy = set.quality, tm = set.time; panelUp = true; Drive.settings(root, opts.touch && !opts.driver().remote ? 'solo' : 'pc', () => { panelUp = false; ctl.mode(); if (qy !== set.quality) { pace = Pacer(.5); ratio = 1; shadows(); size(); } if (tm !== set.time && set.time !== 'auto') { world.theme(set.time); pit.theme(); } if (was === 'pause') { ph = 'run'; pause(); } else menu(); }); return; }
       if (k[0] === 'start' && MODES.some(m => m.id === k[1])) { if (ph !== 'menu') return; const go = () => { mode = k[1]; if (k[2]) course = COURSES.find(x => x.id === k[2]) || course; begin(); }; if (opts.touch && !opts.driver().remote) { if (opts.phone) Drive.landscape(); const ok = await Drive.prepare(root); if (closed) return; ctl.mode(); if (!ok) return menu(); } go(); }
     }
     const shadows = () => { const on = set.quality === 'high' || set.quality === 'auto' && !opts.phone && P.length < 3; R.shadowMap.enabled = true; world.sun.castShadow = on; };

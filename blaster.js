@@ -150,9 +150,9 @@ const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack, looked }) =>
   }
   const word = (c, t, x, y, z, col) => { if (gm.retro) { t = t.toUpperCase(); z *= .86; } c.font = gm.retro ? '800 ' + z + 'px ui-monospace,Menlo,Consolas,monospace' : z + 'px "Lilita One",Figtree,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = z * .22; c.strokeStyle = INK; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
   function heart(c, x, y, r, col) { c.fillStyle = col; c.beginPath(); c.moveTo(x, y + r); c.bezierCurveTo(x - r * 1.9, y - r * .3, x - r * .9, y - r * 1.5, x, y - r * .5); c.bezierCurveTo(x + r * .9, y - r * 1.5, x + r * 1.9, y - r * .3, x, y + r); c.fill(); }
-  let raf = 0, lastF = 0; const spin = () => { if (!raf) { lastF = now(); raf = requestAnimationFrame(frame); } };
+  let raf = 0, lastF = 0, drawn = ''; const spin = () => { if (!raf) { lastF = now(); raf = requestAnimationFrame(frame); } };
   function frame() {
-    raf = 0; if (root.hidden || page !== 'play') return; raf = requestAnimationFrame(frame); const t = now(), dt = Math.min(.1, (t - lastF) / 1000); lastF = t; recoil = Math.max(0, recoil - dt * 7); ouch = Math.max(0, ouch - dt * 2);
+    raf = 0; if (root.hidden || page !== 'play') return; raf = requestAnimationFrame(frame); const t = now(), dt = Math.min(.1, (t - lastF) / 1000), key = [page, gun, am, hearts, rl, duck, live, hack(), hits].join(); if (dt < .048 && key === drawn && !held && recoil <= 0 && ouch <= 0 && !flying.length && (t - fillT) / 1000 > .6) return; /* nothing moves: 20 pictures a second are enough */ drawn = key; lastF = t; recoil = Math.max(0, recoil - dt * 7); ouch = Math.max(0, ouch - dt * 2);
     const G = guns[gun]; if (held && live && t >= cd && !rl && !duck && hearts > 0 && (G.auto || hack()) && (am > 0 || hack())) shot(t);
     const r = Math.min(2, devicePixelRatio || 1), w = mag.clientWidth, h = mag.clientHeight; if (!w || !h) return; if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); } const c = cv.getContext('2d'); c.setTransform(r, 0, 0, r, 0, 0); c.clearRect(0, 0, w, h);
     if (ouch > 0) { c.fillStyle = `rgba(255,90,77,${ouch * .6})`; c.fillRect(0, 0, w, h); }

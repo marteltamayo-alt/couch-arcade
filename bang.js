@@ -16,7 +16,7 @@ const Bang = K => {
   const mid = e => e.sp === 'cover' ? e.Y + 3.7 * e.z : e.Y + 2.7 * e.z * (e.sp === 'fly' ? 1 : e.u);
 
   const bang = {
-    name: 'Martel vs. the Pie Bandits', how: 'Your phone is the blaster. Point, fire, and dip it to reload and duck the pies.', btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, bgc: INK, img: 'bang.jpg', small: 'Point your phone and fire',
+    name: 'Martel vs. the Pie Bandits', how: 'Your phone is the blaster. Point, fire, and dip it to reload and duck the pies.', btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, solid: 1, bgc: INK, img: 'bang.jpg', small: 'Point your phone and fire',
     acts: [['load', 'Reload', 'R']], keys: 'Mouse to aim, click to fire, R to reload and duck', actOn: o => o[4] < 1 && o[0] < o[1], actName: () => 'Reload', GUNS,
     init(s) {
       Object.assign(s, { ev: [], snd: {}, pops: [], splats: [], foes: [], bolts: [], brs: [], one: 1, sg: 0, st: 0, cx: 0, ph: 'go', pt: 0, q: 0, sp: 0, boss: null, over: 0, won: 0, face: 1, order: [] });
@@ -319,10 +319,10 @@ const BangScene = (kit, s, { SPOTS, GAP, HD, CY, F, STAGES, hx, hs, lift, mid, w
     // barrels that go bang, one set per stop; and this stage's boss
     G.tnt = [0, 1].map(() => add(G, inked([[tube(1.5, 1.5, 3.7, 18), '#ff5a4d', [0, 1.9, 0]], ...[.5, 3.3].map(y => [tube(1.6, 1.6, .36, 18), '#5b4a58', [0, y, 0]]), [box(.5, 1.5, 2.5, .4), '#fff3e0', [1.35, 1.9, 0]], ...star(.55, [1.7, 1.9, 0]), [tube(.1, .1, 1, 6), LINE, [0, 4.2, 0], [0, 0, .4]], [ball(.26, 8, 6), SUN, [-.2, 4.7, 0]]], .09)));
     const boss = add(G, new T.Group()), big = foe(g, { tough: 0 }); big.scale.setScalar(3.1); boss.add(big); const crown = inked([[tube(1.5, 1.3, .8, 20), SUN, [0, 0, 0]], ...[0, 1, 2, 3, 4, 5, 6].map(i => [cone(.42, 1.1, 8), SUN, [Math.cos(i * .898) * 1.35, .8, Math.sin(i * .898) * 1.35]]), ...[0, 1, 2, 3, 4, 5, 6].map(i => [ball(.2, 8, 6), i % 2 ? '#ff5a7a' : '#5ad1ff', [Math.cos(i * .898) * 1.5, .1, Math.sin(i * .898) * 1.5]])], .07); crown.position.set(0, g === 0 ? 18.4 : g === 1 ? 15.6 : 15.8, 0); crown.scale.setScalar(2.2); boss.add(crown); const spot = plain([[new T.TorusGeometry(1.5, .36, 9, 26), '#ffffff', [0, 0, 0], [0, 1.57, 0]], [ball(1.15, 14, 10), '#ff5a4d', [0, 0, 0], [0, 0, 0], [.35, 1, 1]], [ball(.5, 10, 8), '#ffffff', [.3, 0, 0], [0, 0, 0], [.35, 1, 1]]], { emissive: '#5a1410' }); G.add(spot); G.boss = boss; G.big = big; G.spot = spot; G.crown = crown;
-    const mk = o => pool(G, () => foe(g, o)); G.pools = { bad: mk({}), tough: mk({ tough: 1 }), gold: mk({ gold: 1 }), fly: mk({ fly: 1 }), run: mk({}), pal: pool(G, piggy) }; G.bolts = pool(G, () => inked(pie(g, [0, 0, 0], 1), .08)); G.move = move; G.dome = dome; Sc.add(G); return G;
+    const mk = (o, n) => pool(G, () => foe(g, o), n); G.pools = { bad: mk({}, 4), tough: mk({ tough: 1 }, 2), gold: mk({ gold: 1 }, 1), fly: mk({ fly: 1 }, 3), run: mk({}, 1), pal: pool(G, piggy, 1) }; G.bolts = pool(G, () => inked(pie(g, [0, 0, 0], 1), .08), 4); G.move = move; G.dome = dome; Sc.add(G); return G;
   }
 
-  const heroes = s.ps.map(hero), lookKey = p => p.ci + '/' + (p.lk || ''); heroes.forEach(h => { h.key = lookKey(h.p); }); const pf = puffs(Sc, 420); let tm = 0; const confetti = ['#ff9fb5', '#ffd76b', '#8fc7ff', '#9fe39a', '#ffffff'], feathers = ['#fff6cf', '#ffe066', '#ffffff'];
+  const heroes = s.ps.map(hero), lookKey = p => p.ci + '/' + (p.lk || ''); heroes.forEach(h => { h.key = lookKey(h.p); }); const pf = puffs(Sc, 420, 1); let tm = 0; const confetti = ['#ff9fb5', '#ffd76b', '#8fc7ff', '#9fe39a', '#ffffff'], feathers = ['#fff6cf', '#ffe066', '#ffffff'];
   let side = 0, shown = -1; const use = g => { if (shown === g) return; sets[g] ||= stage(g); sets.forEach((S, i) => { if (S) S.visible = i === g; }); Sc.fog = sets[g].fog; shown = g; }; use(s.sg);
   return { scene: Sc, sync(dt) {
     tm += dt; use(s.sg); const S = sets[s.sg], f = Math.random, dying = e => clamp(e.t / .55, 0, 1); S.move.forEach(m => m(calm ? 20 : tm, dt)); S.dust?.(tm, s.sg === 1 ? 2.5 : 1.2);

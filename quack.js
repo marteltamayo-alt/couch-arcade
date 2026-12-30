@@ -58,6 +58,8 @@ const Ward = (() => {
   const C = 40, NX = W / C, NY = H / C; let GRID = null; const cx = i => (i % NX + .5) * C, cy = i => (Math.floor(i / NX) + .5) * C;
   const grid = () => GRID ||= Uint8Array.from({ length: NX * NY }, (_, i) => free(cx(i), cy(i)) ? 1 : 0);
   const near = (x, y) => { const G = grid(); let b = -1, m = 1e9; const I = Math.floor(x / C), J = Math.floor(y / C); for (let j = J - 3; j <= J + 3; j++) for (let i = I - 3; i <= I + 3; i++) if (i >= 0 && j >= 0 && i < NX && j < NY && G[j * NX + i]) { const k = j * NX + i, d = hyp(cx(k) - x, cy(k) - y) + (sees(x, y, cx(k), cy(k)) ? 0 : 500); if (d < m) { m = d; b = k; } } return b; };
+  // The nearest spot a student can really stand on
+  const settle = (x, y) => { if (free(x, y)) return [x, y]; const q = walk(x, y, 0, 0); if (free(q[0], q[1])) return q; const k = near(x, y); return k < 0 ? [x, y] : [cx(k), cy(k)]; };
   function route(ax, ay, bx, by) {
     if (clear(ax, ay, bx, by)) return [[bx, by]]; const G = grid(), s = near(ax, ay), e = near(bx, by); if (s < 0 || e < 0) return [];
     const from = new Int32Array(NX * NY).fill(-1), D = new Float32Array(NX * NY).fill(1e9), Q = [[], []]; let L = [s]; D[s] = 0; from[s] = s;
@@ -173,7 +175,7 @@ const Ward = (() => {
     c.restore();
     if (o.out) { c.font = `${26 * k}px "Lilita One",Figtree,sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 6 * k; c.strokeStyle = INK; c.lineJoin = 'round'; for (const [t, u, v] of [['z', 18, -66], ['Z', 36, -86]]) { c.strokeText(t, x + u * k, y + v * k); c.fillStyle = '#fff'; c.fillText(t, x + u * k, y + v * k); } }
   }
-  return { W, H, INK, ROOMS, HALLS, STUFF, JOBS, BELL, FIX, CHUTES, STAND, WALLS, SIGHT, room, roomAt, sees, walk, free, clear, route, sheet, student, arch: (c, x, y, k) => { c.save(); c.translate(x, y); c.scale(k, k); PUT.arch(c, { x: -90, y: -50, w: 180, h: 50 }); c.restore(); }, poly, box, oval, line, plusSign, COL };
+  return { W, H, INK, ROOMS, HALLS, STUFF, JOBS, BELL, FIX, CHUTES, STAND, WALLS, SIGHT, room, roomAt, sees, walk, free, clear, settle, route, sheet, student, arch: (c, x, y, k) => { c.save(); c.translate(x, y); c.scale(k, k); PUT.arch(c, { x: -90, y: -50, w: 180, h: 50 }); c.restore(); }, poly, box, oval, line, plusSign, COL };
 })();
 
 const Quack = ({ W, H, TAU, rnd, clamp, label, rr, say, calm }) => {
@@ -183,51 +185,51 @@ const Quack = ({ W, H, TAU, rnd, clamp, label, rr, say, calm }) => {
   const alive = s => s.ps.filter(p => !p.dead), here = p => Q.roomAt(p.px, p.py), dist = (p, q) => hyp(p.px - q.px, p.py - q.py);
   const range = (s, p) => p.hk ? 900 : p.fake ? SEEQ : s.sab?.k === 'dark' ? DARK : SEE, spots = (s, p, x, y, R = range(s, p)) => hyp(p.px - x, p.py - y) < R && Q.sees(p.px, p.py, x, y);
   // Put a player somewhere: the phone moves its own student, so it has to be told
-  const put = (p, x, y) => { p.px = p.sx = x; p.py = p.sy = y; p.ep++; p.path = null; p.m = null; };
+  const put = (p, x, y) => { if (!p.dead) [x, y] = Q.settle(x, y); p.px = p.sx = x; p.py = p.sy = y; p.ep++; p.path = null; p.m = null; };
 
   const quack = {
     name: 'Who\u2019s the Quack?', how: 'Med students on the UST campus. One is a fake doctor. Find the Quack before everyone is knocked out.', btn: 'Use', ctl: 'stick', small: 'Your phone hides your secret role', bgc: '#1b2f2a', board: 1, solid: 1, hold: 1, wide: 1, secret: 1, fill: 6, rate: 45, img: 'quack.jpg',
     keys: 'Arrow keys to walk, space to use things, F for the map', touch: 'Slide a finger to walk. Your secret role comes next.', wait: () => 0, bg() {}, tune: s => s.ph === 'talk' || s.ph === 'call' || s.ph === 'tally' ? 'boss' : s.ph === 'fin' ? 'silly' : 'spooky',
     init(s) {
-      s.id = Math.random() * 1e6 | 0; s.ph = 'role'; s.pt = 6.5; s.bodies = []; s.done = 0; s.sab = null; s.cam = { r: null, t: 12, st: 0 }; s.win = null; s.over = 0; s.mt = null; s.bellT = 18; s.logs = [];
-      const n = s.ps.length, men = s.ps.filter(p => !p.bot), pool = mix(men.length > 2 ? men : s.ps), nq = n >= 8 ? 2 : 1; s.wait = nq > 1 ? 52 : n > 6 ? 17 : n > 5 ? 20 : 26;
-      s.ps.forEach((p, i) => Object.assign(p, { i, ep: 0, fake: pool.indexOf(p) >= 0 && pool.indexOf(p) < nq, dead: 0, known: 0, home: 0, cd: nq > 1 ? 34 : 14, sabCd: 22, bell: 1, chute: -1, vote: null, jobs: mix(KEYS).slice(0, TODO).map(k => [k, 0]), dir: 1, mv: 0, was: p.bot, m: null, sus: s.ps.map(() => 0), seen: {}, saw: null, goal: null, path: null, think: rnd(0, .3), stay: 0 }));
+      s.id = Math.random() * 1e6 | 0; s.ph = 'role'; s.pt = 6.5; s.bodies = []; s.done = 0; s.sab = null; s.cam = { r: null, t: 12, st: 0 }; s.win = null; s.over = 0; s.mt = null; s.bellT = 18; s.hi = 0; s.alT = 0; s.tick = 0; s.logs = [];
+      const n = s.ps.length, men = s.ps.filter(p => !p.bot), pool = mix(men.length > 2 ? men : s.ps), nq = n >= 8 ? 2 : 1; s.wait = nq > 1 ? 63 : n > 6 ? 15 : n > 5 ? 20 : 26;
+      s.ps.forEach((p, i) => Object.assign(p, { i, ep: 0, fake: pool.indexOf(p) >= 0 && pool.indexOf(p) < nq, dead: 0, known: 0, home: 0, cd: nq > 1 ? 34 : 14, sabCd: 22, bell: 1, chute: -1, vote: null, jobs: mix(KEYS).slice(0, TODO).map(k => [k, 0]), dir: 1, mv: 0, was: p.bot, m: null, sus: s.ps.map(() => 0), seen: {}, saw: null, old: null, found: 0, busy: 0, was0: null, goal: null, path: null, think: rnd(0, .3), stay: 0 }));
       quack.names(s); s.need = s.ps.filter(p => !p.fake).length * TODO; quack.gather(s);
     },
     // Everyone needs a name of their own to be voted for, also when two friends typed the same one
-    names(s) { for (const p of [...s.ps.filter(p => !p.bot), ...s.ps.filter(p => p.bot)]) { if (p.raw === p.nm && p.who) continue; const used = s.ps.filter(q => q !== p && q.who && (p.bot || !q.bot)).map(q => q.who); let n = p.nm; if (used.includes(n)) n = p.bot ? mix(['Taho', 'Turon', 'Polvoron', 'Ensaymada', 'Bibingka', 'Halo', 'Mango', 'Siopao']).find(q => !used.includes(q)) : [2, 3, 4, 5, 6, 7, 8].map(i => `${p.nm} ${i}`).find(q => !used.includes(q)); p.raw = p.nm; p.who = n; } },
+    names(s) { for (const p of [...s.ps.filter(p => !p.bot), ...s.ps.filter(p => p.bot)]) { if (p.raw === p.nm && p.who && !(p.bot && s.ps.some(q => q !== p && !q.bot && q.who === p.who))) continue; const used = s.ps.filter(q => q !== p && q.who && (p.bot || !q.bot)).map(q => q.who); let n = p.nm; if (used.includes(n)) n = p.bot ? mix(['Taho', 'Turon', 'Polvoron', 'Ensaymada', 'Bibingka', 'Halo', 'Mango', 'Siopao']).find(q => !used.includes(q)) : [2, 3, 4, 5, 6, 7, 8].map(i => `${p.nm} ${i}`).find(q => !used.includes(q)); p.raw = p.nm; p.who = n; } },
     gather(s) { const L = mix(Q.STAND); s.ps.forEach((p, i) => { put(p, ...L[i % L.length]); p.chute = -1; p.goal = null; p.stay = 0; }); },
     link(p, q) { p.m = q.m; },
     /* ---------- the rules ---------- */
     act(s, p, k) {
       const [a, b] = String(k).split(':'), roam = s.ph === 'roam', up = !p.dead;
-      if (a === 'vote' && s.ph === 'talk' && up && p.vote === null && s.ta > 2) { const v = +b; if (v === -1 || s.ps[v] && !s.ps[v].dead) { p.vote = v; say(s, 'click'); } return; }
+      if (a === 'vote' && s.ph === 'talk' && up && p.vote === null && s.ta > 2) { const v = +b; if (v === -1 || s.ps[v] && !s.ps[v].dead) { p.vote = v; say(s, 'qvote'); } return; }
       if (a === 'say' && s.ph === 'talk' && up) { const q = s.ps[+b]; if (q && q !== p && !q.dead) quack.claim(s, p, `I think it was ${q.who}.`, q, 1.5); return; }
       if (!roam) return;
-      if (a === 'done') { const j = p.jobs.find(j => j[0] === b && !j[1]); if (!j || p.fake || hyp(p.px - Q.JOBS[b][1], p.py - Q.JOBS[b][2]) > 260) return; j[1] = 1; s.done++; say(s, 'step'); quack.check(s); }
+      if (a === 'done') { const j = p.jobs.find(j => j[0] === b && !j[1]); if (!j || p.fake || hyp(p.px - Q.JOBS[b][1], p.py - Q.JOBS[b][2]) > 260 && !(p.old && s.t < s.backT + 12 && hyp(p.old[0] - Q.JOBS[b][1], p.old[1] - Q.JOBS[b][2]) < 260)) return; /* a meeting can start just as a job is finished, so where they stood counts too */ j[1] = 1; s.done++; quack.check(s); /* no sound here: it would give away who is only pretending */ }
       else if (a === 'ko' && p.fake && up && p.cd <= 0 && p.chute < 0) { const v = s.ps.filter(q => !q.dead && !q.fake && dist(p, q) < KO + 60 && Q.sees(p.px, p.py, q.px, q.py)).sort((x, y) => dist(p, x) - dist(p, y))[0]; if (v) quack.ko(s, p, v); }
       else if (a === 'chute' && p.fake && up) { if (b !== undefined) { const h = Q.CHUTES[+b]; if (p.chute >= 0 && h && h.g === Q.CHUTES[p.chute].g) { p.chute = +b; put(p, h.x, h.y); } } else if (p.chute >= 0) { p.chute = -1; quack.spotted(s, p); } else { const i = Q.CHUTES.findIndex(h => hyp(p.px - h.x, p.py - h.y) < 110); if (i >= 0) { quack.spotted(s, p); p.chute = i; put(p, Q.CHUTES[i].x, Q.CHUTES[i].y); } } }
-      else if ((a === 'dark' || a === 'cold') && p.fake && !s.sab && p.sabCd <= 0) { s.sab = { k: a, t: a === 'cold' ? COLD : 0 }; for (const q of s.ps) if (q.fake) q.sabCd = q.hk ? 6 : 38; for (const q of s.ps) if (q.bot) q.goal = null; say(s, a === 'cold' ? 'alarm' : 'down'); }
-      else if (a === 'fix' && up && s.sab && hyp(p.px - Q.FIX[s.sab.k][1], p.py - Q.FIX[s.sab.k][2]) < 200) { s.sab = null; say(s, 'ready'); for (const q of s.ps) if (q.bot && q.goal?.k === 'fix') q.goal = null; }
+      else if ((a === 'dark' || a === 'cold') && p.fake && !s.sab && p.sabCd <= 0) { s.sab = { k: a, t: a === 'cold' ? COLD : 0 }; for (const q of s.ps) if (q.fake) q.sabCd = q.hk ? 6 : 38; for (const q of s.ps) if (q.bot) q.goal = null; if (a === 'dark') say(s, 'qdark'); else s.alT = 0; }
+      else if (a === 'fix' && up && s.sab && hyp(p.px - Q.FIX[s.sab.k][1], p.py - Q.FIX[s.sab.k][2]) < 200) { s.sab = null; say(s, 'qfix'); for (const q of s.ps) if (q.bot && q.goal?.k === 'fix') q.goal = null; }
       else if (a === 'report' && up) { const v = s.bodies.find(v => hyp(p.px - v.x, p.py - v.y) < 220); if (v) quack.meet(s, p, v); }
       else if (a === 'bell' && up && p.bell && s.bellT <= 0 && s.sab?.k !== 'cold' && hyp(p.px - Q.BELL[0], p.py - Q.BELL[1]) < 200) { p.bell = 0; quack.meet(s, p, null); }
     },
     ko(s, p, v) {
-      if (v.hk) { p.cd = 5; return; } v.dead = 1; v.chute = -1; s.bodies.push({ i: v.i, x: v.px, y: v.py, by: p.i, r: here(v)?.t || 'the walkway' }); p.cd = p.hk ? 2 : s.wait; if (p.bot) { p.px = v.px; p.py = v.py; p.goal = null; }
+      if (v.hk) { p.cd = 5; return; } v.dead = 1; v.chute = -1; s.bodies.push({ i: v.i, x: v.px, y: v.py, by: p.i, r: here(v)?.t || 'the walkway' }); p.cd = p.hk ? 2 : s.wait; if (p.bot) { [p.px, p.py] = Q.settle(v.px, v.py); p.goal = null; }
       for (const q of alive(s)) if (q !== p && q.bot && !q.fake && spots(s, q, p.px, p.py)) { q.sus[p.i] = 12; q.saw = ['ko', p.i]; q.goal = null; } quack.check(s);
     },
     spotted(s, p) { for (const q of alive(s)) if (q !== p && q.bot && !q.fake && !(q.saw?.[0] === 'ko') && spots(s, q, p.px, p.py)) { q.sus[p.i] = 9; q.saw = ['chute', p.i]; q.goal = null; } },
     check(s) { if (s.win || !s.live && s.t > 240) return s.win; const L = alive(s), f = L.filter(p => p.fake).length, n = L.length - f; if (!f || s.done >= s.need) s.win = 'students'; else if (f >= n) s.win = 'quack'; if (s.win && s.ph === 'roam') quack.fin(s); return s.win; },
-    fin(s) { s.ph = 'fin'; s.pt = 6; s.mt = null; s.sab = null; for (const p of s.ps) p.score = !!p.fake === (s.win === 'quack') ? 1 : 0; say(s, s.win === 'quack' ? 'lose' : 'clear'); },
+    fin(s) { s.ph = 'fin'; s.pt = 6; s.mt = null; s.sab = null; for (const p of s.ps) p.score = !!p.fake === (s.win === 'quack') ? 1 : 0; say(s, s.win === 'quack' ? 'qlose' : 'qwin'); },
     /* ---------- meetings ---------- */
     meet(s, p, v) {
-      s.ph = 'call'; s.pt = 3; s.ta = 0; s.mt = { by: p.i, v: v ? v.i : -1, r: v ? v.r : '', say: [], res: null }; for (const q of s.ps) { if (q.dead) q.known = 1; q.vote = null; q.rum = s.ps.map(() => 0); } s.sab = null; say(s, 'bell3');
-      const L = mix(alive(s).filter(q => q.bot)); L.forEach((q, i) => { q.sayT = 1.2 + i * 2.1 + rnd(0, .8); q.voteT = 7 + L.length * 1.6 + rnd(0, 7); }); s.finder = { p, v, near: v ? Object.entries(p.seen).filter(([i, e]) => s.t - e.t < 9 && !s.ps[i].dead).map(([i]) => +i) : [] }; quack.gather(s); s.bodies = [];
+      s.ph = 'call'; s.pt = 3; s.ta = 0; s.mt = { by: p.i, v: v ? v.i : -1, r: v ? v.r : '', say: [], res: null }; for (const q of s.ps) { if (q.dead) q.known = 1; q.vote = null; q.rum = s.ps.map(() => 0); } s.sab = null; say(s, v ? 'qfound' : 'qmeet');
+      const L = mix(alive(s).filter(q => q.bot)); L.forEach((q, i) => { q.sayT = 1.2 + i * 2.1 + rnd(0, .8); q.voteT = 7 + L.length * 1.6 + rnd(0, 7); }); s.finder = { p, v, near: v ? Object.entries(p.seen).filter(([i, e]) => s.t - e.t < 9 && !s.ps[i].dead).map(([i]) => +i) : [] }; for (const q of s.ps) q.old = [q.px, q.py]; s.backT = 1e9; quack.gather(s); s.bodies = [];
     },
     claim(s, p, t, q, w) { s.mt.say = s.mt.say.filter(z => z[0] !== p.i); s.mt.say.push([p.i, t]); if (q) for (const o of s.ps) if (o !== p && o !== q) o.rum[q.i] = Math.max(o.rum[q.i], w); say(s, 'pop'); },
     speak(s, p) {
       const f = s.finder, N = i => s.ps[i].who, up = i => !s.ps[i].dead, lately = Object.entries(p.seen).filter(([i, e]) => s.meetT - e.t < 16 && up(i)), last = p.last || [here(p)?.t || 'the Main Building', ''];
-      if (p.fake) { const acc = s.mt.say.find(z => z[1].includes(p.who)); if (acc && Math.random() < .8) return quack.claim(s, p, `No! It was ${N(acc[0])}!`, s.ps[acc[0]], 1.2); if (Math.random() < .3) { const o = pick(alive(s).filter(q => !q.fake)); return quack.claim(s, p, `${o.who} was acting odd.`, o, 1); } const j = Q.JOBS[pick(p.jobs)[0]]; return quack.claim(s, p, `I was ${j[4]}.`); }
+      if (p.fake) { const acc = s.mt.say.find(z => z[1].includes(p.who)); if (acc && Math.random() < .8) return quack.claim(s, p, `No! It was ${N(acc[0])}!`, s.ps[acc[0]], 1.2); if (Math.random() < .3) { const o = pick(alive(s).filter(q => !q.fake)); return quack.claim(s, p, `${o.who} was acting odd.`, o, 1); } const j = Q.JOBS[pick(p.jobs)?.[0] || pick(KEYS)]; return quack.claim(s, p, `I was ${j[4]}.`); }
       if (p.saw && up(p.saw[1])) return quack.claim(s, p, p.saw[0] === 'ko' ? `I saw ${N(p.saw[1])} do it!` : `${N(p.saw[1])} came out of a drain!`, s.ps[p.saw[1]], p.saw[0] === 'ko' ? 5 : 4);
       if (f.p === p && f.v) { const o = f.near.find(i => up(i) && i !== p.i); return o !== undefined ? quack.claim(s, p, `I found ${N(f.v.i)}. ${N(o)} was close by.`, s.ps[o], 1.3) : quack.claim(s, p, `I found ${N(f.v.i)} in ${f.v.r}.`); }
       if (lately.length && Math.random() < .5) { const [i, e] = pick(lately); for (const o of s.ps) if (o.bot && !o.fake) o.rum[i] -= .5; return quack.claim(s, p, `I was with ${N(i)}${e.r ? ' in ' + e.r : ''}.`); }
@@ -245,14 +247,14 @@ const Quack = ({ W, H, TAU, rnd, clamp, label, rr, say, calm }) => {
     step(s, dt) {
       s.pt -= dt; quack.names(s); const men = s.ps.some(p => !p.bot && !p.dead);
       for (const p of s.ps) { if (p.was !== p.bot) { p.was = p.bot; put(p, p.px, p.py); p.goal = null; } }
-      if (s.ph === 'role') { if (s.pt <= 0) { s.ph = 'roam'; say(s, 'bell'); } return; }
+      if (s.ph === 'role') { if (!s.hi && s.t > .5) { s.hi = 1; say(s, 'qrole'); } if (s.pt <= 0) { s.ph = 'roam'; say(s, 'bell'); } return; }
       if (s.ph === 'call') { if (s.pt <= 0) { s.ph = 'talk'; s.pt = men ? TALK : 22; s.ta = 0; s.meetT = s.t - 3; } return; }
-      if (s.ph === 'talk') { s.ta += dt; for (const p of alive(s)) if (p.bot) { p.sayT ??= s.ta + 1; p.voteT ??= s.ta + 8; if (p.sayT < s.ta) { p.sayT = 1e9; quack.speak(s, p); } if (p.vote === null && p.voteT < s.ta) p.vote = quack.choose(s, p); } if (s.pt > 1.4 && alive(s).every(p => p.vote !== null)) s.pt = 1.4; if (s.pt <= 0) quack.tally(s); return; }
-      if (s.ph === 'tally') { if (s.pt <= 0) { s.ph = 'out'; s.pt = 5; const p = s.ps[s.mt.res.out]; if (p) { p.dead = p.known = p.home = 1; say(s, p.fake ? 'clear' : 'aww'); } } return; }
-      if (s.ph === 'out') { if (s.pt <= 0) { s.mt = null; if (quack.check(s)) return quack.fin(s); s.ph = 'roam'; s.bellT = 15; for (const p of s.ps) { p.cd = p.hk ? 2 : Math.max(p.cd, 13); p.sabCd = Math.max(p.sabCd, 12); p.sus = p.sus.map(v => v > 8 ? v : v * .6); p.seen = {}; p.sayT = p.voteT = null; } } return; }
+      if (s.ph === 'talk') { s.ta += dt; for (const p of alive(s)) if (p.bot) { p.sayT ??= s.ta + 1; p.voteT ??= s.ta + 8; if (p.sayT < s.ta) { p.sayT = 1e9; quack.speak(s, p); } if (p.vote === null && p.voteT < s.ta) { p.vote = quack.choose(s, p); say(s, 'qvote'); } } if (s.pt < 5.5 && s.pt > 1.4 && Math.ceil(s.pt) !== s.tick) { s.tick = Math.ceil(s.pt); say(s, 'qtick'); } if (s.pt > 1.4 && alive(s).every(p => p.vote !== null)) s.pt = 1.4; if (s.pt <= 0) quack.tally(s); return; }
+      if (s.ph === 'tally') { if (s.pt <= 0) { s.ph = 'out'; s.pt = 5; const p = s.ps[s.mt.res.out]; if (p) { p.dead = p.known = p.home = 1; say(s, 'qout'); } } return; }
+      if (s.ph === 'out') { if (s.pt <= 0) { s.mt = null; if (quack.check(s)) return quack.fin(s); s.ph = 'roam'; s.backT = s.t; s.bellT = 15; for (const p of s.ps) { p.cd = p.hk ? 2 : Math.max(p.cd, 13); p.sabCd = Math.max(p.sabCd, 12); p.sus = p.sus.map(v => v > 8 ? v : v * .6); p.seen = {}; p.sayT = p.voteT = null; } } return; }
       if (s.ph === 'fin') { if (s.pt <= 0) s.over = 1; return; }
       /* the shift itself */
-      s.bellT = Math.max(0, s.bellT - dt); if (s.sab?.k === 'cold' && (s.sab.t -= dt) <= 0) { s.win = 'quack'; return quack.fin(s); }
+      s.bellT = Math.max(0, s.bellT - dt); if (s.sab?.k === 'cold' && (s.alT -= dt) <= 0) { s.alT = 2; say(s, 'qalarm'); } if (s.sab?.k === 'cold' && (s.sab.t -= dt) <= 0) { s.win = 'quack'; return quack.fin(s); }
       const c = s.cam; if ((c.t -= dt) <= 0) { if (c.st === 0) { c.st = 1; c.t = 3; c.r = pick(Q.ROOMS.filter(r => r.k !== c.r)).k; } else if (c.st === 1) { c.st = 2; c.t = 7; } else { c.st = 0; c.t = 14; } }
       for (const p of s.ps) {
         if (p.fake) { p.cd = Math.max(0, p.cd - dt); p.sabCd = Math.max(0, p.sabCd - dt); } const ox = p.px;
@@ -267,7 +269,7 @@ const Quack = ({ W, H, TAU, rnd, clamp, label, rr, say, calm }) => {
       if (!p.dead && (p.think -= dt) <= 0) {
         p.think = .17; const V = alive(s).filter(q => q !== p && q.chute < 0 && spots(s, p, q.px, q.py)), r = here(p)?.t || ''; for (const q of V) p.seen[q.i] = { t: s.t, r };
         if (!p.fake) {
-          const b = s.bodies.find(v => spots(s, p, v.x, v.y)); if (b) { if (!p.found) { p.found = s.t + rnd(.4, 1.3); for (const i in p.seen) if (s.t - p.seen[i].t < 6 && !s.ps[i].dead) p.sus[i] += 1; } p.goal = { k: 'body', x: b.x, y: b.y }; if (p.path === null || p.path.to !== b) { p.path = Q.route(p.px, p.py, b.x, b.y); p.path.to = b; } if (s.t > p.found && hyp(p.px - b.x, p.py - b.y) < 170) { p.found = 0; quack.meet(s, p, b); } return; } p.found = 0;
+          const b = s.bodies.find(v => spots(s, p, v.x, v.y)); if (b) { p.stay = 0; if (!p.found) { p.found = s.t + rnd(.4, 1.3); for (const i in p.seen) if (s.t - p.seen[i].t < 6 && !s.ps[i].dead) p.sus[i] += 1; } p.goal = { k: 'body', x: b.x, y: b.y }; if (p.path === null || p.path.to !== b) { p.path = Q.route(p.px, p.py, b.x, b.y); p.path.to = b; } if (s.t > p.found && hyp(p.px - b.x, p.py - b.y) < 170) { p.found = 0; quack.meet(s, p, b); } return; } p.found = 0;
           if (p.saw && !s.ps[p.saw[1]].dead && p.goal?.k !== 'bell' && p.bell) { p.goal = { k: 'bell', x: Q.BELL[0], y: Q.BELL[1] }; p.path = null; }
           if (s.sab && p.goal?.k !== 'fix' && p.goal?.k !== 'bell') { const F = Q.FIX[s.sab.k], L = alive(s).filter(q => q.bot && !q.fake).sort((a, z) => hyp(a.px - F[1], a.py - F[2]) - hyp(z.px - F[1], z.py - F[2])); if (L.indexOf(p) < (s.sab.k === 'cold' ? 2 : 1)) { p.goal = { k: 'fix', x: F[1], y: F[2], w: rnd(2, 4) }; p.path = null; p.stay = rnd(.8, 2.4); } }
         } else {
@@ -278,14 +280,14 @@ const Quack = ({ W, H, TAU, rnd, clamp, label, rr, say, calm }) => {
         }
       }
       if (!p.goal) { const L = p.jobs.filter(j => !j[1]), D = k => hyp(Q.JOBS[k][1] - p.px, Q.JOBS[k][2] - p.py) * rnd(.6, 1.5); let k; if (p.fake && p.cd < 5) { const v = pick(alive(s).filter(q => !q.fake)); k = v ? KEYS.map(k => [k, hyp(Q.JOBS[k][1] - v.px, Q.JOBS[k][2] - v.py)]).sort((a, z) => a[1] - z[1])[0][0] : pick(KEYS); } else if (p.fake || !L.length) k = pick(KEYS); else k = L.map(j => [j[0], D(j[0])]).sort((a, z) => a[1] - z[1])[0][0]; p.goal = { k: 'job', j: k, x: Q.JOBS[k][1], y: Q.JOBS[k][2], w: rnd(8, 14) * (p.fake ? .5 : 1) }; p.path = null; }
-      if (p.stay > 0) { p.stay -= dt; p.mv = 0; if (p.stay > 0) return; if (p.busy) { p.busy = 0; const g = p.goal; if (!g) return; if (g.k === 'job') { if (g.j && !p.fake) { p.last = [here(p)?.t, Q.JOBS[g.j][4]]; quack.act(s, p, 'done:' + g.j); } p.goal = null; } else if (g.k === 'fix') { quack.act(s, p, 'fix'); p.goal = null; } else if (g.k === 'bell') { if (s.bellT > 0 || s.sab?.k === 'cold') { p.stay = 1; p.busy = 1; } else { quack.act(s, p, 'bell'); p.goal = null; } } else if (g.k === 'flee') { quack.act(s, p, 'chute'); p.stay = rnd(1, 3); p.goal = null; } return; } }
+      if (p.goal !== p.was0) { p.was0 = p.goal; p.busy = 0; } if (p.stay > 0) { p.stay -= dt; p.mv = 0; if (p.stay > 0) return; if (p.busy) { p.busy = 0; const g = p.goal; if (!g) return; if (g.k === 'job') { if (g.j && !p.fake) { p.last = [here(p)?.t, Q.JOBS[g.j][4]]; quack.act(s, p, 'done:' + g.j); } p.goal = null; } else if (g.k === 'fix') { quack.act(s, p, 'fix'); p.goal = null; } else if (g.k === 'bell') { if (s.bellT > 0 || s.sab?.k === 'cold') { p.stay = 1; p.busy = 1; } else { quack.act(s, p, 'bell'); p.goal = null; } } else if (g.k === 'flee') { quack.act(s, p, 'chute'); p.stay = rnd(1, 3); p.goal = null; } return; } }
       const g = p.goal; if (!g) return; if (!p.path) p.path = Q.route(p.px, p.py, g.x, g.y); const a = p.path[0];
       if (!a) { p.mv = 0; if (hyp(p.px - g.x, p.py - g.y) < 60) { p.busy = 1; p.stay = g.w || .3; } else { p.goal = null; p.stay = .4; p.busy = 0; } return; }
       const v = SPEED * (p.dead ? 1.2 : .9) * dt, dx = a[0] - p.px, dy = a[1] - p.py, d = hyp(dx, dy); p.mv = 1; if (d <= v) { p.px = a[0]; p.py = a[1]; p.path.shift(); } else { p.px += dx / d * v; p.py += dy / d * v; }
     },
     /* ---------- what the phones are told ---------- */
     pub: s => ({ id: s.id, h: s.ph, t: Math.max(0, Math.ceil(s.pt)), n: s.ps.map(p => [p.who, p.ci]), q: s.ps.map(p => [Math.round(p.px), Math.round(p.py), (p.dead ? 1 : 0) | (p.chute >= 0 ? 2 : 0) | (p.known ? 4 : 0) | (p.dir < 0 ? 8 : 0) | (p.mv ? 16 : 0) | (p.home ? 32 : 0)]), b: s.bodies.map(v => [v.i, Math.round(v.x), Math.round(v.y)]), s: s.sab ? [s.sab.k, Math.ceil(s.sab.t)] : 0, c: s.cam.st ? [s.cam.r, s.cam.st] : 0, d: s.done, D: s.need, bt: Math.ceil(s.bellT), m: s.mt ? { by: s.mt.by, v: s.mt.v, r: s.mt.r, say: s.mt.say, vd: s.ps.map(p => p.vote === null ? 0 : 1), res: s.mt.res, ok: s.ta > 2 ? 1 : 0 } : 0, w: s.win || 0, fk: s.ph === 'fin' || s.ph === 'out' && s.mt?.res.out >= 0 ? s.ps.filter(p => p.fake && (s.ph === 'fin' || p.home)).map(p => p.i) : 0 }),
-    own: (p, s) => ({ i: p.i, f: p.fake ? 1 : 0, ep: p.ep, x: Math.round(p.sx), y: Math.round(p.sy), cd: Math.ceil(p.cd), sc: Math.ceil(p.sabCd), bl: p.bell, a: p.dead ? 0 : 1, ch: p.chute, j: p.jobs, v: p.vote, mt: p.fake ? s.ps.filter(q => q.fake && q !== p).map(q => q.i) : 0 }),
+    own: (p, s) => ({ i: p.i, f: p.fake ? 1 : 0, ep: p.ep, x: Math.round(p.px), y: Math.round(p.py), cd: Math.ceil(p.cd), sc: Math.ceil(p.sabCd), bl: p.bell, a: p.dead ? 0 : 1, ch: p.chute, j: p.jobs, v: p.vote, mt: p.fake ? s.ps.filter(q => q.fake && q !== p).map(q => q.i) : 0 }),
     stat: (p, s) => s.ph === 'talk' ? 'Talk it out, then vote' : p.dead ? 'You\u2019re out, but still helping' : 'On duty at UST', hud: () => '', ready: () => 1, buy() {},
     rank: s => [...s.ps].sort((a, b) => b.score - a.score || b.fake - a.fake || a.dead - b.dead), done: s => !!s.over, place: p => p.score ? 1 : 2, champs: s => s.ps.filter(p => p.score), end: p => p.score ? 'You win!' : 'You lose',
     title: s => s.win === 'quack' ? (s.ps.filter(p => p.fake).length > 1 ? 'The Quacks win' : `${s.ps.find(p => p.fake).who} was the Quack, and wins`) : 'The students win', res: p => p.fake ? 'The Quack' : 'Student', jing: 1,

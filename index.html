@@ -110,6 +110,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 #bgo{background:#ffc917;color:#1d1a16}
 #pgo{min-height:56px;font-size:20px}#pgo:disabled{opacity:.75}
 #psteps{margin:0;padding:14px 16px 14px 36px;background:#fff;color:#1d1a16;border-radius:16px;display:grid;gap:8px;font-size:16px;line-height:1.4;text-align:left}
+.card{position:relative}.tag{background:#ffc917;color:#1d1a16;font-weight:700;font-size:13px;line-height:1.2;border-radius:99px;padding:3px 9px;white-space:nowrap}.card .tag{position:absolute;left:8px;top:8px}@media(min-width:1181px) and (max-width:1420px){.card .tag{left:5px;top:6px;padding:3px 6px;font-size:12px}}#pgames .tag{font-size:13px;font-weight:700;margin-top:4px}
 .ver{font-size:13px;font-weight:600;line-height:1.3;opacity:.85}#lobby h1{margin-right:4px}#lobby .ver{margin-right:auto;align-self:end;padding-bottom:6px;white-space:nowrap}
 </style><link rel="stylesheet" href="drive.css?v=3"></head><body>
 
@@ -374,7 +375,7 @@ let kbHk=0,hk=0;
 
 /* ---------- big screen ---------- */
 // Phones and the big screen tell each other which version they run. The older one loads the new version by itself.
-const VER=11,DAY='30 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+VER+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
+const VER=12,DAY='30 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+VER+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
 let role=null,room=null,me=null,st='menu',match=null,cnt=0,endAt=0,lastG='kart',code='';
 const seats=new Map(),wins=new Map();
 const demos={},due={};let turnD=0;
@@ -489,7 +490,7 @@ function showCode(){mem.set(SS,'ca-code',code);$('code').textContent=code;const 
  const q=qrcode(0,'M');q.addData(base+'#'+code);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x+2} ${y+2}h1v1h-1z`;
  $('qr').setAttribute('viewBox',`0 0 ${n+4} ${n+4}`);$('qr').innerHTML=`<path fill="#fff" d="M0 0h${n+4}v${n+4}H0z"/><path fill="#1d1a16" d="${d}"/>`}
 function toScreen(){role='screen';wake();$('pad').hidden=true;$('lobby').hidden=false;code=mem.get(SS,'ca-code')||newCode();showCode();
- $('cards').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="card${g.wide?' wide':''}" data-g="${k}">${g.img?`<img src="${g.img}" alt="" decoding="async">`:`<canvas id="demo-${k}"></canvas>`}<div><h3>${g.name}</h3><p>${g.how}</p></div></button>`).join('')+'<button class="card wide" data-g="road"><img src="road.jpg" alt=""><div><h3>Open road</h3><p>3D driving. Your phone is the wheel. Up to 4 race in split screen.</p></div></button>';
+ const tag=n=>`<span class="tag">1${n===2?' or ':' to '}${n} players</span>`;$('cards').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="card${g.wide?' wide':''}" data-g="${k}">${g.img?`<img src="${g.img}" alt="" decoding="async">`:`<canvas id="demo-${k}"></canvas>`}${tag(g.pair?2:8)}<div><h3>${g.name}</h3><p>${g.how}</p></div></button>`).join('')+'<button class="card wide" data-g="road"><img src="road.jpg" alt="">'+tag(4)+'<div><h3>Open road</h3><p>3D driving. Your phone is the wheel. Up to 4 race in split screen.</p></div></button>';
  last=performance.now();requestAnimationFrame(loop);room.presence({to:null,pid:null,nm:null,i:null,w:null,hk:null,c:null,a:null,l:null,rg:null,cb:null});room.host(code,()=>{code=newCode();showCode();sent='';share();return code});sent='';share();awake()}
 let wl=null;const awake=async()=>{try{if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}catch{}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
 $('cards').onclick=e=>{const b=e.target.closest('[data-g]');if(b)start(b.dataset.g)};
@@ -515,7 +516,7 @@ let wv=[0,0,0],wheel=null,alone=null;
 const wheelOff=()=>{if(wheel){const w=wheel;wheel=null;w.close()}};
 let want=null,to=null,inp=[0,0,0,0],cmd=['',0],scr=null,shown='';
 function toPad(){role='pad';st='menu';match=null;$('lobby').hidden=true;$('stage').hidden=true;$('pad').hidden=false;$('nm').value=mem.get(LS,'ca-name')||'';if(!$('nm').value)$('nm').placeholder=BOTS[Math.random()*8|0];face($('pface'),4,{happy:1});
- $('pgames').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="pick" data-g="${k}">${g.name}<small>${g.small||(g.ctl==='steer'?'Steer and ':'Stick and ')+g.btn.toLowerCase()}</small></button>`).join('')+'<button class="pick" data-g="road">Open road<small>Steer with your phone</small></button>';
+ $('pgames').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="pick" data-g="${k}">${g.name}<small>${g.small||(g.ctl==='steer'?'Steer and ':'Stick and ')+g.btn.toLowerCase()}</small><small class="tag">1${g.pair?' or 2':' to 8'} players</small></button>`).join('')+'<button class="pick" data-g="road">Open road<small>Steer with your phone</small><small class="tag">1 to 4 players</small></button>';
  room.leave();room.presence({role:'pad',code:null,vis:null,st:null,g:null,host:null,hn:null,ps:null,rd:null,dn:null,x:null});draw();if(want){const w=want;want=null;$('cd').value=w}}
 function joinNow(){const c=$('cd').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){$('pnet').textContent='Type the four letters shown on the big screen.';$('cd').focus();return}const n=$('nm').value.trim();if(n)mem.set(LS,'ca-name',n);$('nm').blur();$('cd').blur();want=c;to=null;mem.set(SS,'ca-want',c);$('pnet').textContent='Connecting to '+c+'…';push();room.join(c);awake()}
 $('jb').onclick=joinNow;for(const i of['nm','cd'])$(i)?.addEventListener('keydown',e=>{if(e.key==='Enter')i==='nm'&&!$('cd').value?$('cd').focus():joinNow()});

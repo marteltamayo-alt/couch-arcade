@@ -1,8 +1,10 @@
-// The phone as a tennis racket: finds swings in the motion sensor, and how hard and which way they went.
+// The phone as a tennis racket: reads each swing from the motion sensors: how hard, which side, where to, and how it brushes the ball.
 // Hold it like a racket handle. The top edge is the racket head. No camera is used.
 const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
   const D = Math.PI / 180, INK = '#1d1a16', SUN = '#ffc917', TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, now = () => performance.now(), wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
-  let mode = '', page = 'start', note = '', hand = get('ca-hand') === '-1' ? -1 : 1, ref = +get('ca-swing') || 0, tests = [], n = 0, st = { o: [] }, glow = 0, whip = 0, last = '', won = 0;
+  // What your own swing is like, forehand (f) and backhand (b): speed, where the racket points at its fastest, how much it rises, how open the face is
+  const BASE = { r: 700, y: 0, l: .15, o: 0 }, load = () => { try { const c = JSON.parse(get('ca-swing2')); if ([c.f, c.b].every(q => ['r', 'y', 'l', 'o'].every(k => Number.isFinite(q[k])))) return c; } catch {} return null; }, keep = () => set('ca-swing2', JSON.stringify(cal));
+  let mode = '', page = 'start', note = '', hand = get('ca-hand') === '-1' ? -1 : 1, cal = load(), tests = [], odd = 0, n = 0, st = { o: [] }, glow = 0, whip = 0, last = '', won = 0;
 
   const css = document.createElement('style'); css.textContent = `
 #rkt{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:10px;padding:0 10px 12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}#rkt[hidden],#rkt [hidden]{display:none!important}
@@ -17,37 +19,68 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
 
   /* ---------- the motion sensor ---------- */
   // h is where the racket head points, in the room: x right, y ahead, z up. How fast it sweeps round is the swing.
-  const M = { t: 0, on: false, h: null, w: 0, yaw: 0, pit: 0, roll: 0, y0: 0, set: 0, armed: 1, go: 0, from: null, peak: 0, ang: 0, slow: 0, fired: 0, sent: 0 };
+  const M = { t: 0, on: false, h: null, w: 0, yaw: 0, pit: 0, roll: 0, y0: 0, z0: 0, set: 0, armed: 1, go: 0, peak: 0, pk: null, ang: 0, slow: 0, fired: 0, sent: 0 }, dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const centre = () => { M.y0 = M.z0 = M.yaw; M.set = 1; };
+  // The gyroscope gives a much cleaner speed than comparing angles. Phones disagree on which axis is which, so it is checked against the angles first, and left out if it never fits.
+  const Y = { L: [], a: 0, b: 0, n: 0, use: 0 };
+  function gyro(e) { const r = e.rotationRate; if (!r || typeof r.alpha !== 'number' || typeof r.beta !== 'number' || typeof r.gamma !== 'number') return; Y.L.push([r.alpha, r.beta, r.gamma]); if (Y.L.length > 8) Y.L.shift(); }
+  function speed(R, old, dt, w) { // R: the phone's own x, y and z axes in the room. Turning speed round x and z sweeps the racket head, y only rolls the handle
+    const L = Y.L; Y.L = []; if (!L.length) return w; const m = [0, 1, 2].map(i => L.reduce((q, v) => q + v[i], 0) / L.length), t = [[1, 2], [2, 0], [0, 1]].map(([i, j]) => (dot(old[j], R[i]) - dot(old[i], R[j])) / 2 / dt / D), l = hyp(...t);
+    if (l > 60 && l < 900) { const f = .96; Y.a = Y.a * f + hyp(t[0] - m[1], t[1] - m[2], t[2] - m[0]) / l; Y.b = Y.b * f + hyp(t[0] - m[0], t[1] - m[1], t[2] - m[2]) / l; Y.n = Y.n * f + 1; if (Y.n > 6) { const lo = Math.min(Y.a, Y.b) / Y.n; Y.use = lo < .45 ? Y.a <= Y.b ? 1 : 2 : 0; } }
+    return !Y.use ? w : Math.max(...L.map(v => Y.use === 1 ? hyp(v[1], v[0]) : hyp(v[0], v[2])));
+  }
   function sensor(e) {
     if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') return; const t = e.timeStamp > 1 ? e.timeStamp : now(), dt = clamp((t - M.t) / 1000, .004, .1), first = !M.t; if (t <= M.t) return; M.t = t;
-    const a = (e.alpha || 0) * D, b = e.beta * D, g = e.gamma * D, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g), h = [-sa * cb, ca * cb, sb], face = [ca * sg + sa * sb * cg, sa * sg - ca * sb * cg, cb * cg];
-    M.pit = Math.asin(clamp(h[2], -1, 1)) / D; if (Math.abs(M.pit) < 80) M.yaw = Math.atan2(h[0], h[1]) / D; if (!M.set) M.y0 = M.yaw;
-    { const y = Math.atan2(h[0], h[1]), side = [Math.cos(y), -Math.sin(y), 0], up = [side[1] * h[2], -side[0] * h[2], side[0] * h[1] - side[1] * h[0]].map((v, i) => i === 0 ? side[1] * h[2] - side[2] * h[1] : i === 1 ? side[2] * h[0] - side[0] * h[2] : v); M.roll = Math.atan2(face[0] * side[0] + face[1] * side[1], face[0] * up[0] + face[1] * up[1] + face[2] * up[2]); }
-    const old = M.h; M.h = h; if (first || !old) return; const d = Math.acos(clamp(h[0] * old[0] + h[1] * old[1] + h[2] * old[2], -1, 1)) / D, w = d / dt; M.w += (w - M.w) * Math.min(1, dt * 45);
-    // The straight-ahead direction follows a resting hand slowly, which quietly undoes drift
+    const a = (e.alpha || 0) * D, b = e.beta * D, g = e.gamma * D, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g), h = [-sa * cb, ca * cb, sb], face = [ca * sg + sa * sb * cg, sa * sg - ca * sb * cg, cb * cg], edge = [h[1] * face[2] - h[2] * face[1], h[2] * face[0] - h[0] * face[2], h[0] * face[1] - h[1] * face[0]], ax = [edge, h, face];
+    M.pit = Math.asin(clamp(h[2], -1, 1)) / D; if (Math.abs(M.pit) < 80) M.yaw = Math.atan2(h[0], h[1]) / D; if (!M.set) M.y0 = M.z0 = M.yaw;
+    { const y = Math.atan2(h[0], h[1]), side = [Math.cos(y), -Math.sin(y), 0], up = [side[1] * h[2], -side[0] * h[2], side[0] * h[1] - side[1] * h[0]]; M.roll = Math.atan2(dot(face, side), dot(face, up)); }
+    const old = M.h, was = M.ax; M.h = h; M.ax = ax; if (first || !old) return; const d = Math.acos(clamp(dot(h, old), -1, 1)) / D, w = speed(ax, was, dt, d / dt); M.w += (w - M.w) * Math.min(1, dt * (Y.use ? 75 : 45));
+    // The straight-ahead direction follows a resting hand slowly, which quietly undoes drift in the picture. Aiming keeps its own, fixed one.
     if (M.w < 40 && page === 'play') M.y0 = wrap(M.y0 + wrap(M.yaw - M.y0) * Math.min(1, dt * .12));
-    const tms = now();
+    const tms = now(), v = h.map((q, i) => q - old[i]), vl = hyp(...v) || 1;
     if (M.w < 140) { M.slow += dt; if (M.slow > .035) M.armed = 1; } else M.slow = 0;
     // Taking the racket back and then hitting is two moves: a clear change of direction always counts as a new swing
-    const mv = M.dir ? h.reduce((q, v, i) => q + (v - old[i]) * M.dir[i], 0) / (d * D || 1) : 0; if (M.dir && w > 60 && mv < -.35) { M.armed = 1; M.dir = null; M.fired = Math.min(M.fired, tms - 211); M.w = Math.min(M.w, w); }
-    if (!M.go) { if (M.armed && M.w > 250 && tms - M.fired > 210) { M.go = tms; M.from = old; M.peak = M.w; M.ang = 0; } }
+    if (M.dir && w > 60 && dot(v, M.dir) / vl < -.35) { M.armed = 1; M.dir = null; M.fired = Math.min(M.fired, tms - 211); M.w = Math.min(M.w, w); }
+    const easy = page === 'play' && st.o[3] === 1; // lifting the ball for a serve is a small move
+    if (!M.go && M.armed && M.w > (easy ? 170 : 250) && tms - M.fired > 210) { M.go = tms; M.from = old; M.peak = 0; M.pk = null; M.ang = 0; M.H = M.last ? [M.last] : []; }
+    M.last = { w, t: tms, yaw: M.yaw }; if (M.go) M.H.push(M.last);
     if (M.go) {
-      M.peak = Math.max(M.peak, M.w, w * .85); M.ang += d; if (M.w < 120 && M.ang < 20) M.go = 0;
-      else if (M.ang > 20 && (M.w < M.peak * .82 || tms - M.go > 70)) { const v = h.map((q, i) => q - M.from[i]), y = M.y0 * D, right = v[0] * Math.cos(y) - v[1] * Math.sin(y), l = hyp(...v) || 1; M.go = 0; M.armed = 0; M.slow = 0; M.fired = tms; M.dir = v.map(q => q / l); swung(M.peak, v[2] / l, right / l); }
+      const f = Math.max(M.w, w * .85); if (f >= M.peak) { M.peak = f; M.pk = { t: tms, h, old, face, yaw: M.yaw, pit: M.pit }; } M.ang += d; if (M.w < 120 && M.ang < 20) M.go = 0;
+      else if (M.ang > (easy ? 12 : 20) && (M.w < M.peak * .82 || tms - M.go > 110)) { M.go = 0; M.armed = 0; M.slow = 0; M.fired = tms; const q = h.map((x, i) => x - M.from[i]), l = hyp(...q) || 1; M.dir = q.map(x => x / l); swung(read(M.pk, M.dir, tms)); }
     }
     if (tms - M.sent > (self.NO_TILT ? 60 : 28) && page !== 'start') { M.sent = tms; out.pose(Math.round(clamp(wrap(M.yaw - M.y0) / 180, -1, 1) * 500) / 500, Math.round(clamp(M.pit / 90, -1, 1) * 500) / 500, Math.round(M.roll * 50) / 50); }
   }
-  function swung(peak, lift, dir) {
-    if (page === 'test') { tests.push(peak); fx('swing', 1); fx('smack', .8 + clamp(peak / 1400, 0, .4)); whip = 1; if (tests.length < 3) return go('test'); const m = [...tests].sort((a, b) => a - b)[1]; ref = clamp(m, 380, 1500); set('ca-swing', String(Math.round(ref))); fx('ready'); return go('ok'); }
-    if (page !== 'play') return; // your own strong swing counts as 82 out of 100, so gentle and hard are both in reach
-    send(clamp(.12 + (peak - 230) / Math.max(160, (ref || 700) - 230) * .7, .1, 1), lift, dir, 0);
+  // Phones only report some 60 times a second, and a hard swing covers 15 degrees in between. A curve through the speeds finds the true peak.
+  function top(H) {
+    let i = 0; H.forEach((q, j) => { if (q.w > H[i].w) i = j; }); let a = 0, b = 0; const L = []; for (let j = -2; j < 3; j++) if (H[i + j]) L.push([j, H[i + j].w]); let u = 0;
+    if (L.length > 2) { const S = k => L.reduce((q, [x]) => q + x ** k, 0), V = k => L.reduce((q, [x, y]) => q + y * x ** k, 0), m = [[S(4), S(3), S(2), V(2)], [S(3), S(2), S(1), V(1)], [S(2), S(1), S(0), V(0)]]; for (let r = 0; r < 3; r++) for (let q = 0; q < 3; q++) if (q !== r) { const f = m[q][r] / (m[r][r] || 1e-9); for (let k = 0; k < 4; k++) m[q][k] -= f * m[r][k]; } a = m[0][3] / m[0][0]; b = m[1][3] / m[1][1]; if (a < 0) u = clamp(-b / 2 / a, -1.5, 1.5); }
+    const x = clamp(i + u, 0, H.length - 1), j = Math.min(H.length - 2, Math.floor(x)), f = x - j; return H[j + 1] && j >= 0 ? { yaw: H[j].yaw + wrap(H[j + 1].yaw - H[j].yaw) * f, t: H[j].t + (H[j + 1].t - H[j].t) * f } : H[i];
   }
-  function send(pw, lift, dir, touch) { n++; whip = 1; fx('swing', .8 + pw * .5); out.swing([n, Math.round(pw * 100) / 100, Math.round(lift * 100) / 100, Math.round(dir * 100) / 100, touch]); spin(); }
+  // The moment the racket is fastest is the moment it meets the ball. Everything about the shot is read there.
+  function read(k, way, t) {
+    const p = top(M.H); let v = k.h.map((q, i) => q - k.old[i]); const l = hyp(...v); v = l > .004 ? v.map((q, i) => q / l * .6 + way[i] * .4) : way; const m = hyp(...v) || 1; v = v.map(q => q / m);
+    const y = k.yaw * D, z = M.z0 * D, right = v[0] * Math.cos(z) - v[1] * Math.sin(z), round = v[0] * Math.cos(y) - v[1] * Math.sin(y), tall = clamp((Math.abs(k.pit) - 45) / 30, 0, 1); // held upright, only left and right in the room make sense
+    let n = k.face, c = dot(n, v); if (c < 0) { n = n.map(q => -q); c = -c; } return { peak: M.peak, lift: v[2], dir: round + (right - round) * tall, right, tall, yaw: wrap(p.yaw - M.z0), open: Math.asin(clamp(n[2], -1, 1)) / D, flat: clamp((c - .4) / .4, 0, 1), age: (t - p.t) / 1000 };
+  }
+  const mid = (L, k) => L.map(q => q[k]).sort((a, b) => a - b)[L.length >> 1];
+  function swung(q) {
+    const side = q.dir * hand < 0 ? 'f' : 'b';
+    if (page === 'test') {
+      if (Math.abs(q.dir) < .3 || side !== (tests.length < 3 ? 'f' : 'b')) { if (++odd > 3) { odd = 0; note = tests.length < 3 ? hand > 0 ? 'Forehand goes from right to left.' : 'Forehand goes from left to right.' : hand > 0 ? 'Backhand goes from left to right.' : 'Backhand goes from right to left.'; go('test'); } return; } // taking the racket back
+      odd = 0; note = ''; tests.push(q); fx('swing', 1); fx('smack', .8 + clamp(q.peak / 1400, 0, .4)); whip = 1; if (tests.length < 6) return go('test');
+      const own = L => ({ r: Math.round(clamp(mid(L, 'peak'), 380, 1500)), y: Math.round(clamp(mid(L, 'yaw'), -80, 80)), l: Math.round(clamp(mid(L, 'lift'), -.4, .6) * 100) / 100, o: Math.round(clamp(mid(L, 'open'), -50, 50)) }); cal = { f: own(tests.slice(0, 3)), b: own(tests.slice(3)) }; keep(); fx('ready'); return go('ok');
+    }
+    if (page !== 'play') return; const c = (cal || { f: BASE, b: BASE })[side], a = wrap(q.yaw - c.y);
+    // Your own strong swing counts as 82 out of 100, so gentle and hard are both in reach. Swinging further round than usual sends the ball further round too.
+    const over = q.lift < -.6, aim = clamp((over ? q.yaw / 30 : a / 42) * (1 - q.tall) + q.right * 1.3 * (over ? 1 : q.tall), -1, 1), brush = clamp((q.lift - c.l) / .4 - q.flat * (q.open - c.o) / 50, -1, 1); M.learn = cal && !over && q.tall < .1 && Math.abs(a) < 45 ? [c, a * .07] : null;
+    send(clamp(.12 + (q.peak - 230) / Math.max(160, c.r - 230) * .7, .1, 1), q.lift, q.dir, 0, aim, brush, q.age);
+  }
+  function send(pw, lift, dir, touch, aim = 0, brush = 0, age = 0) { n++; whip = 1; fx('swing', .8 + pw * .5); out.swing([n, Math.round(pw * 100) / 100, Math.round(lift * 100) / 100, Math.round(dir * 100) / 100, touch, Math.round(aim * 100) / 100, Math.round(brush * 100) / 100, Math.round(clamp(age, 0, .2) * 1000) / 1000]); spin(); }
   // Must be called straight from a tap: iPhones only show the permission question then.
   async function ask() {
     if (self.NO_TILT) return 'here'; if (!isSecureContext) return 'secure'; const E = self.DeviceOrientationEvent; if (!E) return 'none';
-    if (typeof E.requestPermission === 'function') { let r; try { r = await E.requestPermission(); } catch { r = 'denied'; } if (r !== 'granted') return 'denied'; }
-    if (!M.on) { M.on = true; addEventListener('deviceorientation', sensor); } for (let i = 0; i < 30 && !M.t; i++) await new Promise(r => setTimeout(r, 50)); return M.t ? 'ok' : 'none';
+    const F = self.DeviceMotionEvent; if (typeof E.requestPermission === 'function') { let r; const q = E.requestPermission(); try { F?.requestPermission?.().catch(() => {}); } catch {} try { r = await q; } catch { r = 'denied'; } if (r !== 'granted') return 'denied'; }
+    if (!M.on) { M.on = true; addEventListener('deviceorientation', sensor); addEventListener('devicemotion', gyro); } for (let i = 0; i < 30 && !M.t; i++) await new Promise(r => setTimeout(r, 50)); return M.t ? 'ok' : 'none';
   }
   const WHY = { here: 'Swinging only works on the website version, so here you swipe instead.', none: 'This phone isn’t sharing its motion sensor, so you’re set to swiping.', secure: 'Swinging needs a secure (https) address, so you’re set to swiping.', denied: 'Motion access is off, so you’re set to swiping. To turn it on, close this page, open it again and choose Allow.' };
 
@@ -58,25 +91,26 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
     page = p; const play = p === 'play'; pad.hidden = bar.hidden = !play; panel.hidden = play; for (const q of bar.children) q.hidden = mode === 'motion' ? /lob|drop/.test(q.dataset.b) : q.dataset.b === 'mid'; out.state(ready(), hand); if (play) return spin();
     panel.innerHTML = p === 'start' ? `${PIC}<h2>Your phone is the racket</h2><p>Hold it tight like a racket handle, and make sure there’s space around you.</p><div class="two"><button data-b="right" aria-pressed="${hand > 0}">Right hand</button><button data-b="left" aria-pressed="${hand < 0}">Left hand</button></div>${self.NO_TILT ? '' : b('motion', 'Turn on swinging', 1)}${b('touch', self.NO_TILT ? 'Start, swipe to swing' : 'Swipe on the screen instead', self.NO_TILT)}${b('look', 'Choose your look')}`
       : p === 'wait' ? '<h2>One moment…</h2><p>If your phone asks about motion, choose Allow.</p>'
-      : p === 'aim' ? `<div class="tap" data-b="aimed">${PIC}<h2>Point the top of your phone at the big screen</h2><p>Then tap here.</p></div>${ref ? b('again', 'Measure my swing again') : ''}`
-      : p === 'test' ? `<div class="tap"><h2>${tests.length ? tests.length === 1 ? 'Nice! Again' : 'One more' : 'Now swing it three times'}</h2><p>Swing like you’re hitting a good shot. This teaches the game how strong you are.</p><div class="pips">${[0, 1, 2].map(i => `<i${i < tests.length ? ' class="on"' : ''}>${i + 1}</i>`).join('')}</div></div>${b('skip', 'Skip')}`
-      : p === 'ok' ? `<h2>Racket ready!</h2><p>Your player runs to the ball on their own. Swing when the ring closes. A bit early goes one way, a bit late goes the other.</p><p>Swing upward for a lob. When it’s your serve, swing once to toss the ball and again to hit it.</p>${Buzz.ios ? '<p>Keep your thumb on the racket picture to feel the ball.</p>' : ''}${b('play', 'Play', 1)}`
+      : p === 'aim' ? `<div class="tap" data-b="aimed">${PIC}<h2>Point the top of your phone at the big screen</h2><p>Then tap here.</p></div>${cal ? b('again', 'Measure my swing again') : ''}`
+      : p === 'test' ? `<div class="tap"><h2>${tests.length < 3 ? tests.length ? 'Nice! Forehand again' : 'Swing three forehands' : tests.length === 3 ? 'Now three backhands' : 'Nice! Backhand again'}</h2><p>${note || (tests.length < 3 ? 'Swing across your body like you’re hitting a good shot.' : 'Swing the other way, from across your body.') + ' This teaches the game your own swing.'}</p><div class="pips">${[0, 1, 2].map(i => `<i${i < (tests.length < 3 ? tests.length : tests.length - 3) ? ' class="on"' : ''}>${i + 1}</i>`).join('')}</div></div>${b('skip', 'Skip')}`
+      : p === 'ok' ? `<h2>Racket ready!</h2><p>Your player runs to the ball. Swing as the ring closes, forehand or backhand like the screen shows.</p><p><b>Aim:</b> swing further round to the left or right. Early and late swings change it too.</p><p><b>Spin:</b> brush up for topspin, chop down for slice. Swing straight up for a lob.</p><p><b>Serve:</b> lift the phone to toss, then swing down at the top.</p>${Buzz.ios ? '<p>Keep your thumb on the racket picture to feel the ball.</p>' : ''}${b('play', 'Play', 1)}`
       : p === 'why' ? `<h2>Swipe to swing</h2><p>${note}</p><p>Swipe the way you want the ball to go. Faster swipes hit harder. Tap for a gentle shot.</p>${b('play', 'Got it', 1)}`
       : `<h2>Racket setup</h2>${mode === 'motion' ? b('aim', 'Set up my swing again') + b('touch', 'Swipe on the screen instead') : self.NO_TILT ? '' : b('motion', 'Swing the phone')}<div class="two"><button data-b="right" aria-pressed="${hand > 0}">Right hand</button><button data-b="left" aria-pressed="${hand < 0}">Left hand</button></div>${b('look', 'Change your look')}${b('play', 'Back to the game', 1)}`;
   }
-  let lock = 0; panel.addEventListener('pointerdown', e => { if (e.target.closest('.tap')?.dataset.b !== 'aimed') return; e.preventDefault(); wake(); if (now() < lock) return; lock = now() + 400; M.y0 = M.yaw; M.set = 1; fx('ready'); tests = []; go(ref ? 'play' : 'test'); });
+  let lock = 0; panel.addEventListener('pointerdown', e => { if (e.target.closest('.tap')?.dataset.b !== 'aimed') return; e.preventDefault(); wake(); if (now() < lock) return; lock = now() + 400; centre(); fx('ready'); tests = []; odd = 0; note = ''; go(cal ? 'play' : 'test'); });
   root.addEventListener('click', async e => {
     const k = e.target.closest('button[data-b]')?.dataset.b; if (!k) return; wake();
     if (k === 'motion') { const p = ask(); go('wait'); const r = await p; if (r === 'ok') { mode = 'motion'; go('aim'); } else { mode = 'touch'; note = WHY[r]; go('why'); } }
     else if (k === 'touch') { mode = 'touch'; note = ''; go(page === 'setup' ? 'play' : 'why'); } else if (k === 'right' || k === 'left') { hand = k === 'left' ? -1 : 1; set('ca-hand', String(hand)); fx('click'); go(page); }
-    else if (k === 'again') { M.y0 = M.yaw; M.set = 1; tests = []; go('test'); } else if (k === 'skip') { ref ||= 700; go('ok'); } else if (k === 'look') look(); else if (k === 'mid') { M.y0 = M.yaw; fx('ready'); }
+    else if (k === 'again') { centre(); tests = []; odd = 0; note = ''; go('test'); } else if (k === 'skip') { cal ||= { f: { ...BASE }, b: { ...BASE } }; go('ok'); } else if (k === 'look') look(); else if (k === 'mid') { centre(); fx('ready'); }
     else if (k === 'lob') send(.6, 1, 0, 1); else if (k === 'drop') send(.4, -1, 0, 1); else if (k === 'setup') go(mode ? 'setup' : 'start'); else go(k);
   });
 
   /* ---------- swiping, for phones without the sensor ---------- */
   const F = new Map(); pad.addEventListener('pointerdown', e => { if (!Buzz.ios) e.preventDefault(); wake(); try { pad.setPointerCapture(e.pointerId); } catch {} F.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now(), L: [[now(), e.clientX, e.clientY]], done: 0 }); });
   pad.addEventListener('pointermove', e => { const f = F.get(e.pointerId); if (!f || f.done || mode === 'motion') return; const t = now(); f.L.push([t, e.clientX, e.clientY]); while (f.L.length > 2 && t - f.L[0][0] > 70) f.L.shift(); const q = f.L[0], dx = e.clientX - q[1], dy = e.clientY - q[2], l = hyp(dx, dy), v = l / Math.max(12, t - q[0]) * 1000; if (l > 34 && v > 420) { f.done = 1; send(clamp(.3 + (v - 420) / 2200, .3, 1), dy > l * .8 ? -1 : 0, clamp(dx / l * 1.15, -1, 1), 1); } });
-  const end = e => { const f = F.get(e.pointerId); F.delete(e.pointerId); if (!f || f.done || mode === 'motion' || e.type !== 'pointerup') return; const dx = e.clientX - f.x, dy = e.clientY - f.y, l = hyp(dx, dy), t = now() - f.t; if (l > 34 && t < 900) send(.36, dy > l * .8 ? -1 : 0, clamp(dx / l * 1.15, -1, 1), 1); else if (t < 260) send(.45, 0, 0, 1); }; // a slow swipe is a gentle shot pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+  const end = e => { const f = F.get(e.pointerId); F.delete(e.pointerId); if (!f || f.done || mode === 'motion' || e.type !== 'pointerup') return; const dx = e.clientX - f.x, dy = e.clientY - f.y, l = hyp(dx, dy), t = now() - f.t; if (l > 34 && t < 900) send(.36, dy > l * .8 ? -1 : 0, clamp(dx / l * 1.15, -1, 1), 1); else if (t < 260) send(.45, 0, 0, 1); }; // a slow swipe is a gentle shot
+  pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
   Buzz.rest(pad); if (!Buzz.ios) for (const t of ['touchstart', 'touchmove']) pad.addEventListener(t, e => e.preventDefault(), { passive: false });
 
   /* ---------- the racket picture ---------- */
@@ -93,11 +127,11 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
     c.lineWidth = 32; c.strokeStyle = INK; c.beginPath(); c.ellipse(0, -250, 93, 115, 0, 0, TAU); c.stroke(); c.lineWidth = 20; c.strokeStyle = jk; c.stroke(); c.lineWidth = 5; c.strokeStyle = '#ffffff90'; c.beginPath(); c.ellipse(0, -250, 96, 118, 0, 3.5, 4.5); c.stroke();
     if (glow > .55 && last) { c.fillStyle = '#d6f04a'; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.arc(0, -250, 34 * glow + 8, 0, TAU); c.fill(); c.stroke(); } c.restore();
     for (let i = 0; i < 3; i++) { c.beginPath(); for (let j = 0; j < 10; j++) { const a = -Math.PI / 2 + j * Math.PI / 5, q = j % 2 ? 8 : 16; c.lineTo(28 + i * 38 + Math.cos(a) * q, 30 + Math.sin(a) * q); } c.closePath(); c.lineWidth = 5; c.strokeStyle = INK; c.stroke(); c.fillStyle = i < (o[2] || 0) ? SUN : '#ffffff50'; c.fill(); }
-    const say = won > 0 ? ['Your point!', '#d6f04a'] : o[3] === 1 ? [mode === 'motion' ? 'Swing to toss' : 'Swipe to toss', '#fff'] : o[3] === 2 ? ['Now hit it!', '#d6f04a'] : full ? ['Swing hard!', SUN] : glow > .2 ? [last === 'fire' ? 'Sunny smash!' : last === 'sweet' ? 'Perfect!' : last === 'good' ? 'Good hit' : 'Hit', '#fff'] : null; if (say) word(c, say[0], w / 2, h - 36, 32, say[1]);
+    const say = won > 0 ? ['Your point!', '#d6f04a'] : o[3] === 1 ? [mode === 'motion' ? 'Lift to toss' : 'Swipe to toss', '#fff'] : o[3] === 2 ? ['Now hit it!', '#d6f04a'] : full ? ['Swing hard!', SUN] : glow > .2 ? [last === 'fire' ? 'Sunny smash!' : last === 'sweet' ? 'Perfect!' : last === 'good' ? 'Good hit' : o[7] < 0 ? 'A bit early' : o[7] > 0 ? 'A bit late' : 'Hit', '#fff'] : null; if (say) word(c, say[0], w / 2, h - 36, 32, say[1]);
   }
   go('start');
   return { hand: () => hand, get mode() { return mode; }, back() { go(mode ? page === 'play' ? 'play' : page : 'start'); },
     // o = what the big screen says: [hits, how good, stars, serving, points won, points lost, on fire]
-    update(o, on) { if (Array.isArray(o)) { const p = st.o; if (p.length) { if (o[0] > p[0]) { last = o[6] ? 'fire' : o[1] === 2 ? 'sweet' : o[1] ? 'good' : 'hit'; glow = 1; fx(o[6] ? 'blaze' : o[1] === 2 ? 'sweet' : 'smack'); Buzz.hit(o[6] ? [60, 30, 110] : o[1] === 2 ? 70 : 40, o[6] ? 3 : o[1] === 2 ? 2 : 1); } if (o[4] > p[4]) { won = 1; fx('ding'); } if (o[3] === 2 && p[3] !== 2) fx('toss'); if (o[2] === 3 && p[2] < 3) fx('gold'); } st.o = o; } else st.o = []; if (page === 'play') spin(); },
+    update(o, on) { if (Array.isArray(o)) { const p = st.o; if (p.length) { if (o[0] > p[0]) { if (M.learn) { M.learn[0].y += M.learn[1]; M.learn = null; } /* only a real hit teaches it your usual aim, which also follows slow drift */ last = o[6] ? 'fire' : o[1] === 2 ? 'sweet' : o[1] ? 'good' : 'hit'; glow = 1; fx(o[6] ? 'blaze' : o[1] === 2 ? 'sweet' : 'smack'); Buzz.hit(o[6] ? [60, 30, 110] : o[1] === 2 ? 70 : 40, o[6] ? 3 : o[1] === 2 ? 2 : 1); } if (o[4] > p[4]) { won = 1; fx('ding'); } if (o[3] === 2 && p[3] !== 2) fx('toss'); if (o[2] === 3 && p[2] < 3) fx('gold'); } st.o = o; } else st.o = []; if (page === 'play') spin(); },
     stop() { F.clear(); } };
 };

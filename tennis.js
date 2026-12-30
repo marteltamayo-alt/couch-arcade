@@ -1,4 +1,4 @@
-// Sunny Smash: 3D tennis. The phone is the racket. Players run by themselves; you choose when and how hard to swing.
+// Sunny Smash: 3D tennis. The phone is the racket. Players run by themselves; your swing decides the rest: when, how hard, where to, and the spin.
 // arena.js hands over its 3D toolbox. The rules run without any 3D, so a computer without WebGL gets a simple flat court.
 const Tennis = K => {
   const { W, H, TAU, rnd, clamp, COL, buddy, label, rr, calm, lerp, sound, load, ready3, render, spot, inside, INK, SUN } = K, hyp = Math.hypot;
@@ -48,25 +48,29 @@ const Tennis = K => {
     const o = other(s, p), b = s.ball; s.ph = 'rally'; s.last = p; s.rally++; p.hits++; p.q = good; p.top = Math.max(p.top, s.rally); if (s.live && s.rally > s.best) s.best = s.rally; p.hit = null; p.do = null; p.pend = null; p.go = null; p.gx = b.x * -.12; p.gz = p.sd * (CZ + 1.2);
     if (good === 2) p.perf++; sound(s, 'hit', .02, b.fire ? 'blaze' : good === 2 ? 'sweet' : 'smack', .86 + pw * .26); ev(s, { k: 'hit', x: b.x, y: b.y, z: b.z, good, fire: b.fire, col: COL[p.ci][0] }); plan(s, o); if (s.rally % 10 === 0) { s.big = { t: s.rally + ' hit rally!', l: 1.5 }; sound(s, 'chr', .5, 'cheer', .9); ev(s, { k: 'fans', l: 1.2 }); }
   }
-  // The ball meets the strings. Early swings pull it across, late swings push it the other way, just like the real thing.
+  // The ball meets the strings. Early swings pull it across, late swings push it the other way, and it goes where the racket was heading, just like the real thing.
+  // d.path: where the racket was heading, -1 left to 1 right. d.spin: -1 slice to 1 topspin. Both only come from a phone that is really swung.
   function strike(s, p) {
     const d = p.do, b = s.ball, o = other(s, p), q = Math.abs(d.off), good = q < .055 ? 2 : q < .13 ? 1 : 0, back = -p.sd; let pw = clamp(d.pw, .1, 1), aim; p.fresh = 0;
-    if (d.aim !== null && d.aim !== undefined) aim = d.aim * .92 + (good ? 0 : Math.sign(d.off) * .12); else { const k = clamp(d.off / .25, -1.3, 1.25) * p.sideL; aim = Math.sign(k) * Math.pow(Math.abs(k), 1.15) - (q < .09 ? clamp(o.X / CX, -1, 1) * p.sd * (s.duo ? .5 : .24) : 0); }
-    if (p.hk) { aim = o.X * p.sd > 0 ? -.86 : .86; pw = 1; } if (good === 2) pw = Math.min(1, pw * 1.12); if (!good) pw *= .82; if (p.stretch) { pw *= .55; aim *= .7; }
+    if (d.aim !== null && d.aim !== undefined) aim = d.aim * .92 + (good ? 0 : Math.sign(d.off) * .12); else { const k = clamp(d.off / .25, -1.3, 1.25) * p.sideL, late = Math.sign(k) * Math.pow(Math.abs(k), 1.15), help = q < .09 ? clamp(o.X / CX, -1, 1) * p.sd * (s.duo ? .5 : .24) : 0; aim = d.path === undefined ? late - help : clamp(d.path * .85 + late * .6 - help * (1 - Math.min(1, Math.abs(d.path) * 2.5)), good ? -1.02 : -1.22, good ? 1.02 : 1.22); }
+    if (p.hk) { aim = o.X * p.sd > 0 ? -.86 : .86; pw = 1; } if (good === 2) pw = Math.min(1, pw * 1.12); if (!good) pw *= .82; if (d.wrong) pw *= .6; if (p.stretch) { pw *= .55; aim *= .7; }
     let kind = p.over ? 'smash' : d.lift > .8 && pw < .85 && !p.hk ? 'lob' : d.lift < -.68 && pw < .7 && !p.hk ? 'drop' : 'drive', fire = p.hk ? 1 : 0; if (kind === 'drive' && p.stars >= 3 && pw > .45) { fire = 1; p.stars = 0; tell(p, 'Sunny smash!', '#ffb03a', 1.3); }
-    const quick = 1 + Math.min(.75, Math.max(0, s.rally - 2) * .032), tx = aim * CX * .9 * p.sd, sp = quick * (fire ? 78 : kind === 'smash' ? 68 : lerp(31, 53, pw)); let tz = back * lerp(17, 26.5, pw), T, O;
-    if (kind === 'lob') { tz = back * lerp(22, 28, pw); T = 2.15; O = { hop: .7, slide: .7 }; } else if (kind === 'drop') { tz = back * lerp(6, 9, pw); T = hyp(tx - b.x, tz - b.z) / 30; O = { slide: .5, hop: .55, room: .4 }; } else { T = hyp(tx - b.x, tz - b.z) / sp; O = { spin: fire ? 2.3 : kind === 'smash' ? 1.8 : 1 + pw * .75, slide: fire ? .9 : .8 }; }
+    const spin = kind === 'drive' && !fire && !p.hk ? clamp(d.spin || 0, -1, 1) : 0, top = Math.max(0, spin), cut = Math.max(0, -spin), quick = 1 + Math.min(.75, Math.max(0, s.rally - 2) * .032), tx = aim * CX * .9 * p.sd, sp = quick * (fire ? 78 : kind === 'smash' ? 68 : lerp(31, 53, pw) * (1 - cut * .16)); let tz = back * lerp(17, 26.5, pw), T, O;
+    if (kind === 'lob') { tz = back * lerp(22, 28, pw); T = 2.15; O = { hop: .7, slide: .7 }; } else if (kind === 'drop') { tz = back * lerp(6, 9, pw); T = hyp(tx - b.x, tz - b.z) / 30; O = { slide: .5, hop: .55, room: .4 }; } else { T = hyp(tx - b.x, tz - b.z) / sp; O = { spin: fire ? 2.3 : kind === 'smash' ? 1.8 : 1 + pw * .75 * (1 - cut * .7) + top * .55, slide: fire ? .9 : .8 + top * .07 + cut * .06, hop: .72 + top * .09 - cut * .11, room: .5 + top * .5 }; } // topspin dips in and kicks up, slice floats and stays low
     b.kind = kind; shoot(b, tx, tz, T, { ...O, kind, fire }); p.anim = { k: p.over ? 'ov' : p.fh ? 'fh' : 'bh', t: .001, y: b.y }; after(s, p, good, pw, kind);
-    if (good === 2 && !fire && !p.hk) { if (p.stars < 3) p.stars++; tell(p, p.stars === 3 ? 'Power ready!' : 'Perfect!', SUN); } else if (!fire && kind !== 'drive' && !p.bot) tell(p, { smash: 'Smash!', lob: 'Lob!', drop: 'Drop shot!' }[kind]);
+    if (good === 2 && !fire && !p.hk) { if (p.stars < 3) p.stars++; tell(p, p.stars === 3 ? 'Power ready!' : 'Perfect!', SUN); } else if (!fire && kind !== 'drive' && !p.bot) tell(p, { smash: 'Smash!', lob: 'Lob!', drop: 'Drop shot!' }[kind]); else if (d.wrong) tell(p, p.fh ? 'That was a forehand ball' : 'That was a backhand ball', '#fff', .8); else if (good && Math.abs(spin) > .6) tell(p, top ? 'Topspin!' : 'Slice!');
+    p.tm = good ? 0 : Math.sign(d.off);
   }
   // A swing arrives from a phone, the keyboard or the computer player. lag is how long it took to get here.
   function swing(s, p, w) {
     p.still = p.idle = 0;
-    if (s.ph === 'serve' && s.ps[s.sv] === p) { if (!p.tossed) return s.pt > .5 && toss(s, p); const t = s.t - p.tossed, off = t - (w.lag || 0) - s.up; if (t < (w.live ? .45 : .3)) return; return hitServe(s, p, off, w.pw, w.aim); }
+    if (s.ph === 'serve' && s.ps[s.sv] === p) { if (!p.tossed) return s.pt > .5 && toss(s, p); const t = s.t - p.tossed, off = t - (w.lag || 0) - s.up - (w.live ? p.tb || 0 : 0); if (t < (w.live ? .45 : .3) || w.live && off < .02 && w.lift > .45) return; p.tm = 0; return hitServe(s, p, off, w.pw, w.aim ?? (w.path === undefined ? undefined : clamp(w.path * 1.1 + clamp(off / .15, -1, 1) * .35, -1, 1))); }
     if (!p.anim) sound(s, 'sw' + p.i, .15, 'swing', .8 + w.pw * .4); if (s.ph !== 'rally' || !p.hit || p.do) { if (!w.live) p.anim ||= { k: 'fh', t: -.1, y: 2.2, dry: 1 }; return; }
-    const off = s.t - (w.lag || 0) - p.hit; if (off < -EARLY) { if (!w.live) p.anim ||= { k: p.fh ? 'fh' : 'bh', t: -.1, y: 2.2, dry: 1 }; return; }
-    if (w.live && off < -.12 && w.dir * p.sideL > .45) { p.pend = w; return; } // taking the racket back, not swinging yet
-    p.do = { ...w, off, at: Math.max(s.t, p.hit + Math.min(0, off) * .3) };
+    // Screens and people differ, so the timing slowly learns your usual early or late
+    const raw = s.t - (w.lag || 0) - p.hit, off = raw - (w.live ? p.tb || 0 : 0), wrong = w.live && !p.over && w.dir * p.sideL > .4; if (off < -EARLY) { if (!w.live) p.anim ||= { k: p.fh ? 'fh' : 'bh', t: -.1, y: 2.2, dry: 1 }; return; }
+    if (wrong && off < .1) { p.pend = w; return; } // taking the racket back, not swinging yet
+    if (w.live && !wrong) p.tb = clamp((p.tb || 0) + (clamp(raw, -.2, .2) - (p.tb || 0)) * .15, -.09, .09);
+    p.do = { ...w, wrong, off, at: Math.max(s.t, p.hit + Math.min(0, off) * .3) };
   }
   function won(s, p, why) {
     if (s.ph !== 'rally') return; const o = other(s, p), i = p.i; s.ph = 'point'; s.pt = 0; s.why = why; s.w = p; p.mood = 1; o.mood = 2; p.pts++; s.pts[i]++; p.hit = o.hit = null; p.go = o.go = null; p.do = o.do = null; p.score = s.gm[i] * 10 + s.pts[i]; s.game = 0;
@@ -78,7 +82,7 @@ const Tennis = K => {
     tune: () => 'court', bg() {}, wait: () => { load(); return !ready3(); },
     init(s) {
       Object.assign(s, { ev: [], snd: {}, ball: { x: 0, y: 3, z: 0, vx: 0, vy: 0, vz: 0, g: G, b: 0, on: 0, fire: 0 }, pts: [0, 0], gm: [0, 0], sv: Math.random() < .5 ? 0 : 1, rally: 0, best: 0, over: 0, won: null, duo: s.ps.every(p => !p.bot) }); s.lv = clamp(memo.get('ca-tennis') | 0, 0, 4);
-      s.ps.forEach((p, i) => { const sd = i ? -1 : 1; Object.assign(p, { i, sd, X: 0, Z: sd * (CZ + 1), gx: 0, gz: sd * (CZ + 1), hand: 1, v: RUN, vx: 0, r: RIVALS[2], stars: 0, hits: 0, perf: 0, pts: 0, top: 0, q: 0, anim: null, msg: null, on: p.pid === 'kb' ? 1 : 0, live: [0, .4, 0], mood: 0, score: 0, bt: 0 }); if (p.bot) { const r = RIVALS[s.lv]; p.r = r; if (s.live) { p.nm = r.n; p.lk = r.lk; p.riv = 1; } p.v = r.v; } }); serve(s);
+      s.ps.forEach((p, i) => { const sd = i ? -1 : 1; Object.assign(p, { i, sd, X: 0, Z: sd * (CZ + 1), gx: 0, gz: sd * (CZ + 1), hand: 1, v: RUN, vx: 0, r: RIVALS[2], stars: 0, hits: 0, perf: 0, pts: 0, top: 0, q: 0, anim: null, msg: null, on: p.pid === 'kb' ? 1 : 0, live: [0, .4, 0], mood: 0, score: 0, bt: 0, tm: 0, tb: s.live && !p.bot ? clamp(memo.get('ca-tennis-lag'), -.09, .09) : 0 }); if (p.bot) { const r = RIVALS[s.lv]; p.r = r; if (s.live) { p.nm = r.n; p.lk = r.lk; p.riv = 1; } p.v = r.v; } }); serve(s);
     },
     idle(s, M) { for (const [p, q] of M) if (q) T.link(p, q); }, link(p, q) { p.on = p.pid === 'kb' ? 1 : q.rr ? 1 : 0; p.motion = q.rr === 1; p.hand = q.hand || 1; if (q.lk) p.lk = q.lk; if (p.motion) { const k = calm ? 1 : .55; p.live = [lerp(p.live[0], q.ax * Math.PI, k), lerp(p.live[1], q.ay * Math.PI / 2, k), lerp(p.live[2], q.rl || 0, k)]; } },
     step(s, dt) {
@@ -93,7 +97,7 @@ const Tennis = K => {
         if (p.do) { if (s.t >= p.do.at) { strike(s, p); break; } }
         else if (auto(p)) { if (!p.whiff && s.t >= p.hit + p.boff) { const r = p.r, o = other(s, p), away = o.X * p.sd > 0 ? -1 : 1, lob = Math.abs(o.Z) < 18 && Math.random() < r.smart; p.do = { pw: clamp(r.pw + rnd(-.18, .15), .1, 1), aim: clamp(lerp(rnd(-.8, .8), away * rnd(.6, 1.02), Math.random() < r.smart ? 1 : 0), -1.03, 1.03), lift: lob ? 1 : Math.random() < .05 + r.smart * .05 ? -1 : 0, off: Math.abs(p.boff) < .05 && Math.random() > r.smart * .4 ? .07 : p.boff }; if (lob || p.do.lift) p.do.pw = Math.min(p.do.pw, .6); strike(s, p); break; } else if (p.whiff && s.t > p.hit - .02 && !p.anim) p.anim = { k: p.fh ? 'fh' : 'bh', t: -.06, y: 3.4, dry: 1 }; }
         else if (p.hk && s.rally < 24 && s.t >= p.hit) { p.do = { pw: 1, off: 0, aim: 0, lift: 0 }; strike(s, p); break; }
-        else if (p.pend && s.t >= p.hit + .03) { p.do = { ...p.pend, off: 0, at: s.t }; strike(s, p); break; }
+        else if (p.pend && s.t >= p.hit + .15) { p.do = { ...p.pend, off: .15, path: 0, spin: 0, lift: 0, wrong: 1, at: s.t }; strike(s, p); break; } // only ever swung the wrong way: a weak block
         else if (s.t > p.hit + LATE + .1) { p.hit = null; }
       }
       if (b.on) { const q = at(b, dt), z0 = b.z; b.x = q.x; b.y = q.y; b.z = q.z; b.vy -= b.g * dt;
@@ -104,12 +108,12 @@ const Tennis = K => {
       if (s.ph === 'point' && s.pt > (s.game ? 3 : 2.1)) { if (s.over) { s.ph = 'over'; s.pt = 0; T.finish(s); } else serve(s); }
       move(s, dt);
     },
-    finish(s) { const p = s.won; if (!s.live) return; const h = s.ps.find(q => q.pid), r = s.ps.find(q => q.riv && q.bot); if (h && r && p === h && !s.gave) { s.gave = 1; s.up1 = s.lv < 4 ? RIVALS[s.lv + 1].n : ''; memo.set('ca-tennis', Math.min(4, s.lv + 1)); if (s.lv === 4) memo.set('ca-tennis-cups', memo.get('ca-tennis-cups') + 1); } s.rec = s.best > memo.get('ca-tennis-rally'); if (s.rec) memo.set('ca-tennis-rally', s.best); },
+    finish(s) { const p = s.won; if (!s.live) return; const f = s.ps.find(q => q.motion && !q.bot); if (f) memo.set('ca-tennis-lag', Math.round(f.tb * 1000) / 1000); const h = s.ps.find(q => q.pid), r = s.ps.find(q => q.riv && q.bot); if (h && r && p === h && !s.gave) { s.gave = 1; s.up1 = s.lv < 4 ? RIVALS[s.lv + 1].n : ''; memo.set('ca-tennis', Math.min(4, s.lv + 1)); if (s.lv === 4) memo.set('ca-tennis-cups', memo.get('ca-tennis-cups') + 1); } s.rec = s.best > memo.get('ca-tennis-rally'); if (s.rec) memo.set('ca-tennis-rally', s.best); },
     done: s => s.ph === 'over', rank: s => [...s.ps].sort((a, b) => s.gm[b.i] - s.gm[a.i] || b.pts - a.pts), res: p => p.pts + (p.pts === 1 ? ' point, ' : ' points, ') + p.perf + ' perfect',
     title(s) { const p = s.won || T.rank(s)[0], r = s.ps.find(q => q.riv && q.bot), h = s.ps.find(q => q.pid && !q.bot); return !r || !h ? p.nm + ' wins ' + Math.max(...s.gm) + '–' + Math.min(...s.gm) : p === h ? s.up1 ? 'You beat ' + r.nm + '! Next up: ' + s.up1 : 'Champion! You beat ' + r.nm : r.nm + ' wins. Rematch?'; },
     hud: (p, s) => PTS[Math.min(3, s.pts[p.i])], stat: (p, s) => 'Games ' + s.gm[p.i] + '–' + s.gm[1 - p.i] + ', points ' + PTS[Math.min(3, s.pts[p.i])] + '–' + PTS[Math.min(3, s.pts[1 - p.i])], ready: () => 1,
-    // hits so far, how good the last one was, stars, what to do now (1 toss, 2 hit the serve), points won, points lost, on fire
-    own: (p, s) => [p.hits, p.q, p.stars, s.ph === 'serve' && s.ps[s.sv] === p ? p.tossed ? 2 : 1 : 0, p.pts, other(s, p).pts, s.ball.fire && s.last === p ? 1 : 0],
+    // hits so far, how good the last one was, stars, what to do now (1 toss, 2 hit the serve), points won, points lost, on fire, early or late
+    own: (p, s) => [p.hits, p.q, p.stars, s.ph === 'serve' && s.ps[s.sv] === p ? p.tossed ? 2 : 1 : 0, p.pts, other(s, p).pts, s.ball.fire && s.last === p ? 1 : 0, p.tm || 0],
     calib(c, s, L, full) { // while somebody is still getting their racket ready
       if (full) { c.fillStyle = '#1d1a1673'; c.fillRect(-W, -H, W * 3, H * 3); label(c, 'Rackets ready?', W / 2, 180, 110, SUN); label(c, 'Finish the quick setup on your phone', W / 2, 270, 42); } const n = L.length; L.forEach((q, i) => { const x = W / 2 + (i - (n - 1) / 2) * 420, y = full ? 700 : 760; rr(c, x - 190, y - 34, 380, 68, 34, INK); rr(c, x - 184, y - 28, 368, 56, 28, COL[q.p.ci][0]); label(c, q.p.nm + ' is getting ready', x, y + 2, 28); });
     },
@@ -120,8 +124,8 @@ const Tennis = K => {
     over(c, s, o, n) {
       const p = o.p, [x, y, w, h] = o.r, mx = x + w / 2, k = n > 1 ? .78 : 1, me = !p.bot, sp = (X, Y, Z) => o.flat ? proj(X, Y, Z * p.sd) : spot(o, X, Y, Z);
       // The timing ring: swing when it closes
-      if (me && s.ph === 'rally' && p.hit && p.go && !p.do) { const left = p.hit - s.t, g = p.go, a = sp(g.X + g.side * p.sd * (p.over ? .9 : REACH), g.y, g.Z - p.sd * FWD); if (a && left < .95 && left > -LATE) { const hot = Math.abs(left) < .13, r = (26 + Math.max(0, left) * 120) * k; for (const [q, col] of [[10, '#1d1a1680'], [5, hot ? '#7dff8a' : '#ffffff']]) { c.lineWidth = q; c.strokeStyle = col; c.beginPath(); c.arc(a[0], a[1], r, 0, TAU); c.stroke(); } c.setLineDash([]); if (p.hits < 4 && left < .5) label(c, 'Swing!', a[0], a[1] - 74 * k, 44 * k, hot ? '#7dff8a' : '#fff'); } }
-      if (me && s.ph === 'serve' && s.ps[s.sv] === p && s.t > .9) { const t = s.t - p.tossed, a = p.tossed && sp(s.toss.x, 7.6, s.toss.z); if (a) { const left = s.up - t, hot = Math.abs(left) < .14; if (left > -.4) { const r = (26 + Math.max(0, left) * 110) * k; for (const [q, col] of [[10, '#1d1a1680'], [5, hot ? '#7dff8a' : '#ffffff']]) { c.lineWidth = q; c.strokeStyle = col; c.beginPath(); c.arc(a[0], a[1], r, 0, TAU); c.stroke(); } } } label(c, p.tossed ? 'Now hit it!' : 'Your serve: swing to toss', mx, y + h - 70, 44 * k, p.tossed ? '#7dff8a' : '#fff'); }
+      if (me && s.ph === 'rally' && p.hit && p.go && !p.do) { const left = p.hit - s.t, g = p.go, a = sp(g.X + g.side * p.sd * (p.over ? .9 : REACH), g.y, g.Z - p.sd * FWD); if (a && left < .95 && left > -LATE) { const hot = Math.abs(left) < .13, r = (26 + Math.max(0, left) * 120) * k; for (const [q, col] of [[10, '#1d1a1680'], [5, hot ? '#7dff8a' : '#ffffff']]) { c.lineWidth = q; c.strokeStyle = col; c.beginPath(); c.arc(a[0], a[1], r, 0, TAU); c.stroke(); } c.setLineDash([]); if (p.motion ? p.hits < 12 || p.tm : p.hits < 4 && left < .5) label(c, p.motion ? p.over ? 'Smash!' : p.fh ? 'Forehand' : 'Backhand' : 'Swing!', a[0], a[1] - 74 * k, 44 * k, hot ? '#7dff8a' : '#fff'); } }
+      if (me && s.ph === 'serve' && s.ps[s.sv] === p && s.t > .9) { const t = s.t - p.tossed, a = p.tossed && sp(s.toss.x, 7.6, s.toss.z); if (a) { const left = s.up - t, hot = Math.abs(left) < .14; if (left > -.4) { const r = (26 + Math.max(0, left) * 110) * k; for (const [q, col] of [[10, '#1d1a1680'], [5, hot ? '#7dff8a' : '#ffffff']]) { c.lineWidth = q; c.strokeStyle = col; c.beginPath(); c.arc(a[0], a[1], r, 0, TAU); c.stroke(); } } } label(c, p.tossed ? p.motion ? 'Swing down at the top!' : 'Now hit it!' : p.motion ? 'Your serve: lift to toss' : 'Your serve: swing to toss', mx, y + h - 70, 44 * k, p.tossed ? '#7dff8a' : '#fff'); }
       if (p.msg && me && !s.big) { const f = clamp(p.msg.l * 3, 0, 1); c.globalAlpha = f; label(c, p.msg.t, mx, y + 214 - Math.min(.2, 1.2 - p.msg.l) * 60 + 12, 54 * k * p.msg.z, p.msg.col); c.globalAlpha = 1; }
       if (me) { for (let i = 0; i < 3; i++) star(c, x + 44 + i * 46, y + h - 46, 20, i < p.stars ? p.stars === 3 && !calm ? ['#ffb03a', '#ffe27a'][Math.floor(s.t * 6) % 2] : SUN : '#ffffff60'); if (p.stars === 3) label(c, 'Swing hard!', x + 90, y + h - 92, 28, SUN); }
       if (s.ph === 'point') { const e = clamp(s.pt / .18, 0, 1), mine = s.w === p; label(c, s.why, mx, y + h * .27, 84 * k * (calm ? 1 : .6 + e * .4), s.why === 'Out!' || s.why === 'Net!' ? '#ffb0a8' : SUN); if (s.pt > .5) label(c, s.over ? 'Game, set and match!' : s.game ? (mine ? 'You win the game!' : s.w.nm + ' wins the game') : (mine && me ? 'Your point' : s.w.nm + '’s point'), mx, y + h * .27 + 74 * k, 42 * k); }
@@ -202,9 +206,9 @@ const TennisScene = (kit, s, { CX, CZ, SV, NET, BR }) => {
   // Racket poses: degrees to the racket side, degrees up, and how far the body turns
   const POSE = { ready: [28, 24, 0], fh: [[125, 14, 38], [64, -4, 4], [-62, 48, -42]], bh: [[-112, 8, -44], [-58, -4, -6], [88, 42, 44]], ov: [[24, 148, 22], [8, 72, 0], [-26, -34, -28]] }, mix = (a, b, t) => a.map((v, i) => lerp(v, b[i], t)), ease = t => t * t * (3 - 2 * t);
   function pose(h, dt, tm) {
-    const p = h.p, m = POSE, hnd = p.hand; let P = m.ready, fast = 10; const a = p.anim;
-    if (a) { const k = m[a.k], hit = a.k === 'ov' ? k[1] : [k[1][0], clamp(Math.atan2((a.y || 2.2) - 1.95, 2.7) / D, -26, 50), k[1][2]]; P = a.t < 0 ? mix(k[0], hit, clamp(1 + a.t / .1, 0, 1)) : a.t < .16 ? mix(hit, k[2], ease(a.t / .16)) : a.t < .4 ? k[2] : mix(k[2], m.ready, ease((a.t - .4) / .22)); fast = a.t < .05 ? 60 : 34; }
-    else if (s.ph === 'serve' && s.ps[s.sv] === p && p.tossed) { P = m.ov[0]; fast = 9; } else if (p.motion && p.on && !p.bot) { P = [clamp(p.live[0] / D * hnd, -130, 130), clamp(p.live[1] / D, -70, 88), 0]; P[2] = clamp(P[0] * .25, -30, 30); fast = 40; }
+    const p = h.p, m = POSE, hnd = p.hand; let P = m.ready, fast = 10; const a = p.anim, wide = v => v * (1 + .5 * Math.min(1, Math.abs(v) / 60)), ly = clamp(wide((p.live[0] || 0) / D) * hnd, -135, 135), own = p.motion && p.on && !p.bot ? [ly, clamp(p.live[1] / D, -70, 100), clamp(ly * .33, -44, 44)] : null; // a real wrist moves less than a real arm, so big moves are drawn a bit bigger
+    if (a) { const k = m[a.k], hit = a.k === 'ov' ? k[1] : [k[1][0], clamp(Math.atan2((a.y || 2.2) - 1.95, 2.7) / D, -26, 50), k[1][2]]; P = a.t < 0 ? mix(k[0], hit, clamp(1 + a.t / .1, 0, 1)) : a.t < .16 ? mix(hit, k[2], ease(a.t / .16)) : a.t < .4 ? k[2] : mix(k[2], m.ready, ease((a.t - .4) / .22)); fast = a.t < .05 ? 60 : 34; if (own && a.t >= 0) { P = a.t < .05 ? hit : mix(hit, own, ease(clamp((a.t - .05) / .14, 0, 1))); fast = 45; } }
+    else if (s.ph === 'serve' && s.ps[s.sv] === p && p.tossed) { P = m.ov[0]; fast = 9; } else if (own) { P = own; fast = 45; }
     else if (s.ph === 'rally' && p.hit && p.hit - s.t < .62) { P = m[p.over ? 'ov' : p.fh ? 'fh' : 'bh'][0]; fast = 11; }
     const k = calm && !a ? 1 : 1 - Math.exp(-dt * fast); h.yaw = lerp(h.yaw, P[0], k); h.pit = lerp(h.pit, P[1], k); h.tw = lerp(h.tw, P[2], k); h.A.position.set(.1, 3.4, 1 * hnd); h.B.position.set(.1, 3.4, -1 * hnd); h.A.rotation.set(p.motion && !a && p.on ? (p.live[2] || 0) : 0, -h.yaw * hnd * D, h.pit * D);
     const cheer = p.mood === 1, wv = calm ? 0 : Math.sin(tm * 9 + p.i) * .2; h.B.rotation.set(0, (cheer ? .3 : .5) * hnd, cheer ? 1.1 + wv : s.ph === 'serve' && p.tossed && s.ps[s.sv] === p && s.t - p.tossed < .8 ? 1.35 : -.35 + Math.sin(tm * 2) * .05); if (cheer && !a) h.A.rotation.z = 1.05 - wv;

@@ -24,13 +24,25 @@ const Bang = K => {
       bang.stop(s);
     },
     // During the countdown the crosshairs already follow the phones
+    // Calibration targets on the big screen. L: [{ p, cb: [step, target, score], ax, ay }]
+    calib(c, s, L, full) {
+      if (full) { c.fillStyle = '#1d1a16b8'; c.fillRect(-W, -H, W * 3, H * 3); } const T = new Map(), P5 = [[0, 0], [-.8, -.72], [.8, -.72], [.8, .72], [-.8, .72]], P6 = [[-.45, -.35], [.5, .32], [.55, -.5], [-.55, .45], [0, -.08]], X = v => (v + 1) / 2 * W, Y = v => (v + 1) / 2 * H, col = q => COL[q.p.ci][0];
+      const disc = (x, y, L) => { for (const [r, f] of L) { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } }, pie = (x, y, r) => { disc(x, y, [[r * 1.12, INK], [r, '#c98146'], [r * .84, '#fff8ee'], [r * .3, INK], [r * .24, '#ff5a5a']]); c.fillStyle = '#e0a05a'; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; c.beginPath(); c.arc(x + Math.cos(a) * r * .92, y + Math.sin(a) * r * .92, r * .1, 0, TAU); c.fill(); } };
+      const m = s.marks ||= []; for (const q of L) { const [k, i] = q.cb; if (k !== 3) q.p.cs = 0; if ((k === 3 || k === 4) && q.p.cs !== undefined && i !== q.p.cs && !(k === 4 && !q.p.cs)) m.push({ x: X(q.ax), y: Y(q.ay), l: 1.4, c: col(q) }); if (k === 3) q.p.cs = i; if (k === 2 || k === 3) { const key = k + '/' + i; if (!T.has(key)) T.set(key, []); T.get(key).push(q); } }
+      for (const [key, qs] of T) { const [k, i] = key.split('/').map(Number), [u, v] = (k === 2 ? P5 : P6)[i], x = X(u), y = Y(v), z = calm ? 0 : Math.sin(performance.now() / 160) * 4; if (k === 2) disc(x, y, [[62 + z, INK], [55 + z, '#fff'], [42, '#ff5a4d'], [28, '#fff'], [13, '#ff5a4d']]); else pie(x, y, 58 + z); if (s.ps.length > 1 || !full) label(c, qs.map(q => q.p.nm).join(', '), x, y + 92, 28, qs.length > 1 ? '#fff' : col(qs[0])); }
+      for (const q of m) { q.l -= 1 / 60; c.globalAlpha = clamp(q.l, 0, 1); disc(q.x, q.y, [[15, INK], [10, q.c]]); c.globalAlpha = 1; } s.marks = m.filter(q => q.l > 0);
+      for (const q of L) if (q.cb[0] === 3) { const x = X(q.ax), y = Y(q.ay); for (const [w, f] of [[11, INK], [6, col(q)]]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.arc(x, y, 30, 0, TAU); c.moveTo(x - 42, y); c.lineTo(x - 18, y); c.moveTo(x + 18, y); c.lineTo(x + 42, y); c.moveTo(x, y - 42); c.lineTo(x, y - 18); c.moveTo(x, y + 18); c.lineTo(x, y + 42); c.stroke(); } }
+      if (!full) return; const one = L.length === 1 && L[0].cb, k = one ? one[0] : -1, say2 = (a, b) => { label(c, a, W / 2, H / 2 + 150, 54, SUN); label(c, b, W / 2, H / 2 + 212, 32); };
+      if (k === 1) say2('Point your phone here and keep still', 'Hold it the way you\u2019ll play'); else if (k === 2) say2('Aim at the target, then tap your phone', 'Target ' + (one[1] + 1) + ' of 5'); else if (k === 3) say2('Test shots: hit the pie', 'Shot ' + (one[1] + 1) + ' of 5'); else if (k === 4) say2(one[2] + '% accurate', one[2] >= 95 ? 'Tap Play on your phone' : 'Calibrate again on your phone for a closer aim'); else if (one) say2('Pick up your phone', 'Follow the steps on it to set up your aim'); else say2('Set up your aim on your phones', 'Waiting for ' + L.slice(0, 4).map(q => q.p.nm).join(', ') + (L.length > 4 ? ' and more' : ''));
+    },
+    tune: s => s.ph === 'ko' || s.ph === 'clear' || s.ph === 'win' || s.ph === 'lose' ? null : s.boss ? 'boss' : ['west', 'market', 'moon'][s.sg], jing: 1,
     idle(s, seats) { for (const [p, q] of seats) if (q) { p.px += ((clamp(q.ax || 0, -1, 1) + 1) / 2 * W - p.px) * .4; p.py += ((clamp(q.ay || 0, -1, 1) + 1) / 2 * H - p.py) * .4; if (q.lk) p.lk = q.lk; } },
     // Set up one stop: how many baddies, and the barrels
     stop(s) {
       const n = s.ps.length, g = s.sg; s.foes = []; s.bolts = []; s.ph = 'go'; s.pt = 0; s.sp = 1; s.cx = s.st * GAP; s.brs = [[-13.4, 42], [12.6, 41]].map(([x, D]) => ({ X: s.cx + x, Y: 0, D, dead: 0 }));
       s.left = Math.round(10 + g * 3 + s.st * 2 + (n - 1) * 3.5); s.gold = s.st < 2 ? 1 + (n > 3 ? 1 : 0) : 0; s.pal = 1 + g; s.bag = [];
       if (n < 2 && s.t > 0) s.ps[0].hearts = Math.min(HEARTS, s.ps[0].hearts + 1); for (const p of s.ps) if (p.hearts <= 0) { p.hearts = 2; p.inv = 2; p.am = GUNS[p.gun].mag; }
-      s.boss = s.st === 2 ? { hp: 34 + g * 14 + (n - 1) * 26, X: s.cx, D: 47, u: 0, t: 0, cd: 3, tell: 0, wk: 0, wt: 0, wn: 0, hit: 0 } : null; if (s.boss) { s.boss.mh = s.boss.hp; s.left = 999; }
+      s.boss = s.st === 2 ? { hp: 34 + g * 14 + (n - 1) * 26, X: s.cx, D: 47, u: 0, t: 0, cd: 3, tell: 0, wk: 0, wt: 0, wn: 0, hit: 0 } : null; if (s.boss) { s.boss.mh = s.boss.hp; s.left = 999; sound(s, 'rr', 1, 'roar'); }
     },
     foe(s, k) {
       const bossOn = !!s.boss, busy = new Set(s.foes.map(e => e.id)), free = SPOTS.map((v, i) => i).filter(i => !busy.has(i) && (!bossOn || SPOTS[i][0] === 'cover' || Math.abs(SPOTS[i][1]) > 20)), g = s.sg, e = { k, u: 0, w: 0, st: 'in', t: 0, hp: k === 'tough' ? 3 + g : 1, z: k === 'tough' ? 1.22 : 1, id: -1, sd: rnd(0, 9), hit: 0 };
@@ -39,39 +51,39 @@ const Bang = K => {
       s.foes.push(e); return true;
     },
     throwAt(s, X, Y, D, who) {
-      const a = alive(s); if (!a.length) return; const p = who && who.hearts > 0 ? who : a[Math.floor(Math.random() * a.length)]; s.bolts.push({ x0: X, y0: Y, d0: D, X, Y, D, p, t: 0, T: Math.max(1.05, 1.5 - s.sg * .13), a: rnd(0, 9) }); sound(s, 'th', .05, 520, .18, 'sine', .06, 240);
+      const a = alive(s); if (!a.length) return; const p = who && who.hearts > 0 ? who : a[Math.floor(Math.random() * a.length)]; s.bolts.push({ x0: X, y0: Y, d0: D, X, Y, D, p, t: 0, T: Math.max(1.05, 1.5 - s.sg * .13), a: rnd(0, 9) }); sound(s, 'th', .05, 'whoosh', 1, 1.6);
     },
     score(s, p, n, x, y) { p.combo++; p.best = Math.max(p.best, p.combo); p.hits++; const v = n * mult(p); p.score += v; pop(s, x, y, '+' + v, mult(p) > 1 ? SUN : '#fff', 30 + mult(p) * 4); },
     // Something got shot
     harm(s, e, d, p, x, y) {
       if (e.st === 'dead') return; e.hp -= d; e.hit = .16;
-      if (e.k === 'pal') { e.st = 'dead'; e.t = 0; p.combo = 0; p.score = Math.max(0, p.score - 200); pop(s, x, y - 40, 'Oops, a friend! -200', '#ff9f9f', 40); sound(s, 'oop', .1, 300, .4, 'sawtooth', .07, 110); ev(s, { k: 'puff', e }); return; }
-      if (e.hp > 0) { p.combo++; p.score += 20; sound(s, 'dk', .04, 240, .08, 'square', .06, 180); ev(s, { k: 'spark', e }); return; }
-      e.st = 'dead'; e.t = 0; e.spin = rnd(-1, 1); bang.score(s, p, { bad: 100, tough: 250, gold: 300, fly: 150, run: 200 }[e.k] + Math.round((1 - e.w) * 5) * 10, x, y - 30); ev(s, { k: 'puff', e }); sound(s, 'ko', .04, 620, .16, 'triangle', .09, 1100);
-      if (e.k === 'gold') { if (p.hearts <= 2) { p.hearts = Math.min(HEARTS, p.hearts + 2); pop(s, x, y - 80, '+2 hearts', '#ff9fb5', 42); } else { p.gun = 1 + (p.gn = ((p.gn ?? Math.floor(rnd(0, 3))) + 1) % 3); p.am = GUNS[p.gun].mag; p.rl = 0; pop(s, x, y - 80, GUNS[p.gun].n + '!', SUN, 46); } sound(s, 'gd', .1, 660, .3, 'triangle', .1, 1320); }
+      if (e.k === 'pal') { e.st = 'dead'; e.t = 0; p.combo = 0; p.score = Math.max(0, p.score - 200); pop(s, x, y - 40, 'Oops, a friend! -200', '#ff9f9f', 40); sound(s, 'oop', .1, 'oink'); ev(s, { k: 'puff', e }); return; }
+      if (e.hp > 0) { p.combo++; p.score += 20; sound(s, 'dk', .04, 'clang'); ev(s, { k: 'spark', e }); return; }
+      e.st = 'dead'; e.t = 0; e.spin = rnd(-1, 1); bang.score(s, p, { bad: 100, tough: 250, gold: 300, fly: 150, run: 200 }[e.k] + Math.round((1 - e.w) * 5) * 10, x, y - 30); ev(s, { k: 'puff', e }); sound(s, 'ko', .04, ['quack', 'squeak', 'bolt'][s.sg], rnd(.9, 1.15) * (e.k === 'tough' ? .75 : 1)); sound(s, 'cm', .04, 'ding', 2 ** (Math.min(12, p.combo) / 12));
+      if (e.k === 'gold') { if (p.hearts <= 2) { p.hearts = Math.min(HEARTS, p.hearts + 2); pop(s, x, y - 80, '+2 hearts', '#ff9fb5', 42); } else { p.gun = 1 + (p.gn = ((p.gn ?? Math.floor(rnd(0, 3))) + 1) % 3); p.am = GUNS[p.gun].mag; p.rl = 0; pop(s, x, y - 80, GUNS[p.gun].n + '!', SUN, 46); } sound(s, 'gd', .1, p.gun ? 'gold' : 'heart'); }
     },
     blast(s, x, y, r, p, skip) {
       for (const e of [...s.foes]) if (e !== skip && e.k !== 'pal' && e.st !== 'dead' && e.u > .3) { const [a, b] = proj(s, e.X, mid(e), e.D); if (hyp(a - x, b - y) < r) bang.harm(s, e, 4, p, a, b); }
       for (const q of s.brs) if (!q.dead) { const [a, b] = proj(s, q.X, 2, q.D); if (hyp(a - x, b - y) < r * .8) bang.barrel(s, q, p); } s.shake = Math.max(s.shake, .3);
     },
-    barrel(s, q, p) { q.dead = 1; const [x, y] = proj(s, q.X, 2.4, q.D); ev(s, { k: 'boom', X: q.X, Y: 3, D: q.D }); sound(s, 'bm', .05, 130, .6, 'sawtooth', .13, 34); bang.score(s, p, 50, x, y); bang.blast(s, x, y, 250, p); },
+    barrel(s, q, p) { q.dead = 1; const [x, y] = proj(s, q.X, 2.4, q.D); ev(s, { k: 'boom', X: q.X, Y: 3, D: q.D }); sound(s, 'bm', .05, 'boom'); bang.score(s, p, 50, x, y); bang.blast(s, x, y, 250, p); },
     fire(s, p) {
       const G = GUNS[p.gun]; p.cd = G.cd * (p.hk ? .6 : 1); if (!p.hk) p.am--; p.fl = .09; p.shots++; const n = G.near, D = G.dmg * (p.hk ? 3 : 1), x = p.px, y = p.py; let hit = 0;
-      sound(s, 'g' + p.i, .05, [760, 260, 900, 170][p.gun], [.1, .2, .06, .4][p.gun], p.gun === 3 ? 'sawtooth' : 'square', .06, [240, 70, 420, 50][p.gun]);
+      sound(s, 'g' + p.i, .05, ['pop', 'scatter', 'buzz', 'boomer'][p.gun], rnd(.94, 1.06) * (1 + p.i * .05));
       const L = []; for (const e of s.foes) if (e.st !== 'dead' && e.u > .35) { const [a, b, k] = proj(s, e.X, mid(e), e.D), d = hyp(a - x, b - y); if (d < (e.sp === 'cover' ? 2.1 : 2.75) * e.z * k * (e.k === 'pal' ? .85 : 1.08) + (e.k === 'pal' ? 0 : n)) L.push([e.D + d * .02, () => bang.harm(s, e, D, p, a, b), e.k !== 'pal']); }
-      for (const b of s.bolts) { const [a, c, k] = proj(s, b.X, b.Y, b.D); if (hyp(a - x, c - y) < 1.25 * k + n) L.push([b.D, () => { b.dead = 1; bang.score(s, p, 50, a, c); ev(s, { k: 'splat', X: b.X, Y: b.Y, D: b.D }); sound(s, 'sb', .04, 900, .1, 'sine', .07, 300); }, 1]); }
+      for (const b of s.bolts) { const [a, c, k] = proj(s, b.X, b.Y, b.D); if (hyp(a - x, c - y) < 1.25 * k + n) L.push([b.D, () => { b.dead = 1; bang.score(s, p, 50, a, c); ev(s, { k: 'splat', X: b.X, Y: b.Y, D: b.D }); sound(s, 'sb', .04, 'crumb'); }, 1]); }
       for (const q of s.brs) if (!q.dead) { const [a, b, k] = proj(s, q.X, 2, q.D); if (hyp((a - x) * 1.15, (b - y) * .9) < 2.1 * k + n * .5) L.push([q.D, () => bang.barrel(s, q, p), 1]); }
       const B = s.boss; if (B && B.hp > 0 && B.u > .9) { const [a, b, k] = proj(s, B.X, 9, B.D), [wx, wy] = bang.weak(B), [c, d] = proj(s, B.X + wx, wy, B.D - 5); if (hyp(c - x, d - y) < 1.9 * k + n) L.push([B.D - 1, () => { B.wn++; bang.hurtBoss(s, D * 3, p, c, d); if (B.wn >= 4 + s.ps.length) { B.wt = 0; } }, 1]); else if (hyp((a - x) * 1.05, (b - y) * .92) < 8.6 * k) L.push([B.D, () => bang.hurtBoss(s, D, p, x, y), 1]); }
       L.sort((a, b) => a[0] - b[0]); for (const [, f, good] of L) { if (G.all && !good) continue; f(); hit = 1; if (!G.all) break; }
-      if (G.blast) { bang.blast(s, x, y, G.blast, p); ev(s, { k: 'boom', X: s.cx + (x - W / 2) * 38 / F, Y: CY - (y - H / 2) * 38 / F, D: 38 }); sound(s, 'bm', .05, 110, .5, 'sawtooth', .12, 34); hit = 1; }
+      if (G.blast) { bang.blast(s, x, y, G.blast, p); ev(s, { k: 'boom', X: s.cx + (x - W / 2) * 38 / F, Y: CY - (y - H / 2) * 38 / F, D: 38 }); sound(s, 'bm', .05, 'boom', 1, .8); hit = 1; }
       if (hit) p.hm = .16; else { if (!G.auto) p.combo = 0; ev(s, { k: 'dust', X: s.cx + (x - W / 2) * 46 / F, Y: CY - (y - H / 2) * 46 / F, D: 46 }); }
       if (p.am <= 0 && p.gun && !p.hk) { p.gun = 0; p.am = GUNS[0].mag; }
     },
     weak: B => [[-4.6, 12.6], [4.6, 12.6], [0, 5], [-5.4, 7], [5.4, 7]][B.wk],
-    hurtBoss(s, d, p, x, y) { const B = s.boss; B.hp -= d; B.hit = .12; bang.score(s, p, d > 2 ? 40 : 10, x, y - 20); sound(s, 'bh', .05, d > 2 ? 420 : 200, .09, 'square', .07, d > 2 ? 700 : 150);
-      if (B.hp <= 0) { B.t = 0; s.foes.forEach(e => { if (e.k !== 'pal' && e.st !== 'dead') { e.st = 'dead'; e.t = 0; } }); s.bolts = []; p.score += 1000; pop(s, x, y - 90, 'Knockout! +1000', SUN, 60); s.ph = 'ko'; s.pt = 0; s.shake = .8; sound(s, 'kb', .1, 160, 1.2, 'sawtooth', .14, 30); } },
+    hurtBoss(s, d, p, x, y) { const B = s.boss; B.hp -= d; B.hit = .12; bang.score(s, p, d > 2 ? 40 : 10, x, y - 20); sound(s, 'bh', .05, 'clang', d > 2 ? 1.5 : .7);
+      if (B.hp <= 0) { B.t = 0; s.foes.forEach(e => { if (e.k !== 'pal' && e.st !== 'dead') { e.st = 'dead'; e.t = 0; } }); s.bolts = []; p.score += 1000; pop(s, x, y - 90, 'Knockout! +1000', SUN, 60); s.ph = 'ko'; s.pt = 0; s.shake = .8; sound(s, 'kb', .1, 'ko'); } },
     act(s, p, k) { if (k === 'load') bang.reload(s, p, .7); },
-    reload(s, p, t) { if (p.rl > 0 || p.hearts <= 0 || p.am >= GUNS[p.gun].mag) return; if (p.gun) return; p.rl = t; p.dry = 0; sound(s, 'rl' + p.i, .2, 320, .12, 'square', .06, 520); },
+    reload(s, p, t) { if (p.rl > 0 || p.hearts <= 0 || p.am >= GUNS[p.gun].mag) return; if (p.gun) return; p.rl = t; p.dry = 0; sound(s, 'rl' + p.i, .2, 'reload', 1, .7); },
     step(s, dt) {
       const P = s.ps, n = P.length, g = s.sg; s.pt += dt;
       for (const q of s.pops) { q.l -= dt * 1.1; q.y -= dt * 60; } s.pops = s.pops.filter(q => q.l > 0); for (const q of s.splats) q.l -= dt * .7; s.splats = s.splats.filter(q => q.l > 0);
@@ -79,9 +91,9 @@ const Bang = K => {
       for (const p of P) {
         if (p.bot) bang.think(s, p, dt);
         const tx = clamp((p.ax + 1) / 2, 0, 1) * W, ty = clamp((p.ay + 1) / 2, 0, 1) * H, k = 1 - Math.exp(-dt * 34); if (!p.bot && p.tap) { p.px = tx; p.py = ty; } else if (!p.bot) { p.px += (tx - p.px) * k; p.py += (ty - p.py) * k; }
-        p.cd -= dt; p.fl -= dt; p.hm -= dt; p.inv -= dt; p.ouch = Math.max(0, p.ouch - dt); if (p.rl > 0 && (p.rl -= dt) <= 0) { p.am = GUNS[p.gun].mag; sound(s, 'rd' + p.i, .1, 700, .08, 'square', .07, 980); }
-        const down = p.y > .5 && !p.bot; if (down) bang.reload(s, p, .45); p.dk = lerp(p.dk, down || p.rl > 0 ? 1 : 0, Math.min(1, dt * 13)); p.tq = p.tap ? .16 : Math.max(0, (p.tq || 0) - dt); if (p.hearts <= 0 || talk || s.ph === 'move') continue; // a tap just before the blaster is ready still counts
-        if ((p.tq > 0 || p.h && GUNS[p.gun].auto || p.h && p.hk) && p.cd <= 0 && !down) { p.tq = 0; if (p.rl > 0) continue; if (p.am > 0 || p.hk) bang.fire(s, p); else { p.cd = .15; sound(s, 'mt' + p.i, .1, 1200, .04, 'square', .05); pop(s, p.px, p.py - 50, 'Reload!', '#ff9f9f', 38); bang.reload(s, p, 1.05); } }
+        p.cd -= dt; p.fl -= dt; p.hm -= dt; p.inv -= dt; p.ouch = Math.max(0, p.ouch - dt); if (p.rl > 0 && (p.rl -= dt) <= 0) { p.am = GUNS[p.gun].mag; sound(s, 'rd' + p.i, .1, 'ready', 1, .7); }
+        if (p.cal) { p.inv = Math.max(p.inv, .6); p.tap = p.h = 0; } const down = p.y > .5 && !p.bot; if (down) bang.reload(s, p, .45); p.dk = lerp(p.dk, down || p.rl > 0 ? 1 : 0, Math.min(1, dt * 13)); p.tq = p.tap ? .16 : Math.max(0, (p.tq || 0) - dt); if (p.hearts <= 0 || talk || s.ph === 'move') continue; // a tap just before the blaster is ready still counts
+        if ((p.tq > 0 || p.h && GUNS[p.gun].auto || p.h && p.hk) && p.cd <= 0 && !down) { p.tq = 0; if (p.rl > 0) continue; if (p.am > 0 || p.hk) bang.fire(s, p); else { p.cd = .15; sound(s, 'mt' + p.i, .1, 'click'); pop(s, p.px, p.py - 50, 'Reload!', '#ff9f9f', 38); bang.reload(s, p, 1.05); } }
       }
       // baddies
       const conc = 2 + g + Math.ceil(n * .8), T = Math.max(1.35, 2.75 - g * .35 - (n - 1) * .07), busy = s.foes.filter(e => e.st !== 'dead' && e.k !== 'pal').length;
@@ -89,12 +101,12 @@ const Bang = K => {
         s.sp -= dt; if (s.sp <= 0 && busy < (s.boss ? Math.min(2 + g, conc - 1) : conc) && s.left > 0 && (!s.boss || s.boss.u > .95)) {
           s.sp = rnd(.35, .95) * (s.boss ? 2.6 : 1) / (1 + n * .1); const r = Math.random(), k = s.boss ? (r < .12 ? 'gold' : 'bad') : s.gold > 0 && s.left < 9 && r < .4 ? 'gold' : s.pal > 0 && r < .16 ? 'pal' : r > .86 && (g || s.st) ? 'tough' : r > .72 ? 'fly' : r > .62 ? 'run' : 'bad';
           if (bang.foe(s, k)) { if (k === 'gold') s.gold--; if (k === 'pal') s.pal--; else s.left--; } }
-        if (!s.boss && s.left <= 0 && !s.foes.some(e => e.st !== 'dead') && !s.bolts.length) { s.ph = 'move'; s.pt = 0; pop(s, W / 2, H * .4, 'All clear!', SUN, 80); sound(s, 'cl', .5, 520, .4, 'triangle', .1, 1040); }
+        if (!s.boss && s.left <= 0 && !s.foes.some(e => e.st !== 'dead') && !s.bolts.length) { s.ph = 'move'; s.pt = 0; pop(s, W / 2, H * .4, 'All clear!', SUN, 80); sound(s, 'cl', .5, 'pick', 1, 1.4); }
       } else if (s.ph === 'move') { const a = s.st * GAP, t = clamp((s.pt - .7) / 2.2, 0, 1), e = t * t * (3 - 2 * t); s.cx = a + GAP * e; if (t >= 1) { s.st++; bang.stop(s); } }
-      else if (s.ph === 'ko') { if (s.pt > 1.8) { s.ph = g < 2 ? 'clear' : 'win'; s.pt = 0; sound(s, 'wn', .5, 440, .7, 'triangle', .12, 880); } }
+      else if (s.ph === 'ko') { if (s.pt > 1.8) { s.ph = g < 2 ? 'clear' : 'win'; s.pt = 0; sound(s, 'wn', .5, g < 2 ? 'clear' : 'win'); } }
       else if (s.ph === 'clear') { if (s.pt > 3.4) { s.sg++; s.st = 0; for (const p of P) p.hearts = Math.min(HEARTS, Math.max(p.hearts, 0) + 1); bang.stop(s); } }
       else if (s.pt > 4.2) s.over = 1; if (s.ph === 'win') s.won = 1;
-      if (s.ph === 'go' && !alive(s).length) { s.ph = 'lose'; s.pt = 0; s.bolts = []; sound(s, 'ls', .5, 330, 1, 'sawtooth', .1, 80); }
+      if (s.ph === 'go' && !alive(s).length) { s.ph = 'lose'; s.pt = 0; s.bolts = []; sound(s, 'ls', .5, 'lose'); }
       for (const e of s.foes) {
         e.t += dt; e.hit -= dt; if (e.st === 'dead') { e.u = Math.max(0, e.u - dt * (e.t > .35 ? 4 : 0)); continue; }
         if (e.sp === 'run' || e.sp === 'fly') { e.X += e.d * (e.sp === 'run' ? 19 : 12) * dt; if (e.sp === 'fly') { e.Y += Math.cos(e.t * 2.4 + e.sd) * 4 * dt; e.w += dt / (T * 1.05); if (e.w >= 1 && !e.done) { e.done = 1; bang.throwAt(s, e.X, e.Y + 2, e.D); } } if (Math.abs(e.X - s.cx) > 42) e.gone = 1; continue; }
@@ -104,10 +116,10 @@ const Bang = K => {
       }
       s.foes = s.foes.filter(e => !e.gone && !(e.st === 'dead' && e.t > .75));
       const B = s.boss; if (B) { B.t += dt; B.hit -= dt; B.u = B.hp > 0 ? Math.min(1, B.u + dt * .7) : Math.max(0, B.u - dt * .55); if (B.hp > 0) { B.X = s.cx + Math.sin(B.t * (.5 + g * .12)) * 8 * B.u; B.wt -= dt; if (B.wt <= 0) { B.wt = 2.6; B.wn = 0; B.wk = (B.wk + 1 + Math.floor(Math.random() * 4)) % 5; }
-        if (B.u > .95 && s.ph === 'go') { B.cd -= dt; B.tell = B.cd < .9 ? 1 - B.cd / .9 : 0; if (B.cd <= 0) { B.cd = 3.1 - g * .35 - B.hp / B.mh * -.4; const a = alive(s), m = Math.min(a.length + g, Math.max(2, a.length)); for (let i = 0; i < m; i++) bang.throwAt(s, B.X + (i % 2 ? 6 : -6), 10 + i, B.D - 4, a[i % a.length]); } } } }
+        if (B.u > .95 && s.ph === 'go') { B.cd -= dt; if (B.cd < .9 && !B.tell) sound(s, 'al', .3, 'alarm'); B.tell = B.cd < .9 ? 1 - B.cd / .9 : 0; if (B.cd <= 0) { B.cd = 3.1 - g * .35 - B.hp / B.mh * -.4; const a = alive(s), m = Math.min(a.length + g, Math.max(2, a.length)); for (let i = 0; i < m; i++) bang.throwAt(s, B.X + (i % 2 ? 6 : -6), 10 + i, B.D - 4, a[i % a.length]); } } } }
       for (const b of s.bolts) {
         b.t += dt / b.T; const t = b.t, x1 = s.cx + hx(s, b.p.i), y1 = 4.6 * hs(s) + lift(s) + .3; b.X = lerp(b.x0, x1, t); b.D = lerp(b.d0, HD, t); b.Y = lerp(b.y0, y1, t) + Math.sin(t * Math.PI) * 3.4;
-        if (t >= 1) { b.dead = 1; const p = b.p, [x, y] = proj(s, b.X, b.Y, HD); if (p.hearts <= 0) continue; if (p.dk > .5) { p.score += 30; pop(s, x, y - 60, 'Ducked it! +30', '#b9f0a0', 34); } else if (p.inv <= 0 && !p.hk) { p.hearts--; p.inv = 1.5; p.combo = 0; p.ouch = .5; for (let i = 0; i < 5; i++) s.splats.push({ x: x + rnd(-110, 110), y: y + rnd(-110, 60), r: rnd(28, 74), l: rnd(1, 1.5), c: STAGES[g].splat }); s.shake = .25; sound(s, 'ou', .05, 200, .3, 'sawtooth', .1, 70); ev(s, { k: 'splat', X: b.X, Y: b.Y, D: HD + 1 }); if (p.hearts <= 0) pop(s, x, y - 90, p.nm + ' is dizzy!', '#ff9f9f', 44); } }
+        if (t >= 1) { b.dead = 1; const p = b.p, [x, y] = proj(s, b.X, b.Y, HD); if (p.hearts <= 0) continue; if (p.dk > .5) { p.score += 30; pop(s, x, y - 60, 'Ducked it! +30', '#b9f0a0', 34); sound(s, 'wh', .1, 'whew'); } else if (p.inv <= 0 && !p.hk) { p.hearts--; p.inv = 1.5; p.combo = 0; p.ouch = .5; for (let i = 0; i < 5; i++) s.splats.push({ x: x + rnd(-110, 110), y: y + rnd(-110, 60), r: rnd(28, 74), l: rnd(1, 1.5), c: STAGES[g].splat }); s.shake = .25; sound(s, 'ou', .05, 'ouch'); if (p.hearts <= 0) sound(s, 'dz', .3, 'dizzy'); ev(s, { k: 'splat', X: b.X, Y: b.Y, D: HD + 1 }); if (p.hearts <= 0) pop(s, x, y - 90, p.nm + ' is dizzy!', '#ff9f9f', 44); } }
       }
       s.bolts = s.bolts.filter(b => !b.dead);
     },

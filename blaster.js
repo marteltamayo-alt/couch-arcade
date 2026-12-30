@@ -1,12 +1,12 @@
 // The phone as a toy blaster: motion sensor in, crosshair out, and the whole screen is the ammo.
 // Hold it like a TV remote. The top edge is the barrel. No camera is used.
-const Blaster = ({ root, snd, wake, calm, get, set, out, guns, hack }) => {
+const Blaster = ({ root, fx, wake, calm, get, set, out, guns, hack }) => {
   const D = Math.PI / 180, INK = '#1d1a16', SUN = '#ffc917', TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, now = () => performance.now();
   const SKIN = ['#ffe0c7', '#f4c096', '#dc9e6e', '#c08254', '#96603b', '#6b432b'], HAIR = ['#2b211f', '#5a3a28', '#a5673a', '#efc566', '#d9573f', '#9aa3b5'];
   const LOOK = [['Skin', SKIN], ['Hair', ['Swept', 'Short', 'Spiky', 'Curly', 'Long', 'Cap']], ['Hair colour', HAIR], ['Eyes', ['Plain', 'Glasses', 'Shades']], ['Face', ['Clean', 'Moustache', 'Beard']]];
   const list = (k, d, lo, hi) => { try { const v = JSON.parse(get(k)); return Array.isArray(v) && v.length === d.length && v.every((n, i) => Number.isFinite(n) && n >= lo[i] && n <= hi[i]) ? v : d; } catch { return d; } };
-  let lk = list('ca-look', [1, 0, 0, 1, 0], [0, 0, 0, 0, 0], [5, 5, 5, 2, 2]).map(Math.floor), half = list('ca-aim', [21, 12.5], [4, 3], [50, 40]);
-  let mode = '', page = 'start', back = '', ready = 0, note = '';
+  let lk = list('ca-look', [1, 0, 0, 1, 0], [0, 0, 0, 0, 0], [5, 5, 5, 2, 2]).map(Math.floor), saved = list('ca-cal', [0, 0, 0, 0, 0, 0, 0, 0], Array(8).fill(-40), Array(8).fill(40));
+  let mode = '', page = 'start', back = '', ready = 0, note = '', cal = [0, 0, 0];
 
   const css = document.createElement('style'); css.textContent = `
 #gun{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(110px,24vh);gap:10px;padding:0 10px 12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}#gun .stay{position:sticky;bottom:0}#gun[hidden],#gun [hidden]{display:none!important}
@@ -17,7 +17,7 @@ const Blaster = ({ root, snd, wake, calm, get, set, out, guns, hack }) => {
 #gun button.main{background:${INK};color:#fff}#gun button:active{transform:translateY(2px)}#gun button:focus-visible{outline:4px solid ${INK};outline-offset:2px}
 #gun .set{grid-row:1/-1;overflow:auto;touch-action:pan-y;display:grid;align-content:safe center;gap:12px;max-width:440px;width:100%;margin:0 auto;text-align:center}#gun .set h2{margin:0;font-size:28px;line-height:1.12;text-wrap:balance}#gun .set p{margin:0;font-size:17px;line-height:1.4}
 #gun .tap{min-height:46vh;display:grid;place-items:center;align-content:center;gap:16px;border-radius:26px;background:#0000002b;padding:20px;touch-action:none}#gun .tap svg{width:min(38vw,150px);height:auto}
-#gun .row{display:grid;gap:6px;text-align:left}#gun .row b{font-size:15px}#gun .row div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}#gun .row button{min-height:44px;padding:4px;font-size:14px;border-radius:14px;min-width:0}#gun .row [aria-pressed=true]{box-shadow:0 0 0 4px ${INK}}#gun .face{width:150px;height:150px;margin:0 auto;display:block}`;
+#gun.cal .set{align-content:stretch;overflow:hidden}#gun.cal .tap{min-height:0;height:100%}#gun .fill{width:min(100%,260px);height:18px;border-radius:9px;background:#00000040;overflow:hidden}#gun .fill i{display:block;height:100%;width:0;background:#fff;border-radius:9px}#gun .set .num{font-size:84px;line-height:1}#gun .row{display:grid;gap:6px;text-align:left}#gun .row b{font-size:15px}#gun .row div{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}#gun .row button{min-height:44px;padding:4px;font-size:14px;border-radius:14px;min-width:0}#gun .row [aria-pressed=true]{box-shadow:0 0 0 4px ${INK}}#gun .face{width:150px;height:150px;margin:0 auto;display:block}`;
   document.head.append(css);
   root.innerHTML = '<div class="mag"><canvas class="am"></canvas></div><div class="bar"><button data-b="centre">Recentre</button><button data-b="load">Reload</button><button data-b="setup">Setup</button></div><div class="trg" role="button" aria-label="Fire">Fire</div><div class="set" hidden></div>';
   const mag = root.querySelector('.mag'), cv = root.querySelector('.am'), barEl = root.querySelector('.bar'), panel = root.querySelector('.set'), recentre = root.querySelector('[data-b=centre]'), trg = root.querySelector('.trg');
@@ -25,25 +25,40 @@ const Blaster = ({ root, snd, wake, calm, get, set, out, guns, hack }) => {
   const lie = () => { if (innerWidth <= innerHeight) return 0; const a = (screen.orientation && typeof screen.orientation.angle === 'number' ? screen.orientation.angle : window.orientation || 90); return a === 270 || a === -90 ? 2 : 1; };
   const turn = () => { const l = lie(); root.classList.toggle('side', l > 0); root.classList.toggle('flip', l === 2); }; addEventListener('resize', turn); turn();
 
+  /* ---------- where is the screen? ---------- */
+  // Calibration: the player aims at five known spots. From those, work out the flat screen's place in front of the phone,
+  // so every other spot lines up too, whatever the screen size and wherever the player sits.
+  const SPOTS = [[0, 0], [-.8, -.72], [.8, -.72], [.8, .72], [-.8, .72]], TEST = [[-.45, -.35], [.5, .32], [.55, -.5], [-.55, .45], [0, -.08]];
+  function uv(yaw,pit,C){const a=wrap(yaw-C.y)*D,p=pit*D,c=C.p*D,X=Math.sin(a)*Math.cos(p),Y=Math.sin(p),Z=Math.cos(a)*Math.cos(p),z=Math.max(.12,Z*Math.cos(c)+Y*Math.sin(c));return[X/z,(Y*Math.cos(c)-Z*Math.sin(c))/z]}
+  const at=(M,[u,v])=>{const w=Math.max(.2,1+M[6]*u+M[7]*v);return[(M[0]*u+M[1]*v+M[2])/w,(M[3]*u+M[4]*v+M[5])/w]};
+  function solve(rows,n){const A=Array.from({length:n},()=>Array(n+1).fill(0));for(const[r,b]of rows)for(let i=0;i<n;i++){for(let j=0;j<n;j++)A[i][j]+=r[i]*r[j];A[i][n]+=r[i]*b}for(let i=0;i<n;i++){let k=i;for(let j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[k][i]))k=j;[A[i],A[k]]=[A[k],A[i]];if(Math.abs(A[i][i])<1e-9)return null;for(let j=0;j<n;j++)if(j!==i){const f=A[j][i]/A[i][i];for(let q=i;q<=n;q++)A[j][q]-=f*A[i][q]}}return A.map((r,i)=>r[n]/r[i])}
+  function fit(P,lam=.15){let C={y:P[0].yaw,p:P[0].pit},M=null;for(let k=0;k<4;k++){const R=[];for(const q of P){const[u,v]=uv(q.yaw,q.pit,C),{x,y}=q;R.push([[u,v,1,0,0,0,-x*u,-x*v],x],[[0,0,0,u,v,1,-y*u,-y*v],y])}R.push([[0,0,0,0,0,0,lam,0],0],[[0,0,0,0,0,0,0,lam],0]);M=solve(R,8);if(!M)return null;
+  // which way is the exact middle? turn there, and fit again around it
+   const a=M[0],b=M[1],d=M[3],e=M[4],q=a*e-b*d;if(Math.abs(q)<1e-6)return null;const u=(-M[2]*e+M[5]*b)/q,v=(-M[5]*a+M[2]*d)/q;if(k<3){const c=C.p*D,Y=v*Math.cos(c)+Math.sin(c),Z=Math.cos(c)-v*Math.sin(c);C={y:wrap(C.y+Math.atan2(u,Z)/D),p:Math.atan2(Y,Math.hypot(u,Z))/D}}}
+   let e=0;for(const q of P){const[x,y]=at(M,uv(q.yaw,q.pit,C));e+=(x-q.x)**2+(y-q.y)**2}return{C,M,err:Math.sqrt(e/P.length)}}
+  const GUESS = [2.6, 0, 0, 0, -4.5, 0, 0, 0]; let M = saved[0] ? saved : GUESS, low = -12;
+  function setM(m) { M = m; for (low = -1; low > -45 && at(M, uv(C.y, C.p + low, C))[1] < 1; low--); } // how far down the bottom edge is
   /* ---------- aiming ---------- */
   // Where the top edge of the phone points, as degrees to the right and degrees up.
-  const S = { t: 0, yaw: 0, pit: 0, fy: null, fp: 0, vy: 0, vp: 0, hist: [], hold: 0, on: false }, C = { y: 0, p: 0 }, wrap = a => ((a + 180) % 360 + 360) % 360 - 180; let ax = 0, ay = 0, duck = 0, sentA = 0;
+  const S = { t: 0, yaw: 0, pit: 0, fy: null, fp: 0, vy: 0, vp: 0, hist: [], raw: [], hold: 0, yt: 0, y0: 0, vmax: 0, on: false }, C = { y: 0, p: 0 }; function wrap(a) { return ((a + 180) % 360 + 360) % 360 - 180; } let ax = 0, ay = 0, duck = 0, sentA = 0;
   function sensor(e) {
     if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') return; const a = (e.alpha || 0) * D, b = e.beta * D, t = now(), dt = clamp((t - S.t) / 1000, .004, .1); S.t = t;
     const x = -Math.sin(a) * Math.cos(b), y = Math.cos(a) * Math.cos(b), z = Math.sin(b), pit = Math.asin(clamp(z, -1, 1)) / D; if (Math.abs(pit) < 82) S.yaw = Math.atan2(x, y) / D; S.pit = pit;
     if (S.fy === null) { S.fy = S.yaw; S.fp = S.pit; }
     // Steady when the hand is still, quick when it flicks
-    const dy = wrap(S.yaw - S.fy), dp = S.pit - S.fp, v = hyp(dy, dp) / dt, k = 1 - Math.exp(-dt * TAU * (1.5 + v * .045)); S.v = v; S.fy = wrap(S.fy + dy * k); S.fp += dp * k; aimNow();
+    const dy = wrap(S.yaw - S.fy), dp = S.pit - S.fp, v = hyp(dy, dp) / dt, k = 1 - Math.exp(-dt * TAU * (1.5 + v * .045)); S.v = v; S.fy = wrap(S.fy + dy * k); S.fp += dp * k; S.raw.push([t, S.yaw, S.pit]); while (S.raw.length > 60) S.raw.shift();
+    // A phone lying perfectly still can't be turning: whatever the sensor still reports is drift, so take it out again
+    S.vmax = Math.max(S.vmax, v); if (t - S.yt > 800) { const d = wrap(S.fy - S.y0); if (S.vmax < 6 && Math.abs(d) < .1) C.y = wrap(C.y + d); S.yt = t; S.y0 = S.fy; S.vmax = 0; } aimNow();
   }
   function aimNow() {
-    if (mode !== 'motion' || page !== 'play') return; const t = now(); let dy = wrap(S.fy - C.y); const dp = S.fp - C.p, [hy, hp] = half;
-    const low = dp < -hp - (duck ? 7 : 13) ? 1 : 0; if (low !== duck) { duck = low; out.duck(duck); } if (duck) return;
-    // Pointing far past an edge pulls the middle along, which quietly undoes drift
-    if (Math.abs(dy) > hy * 1.7) { C.y = wrap(S.fy - Math.sign(dy) * hy * 1.7); dy = Math.sign(dy) * hy * 1.7; } if (dp > hp * 2) C.p = S.fp - hp * 2;
-    const tn = (d, h) => clamp(Math.tan(clamp(d, -80, 80) * D) / Math.tan(h * D), -1, 1), x = tn(dy, hy), y = -tn(dp, hp); S.hist.push([t, x, y]); while (S.hist.length > 20) S.hist.shift(); if (t < S.hold) return; send(x, y);
+    if (mode !== 'motion' || page !== 'play' && page !== 'test') return; const t = now(), dp = S.fp - C.p;
+    if (page === 'play') { const d = dp < low - (duck ? 7 : 13) ? 1 : 0; if (d !== duck) { duck = d; out.duck(duck); } if (duck) return; }
+    // Pointing far past the left or right edge pulls the middle along, which quietly undoes drift
+    let q = at(M, uv(S.fy, S.fp, C)); for (let i = 0; i < 60 && Math.abs(q[0]) > 1.7 && page === 'play'; i++) { C.y = wrap(C.y + Math.sign(q[0]) * .5); q = at(M, uv(S.fy, S.fp, C)); }
+    const x = clamp(q[0], -1, 1), y = clamp(q[1], -1, 1); S.hist.push([t, x, y]); while (S.hist.length > 20) S.hist.shift(); if (t < S.hold) return; send(x, y);
   }
   function send(x, y, force) { x = Math.round(x * 1000) / 1000; y = Math.round(y * 1000) / 1000; const t = now(); if (!force && (x === ax && y === ay || t - sentA < (self.NO_TILT ? 45 : 14))) return; ax = x; ay = y; sentA = t; out.aim(x, y); }
-  function centre() { S.fy = S.yaw; S.fp = S.pit; C.y = S.yaw; C.p = S.pit; S.hist = []; duck = 0; out.duck(0); send(0, 0, 1); }
+  function centre() { S.fy = S.yaw; S.fp = S.pit; C.y = S.yaw; C.p = S.pit; setM(M); S.hist = []; duck = 0; out.duck(0); send(0, 0, 1); }
   // Must be called straight from a tap: iPhones only show the permission question then.
   async function ask() {
     if (self.NO_TILT) return 'here'; if (!isSecureContext) return 'secure'; const E = self.DeviceOrientationEvent; if (!E) return 'none';
@@ -55,38 +70,58 @@ const Blaster = ({ root, snd, wake, calm, get, set, out, guns, hack }) => {
   /* ---------- setup pages ---------- */
   const HOLD = `<svg viewBox="0 0 300 130" aria-hidden="true" style="width:min(100%,300px);margin:0 auto"><rect x="196" y="8" width="96" height="62" rx="8" fill="#fff" stroke="${INK}" stroke-width="6"/><circle cx="244" cy="39" r="15" fill="#ff5a4d"/><circle cx="244" cy="39" r="6" fill="#fff"/><path d="M116 77 L212 47" stroke="${INK}" stroke-width="5" stroke-dasharray="3 12" stroke-linecap="round"/><g transform="rotate(-17 66 92)"><rect x="12" y="66" width="104" height="50" rx="11" fill="${INK}"/><rect x="18" y="72" width="92" height="38" rx="6" fill="#fff"/><rect x="22" y="77" width="28" height="28" rx="8" fill="#ff4d4d"/><rect x="55" y="80" width="11" height="22" rx="5" fill="#1f8fff"/><g fill="${SUN}" stroke="${INK}" stroke-width="2"><rect x="72" y="78" width="16" height="7" rx="3"/><rect x="91" y="78" width="16" height="7" rx="3"/><rect x="72" y="88" width="16" height="7" rx="3"/><rect x="91" y="88" width="16" height="7" rx="3"/><rect x="72" y="98" width="16" height="7" rx="3"/><rect x="91" y="98" width="16" height="7" rx="3"/></g></g></svg>`;
   const target = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#fff"/><circle cx="50" cy="50" r="34" fill="#ff5a4d"/><circle cx="50" cy="50" r="21" fill="#fff"/><circle cx="50" cy="50" r="9" fill="#ff5a4d"/></svg>';
-  const corner = q => `<svg viewBox="0 0 160 90" aria-hidden="true"><rect x="4" y="4" width="152" height="82" rx="10" fill="#fff" stroke="${INK}" stroke-width="6"/><circle cx="${q ? 150 : 10}" cy="${q ? 80 : 10}" r="10" fill="#ff5a4d" stroke="${INK}" stroke-width="4"/></svg>`;
-  const b = (k, t, m) => `<button data-b="${k}"${m ? ' class="main"' : ''}>${t}</button>`; let cor = null;
+  const map = (k, L) => `<svg viewBox="0 0 160 90" aria-hidden="true"><rect x="4" y="4" width="152" height="82" rx="10" fill="#fff" stroke="${INK}" stroke-width="6"/>${L.map(([x, y], i) => `<circle cx="${80 + x * 72}" cy="${45 + y * 37}" r="${i === k ? 11 : 6}" fill="${i < k ? '#3fae5a' : i === k ? '#ff5a4d' : '#d8d2c4'}" stroke="${INK}" stroke-width="${i === k ? 4 : 2}"/>`).join('')}</svg>`, dots = (k, n) => `<p aria-label="${k + 1} of ${n}">${k + 1} of ${n}</p>`;
+  const b = (k, t, m) => `<button data-b="${k}"${m ? ' class="main"' : ''}>${t}</button>`; let P = [], shots = [], hits = 0, stillT = 0, stillF = 0; const NAME = ['middle', 'top left', 'top right', 'bottom right', 'bottom left'], state = () => out.state(ready, lk, cal);
   function go(p) {
     page = p; const play = p === 'play'; mag.hidden = barEl.hidden = trg.hidden = !play; barEl.classList.toggle('two', mode !== 'motion'); panel.hidden = play; recentre.hidden = mode !== 'motion';
-    if (play) { if (!ready) { ready = 1; } out.state(ready, lk); if (mode === 'touch') send(ax, ay, 1); spin(); return; } if (duck) { duck = 0; out.duck(0); } out.fire(0, 1);
+    root.classList.toggle('cal', /^(still|spot|test)$/.test(p)); cal = p === 'still' ? [1, 0, 0] : p === 'spot' ? [2, P.length, 0] : p === 'test' ? [3, shots.length, 0] : p === 'score' ? [4, 0, hits] : [0, 0, 0];
+    if (play) ready = 1; state(); if (play) { if (mode === 'touch') send(ax, ay, 1); spin(); return; } if (duck) { duck = 0; out.duck(0); } out.fire(0, 1);
     panel.innerHTML = p === 'start' ? `${HOLD}<h2>Your phone is the blaster</h2><p>Point its top edge at the big screen. Hold it flat like a TV remote, or sideways like a toy blaster.</p>${self.NO_TILT ? '' : b('motion', 'Turn on aiming', 1)}${b('touch', self.NO_TILT ? 'Start, aim with touch' : 'Aim with touch instead', self.NO_TILT)}${b('look', 'Choose your look')}`
       : p === 'wait' ? '<h2>One moment…</h2><p>If your phone asks about motion, choose Allow.</p>'
-      : p === 'centre' ? `<div class="tap" data-b="tapc">${target}<h2>Point at the middle of the big screen</h2><p>Hold it there and tap here.</p></div>${b('touch', 'Aim with touch instead')}`
-      : p === 'cor0' || p === 'cor1' ? `<div class="tap" data-b="tapk">${corner(p === 'cor1')}<h2>Point at the ${p === 'cor1' ? 'bottom right' : 'top left'} corner</h2><p>${note || 'Hold it there and tap here.'}</p></div>${b('play', 'Cancel')}`
+      : p === 'choose' ? `<h2>Calibrate your aim</h2><p>Sit where you’ll play. It takes about 20 seconds and makes your shots land where you point.</p>${b('still', 'Start calibration', 1)}${b('centre', 'Same seat as last time')}`
+      : p === 'still' ? `<div class="tap">${HOLD}<h2>Point at the big screen and keep still</h2><p>Hold it the way you’ll play.</p><div class="fill"><i></i></div></div>`
+      : p === 'spot' ? `<div class="tap" data-b="taps">${map(P.length, SPOTS)}<h2>Aim at the ${NAME[P.length]} target, then tap</h2><p>${note || 'Look along the phone like a pointer. Tap anywhere here.'}</p>${dots(P.length, 5)}</div>`
+      : p === 'test' ? `<div class="tap" data-b="tapt">${map(shots.length, TEST)}<h2>Test shots: hit the pie</h2><p>Use your crosshair on the big screen. Tap to fire.</p>${dots(shots.length, 5)}</div>`
+      : p === 'score' ? `<h2 class="num">${hits}%</h2><h2>${hits >= 95 ? 'Dead-on accurate' : hits >= 88 ? 'Close, but it can be better' : 'Let’s line that up again'}</h2><p>${hits >= 95 ? 'That is how close your test shots landed. If the crosshair ever wanders, point at the middle and tap Recentre.' : 'For 95% or more, stay in one spot, keep your wrist still and take your time on each target.'}</p>${hits >= 95 ? b('play', 'Play', 1) + b('still', 'Calibrate again') : b('still', 'Calibrate again', 1) + b('play', 'Play anyway')}`
+      : p === 'centre' ? `<div class="tap" data-b="tapc">${target}<h2>Point at the middle of the big screen</h2><p>Hold it there and tap here.</p></div>${b('still', 'Do the full calibration')}`
       : p === 'look' ? `<canvas class="face" width="300" height="300"></canvas>${LOOK.map(([n, L], i) => `<div class="row"><b>${n}</b><div>${L.map((v, j) => v[0] === '#' ? `<button data-l="${i},${j}" aria-label="${n} ${j + 1}" aria-pressed="${lk[i] === j}" style="background:${v}"></button>` : `<button data-l="${i},${j}" aria-pressed="${lk[i] === j}">${v}</button>`).join('')}</div></div>`).join('')}${b('lookok', 'Done', 1).replace('main', 'main stay')}`
       : p === 'why' ? `<h2>Aim with touch</h2><p>${note}</p><p>Slide on the bullets to aim and press Fire to shoot.</p>${b('play', 'Got it', 1)}`
-      : `<h2>Blaster setup</h2>${mode === 'motion' ? b('centre', 'Point at the middle again') + b('fit', 'Match my screen size') + b('touch', 'Aim with touch') : self.NO_TILT ? '' : b('motion', 'Aim by pointing the phone')}${b('look', 'Change your look')}${b('play', 'Back to the game', 1)}`;
+      : `<h2>Blaster setup</h2>${mode === 'motion' ? b('still', 'Calibrate again') + b('centre', 'Just point at the middle again') + b('touch', 'Aim with touch') : self.NO_TILT ? '' : b('motion', 'Aim by pointing the phone')}${b('look', 'Change your look')}${b('play', 'Back to the game', 1)}`;
+    if (p === 'still') { stillT = 0; stillF = now(); requestAnimationFrame(steady); }
     if (p === 'look') portrait(panel.querySelector('.face').getContext('2d'));
   }
-  panel.addEventListener('pointerdown', e => { const k = e.target.closest('.tap')?.dataset.b; if (!k) return; e.preventDefault(); wake(); if (k === 'tapc') { centre(); snd(880, .15, 'triangle', .12, 1320); return go('play'); }
-    if (page === 'cor0') { cor = [S.fy, S.fp]; note = ''; snd(660, .1, 'triangle', .1); return go('cor1'); } const w = wrap(S.fy - cor[0]) / 2, h = (cor[1] - S.fp) / 2; if (w < 4 || w > 50 || h < 3 || h > 40) { note = 'That didn’t look right. Let’s try again from this corner.'; return go('cor0'); }
-    half = [w, h]; set('ca-aim', JSON.stringify(half.map(v => Math.round(v * 10) / 10))); C.y = wrap(cor[0] + w); C.p = S.fp + h; note = ''; snd(880, .15, 'triangle', .12, 1320); go('play'); });
+  // Step 1: wait for a second of steady pointing
+  let sl = 0; function steady() { if (page !== 'still') { sl = 0; return; } requestAnimationFrame(steady); const t = now(), dt = sl ? Math.min(.1, (t - sl) / 1000) : 0; sl = t; const w = spread(350); stillT = clamp(stillT + (w !== null && w < 1.6 ? dt : -dt * .7), 0, 1); const f = panel.querySelector('.fill i'); if (f) f.style.width = stillT * 100 + '%'; if (stillT >= 1 || t - stillF > 9000) { sl = 0; fx('ready'); P = []; note = ''; go('spot'); } }
+  const recent = (from, to) => { const t = now(); return S.raw.filter(h => t - h[0] <= from && t - h[0] >= to); }, spread = ms => { const L = recent(ms, 0); if (L.length < 4) return null; const y = L.map(h => wrap(h[1] - L[0][1])), p = L.map(h => h[2]); return Math.max(Math.max(...y) - Math.min(...y), Math.max(...p) - Math.min(...p)); };
+  // Where the phone pointed just before the finger landed, averaged so a small wobble doesn't count
+  const sample = () => { let L = recent(300, 45); if (L.length < 3) L = S.raw.slice(-3); if (!L.length) return null; const y0 = L[0][1]; return { yaw: wrap(y0 + L.reduce((a, h) => a + wrap(h[1] - y0), 0) / L.length), pit: L.reduce((a, h) => a + h[2], 0) / L.length }; };
+  let tapLock = 0; panel.addEventListener('pointerdown', e => {
+    const k = e.target.closest('.tap')?.dataset.b; if (!k) return; e.preventDefault(); wake(); if (now() < tapLock) return; tapLock = now() + 350; if (k === 'tapc') { centre(); fx('ready'); return go('play'); }
+    if (k === 'taps') {
+      const q = sample(), w = spread(260); if (!q) return; if (w !== null && w > 4) { note = 'That was a bit shaky. Hold it steady on the target, then tap.'; fx('click'); return go('spot'); }
+      const [x, y] = SPOTS[P.length], m = P[0], far = m && (Math.sign(wrap(q.yaw - m.yaw)) !== Math.sign(x) || Math.sign(m.pit - q.pit) !== Math.sign(y) || Math.abs(wrap(q.yaw - m.yaw)) < 2.5 || Math.abs(q.pit - m.pit) < 1.2); if (far) { note = `That didn’t look like the ${NAME[P.length]}. Aim at the red target and tap again.`; fx('click'); return go('spot'); }
+      P.push({ ...q, x, y }); note = ''; fx('pop'); fx('ding', 1 + P.length * .1); if (P.length < 5) return go('spot');
+      const F = fit(P); if (!F || F.err > .16 || !(F.M[0] > .6) || !(F.M[4] < -.6)) { P = []; note = 'Those targets didn’t line up. Stay in one spot and let’s try again.'; return go('spot'); }
+      C.y = F.C.y; C.p = F.C.p; setM(F.M); S.hist = []; S.fy = S.yaw; S.fp = S.pit; set('ca-cal', JSON.stringify(F.M.map(v => Math.round(v * 1e4) / 1e4))); shots = []; return go('test');
+    }
+    if (k === 'tapt') { const o = S.v < 45 && S.hist.filter(h => now() - h[0] >= 45).pop() || [0, ax, ay], [x, y] = TEST[shots.length]; send(o[1], o[2], 1); S.hold = now() + 160; const miss = hyp((o[1] - x) / 2, (o[2] - y) * 9 / 32) * 100; shots.push(miss); fx('pop'); fx(miss < 5 ? 'splat' : 'thud');
+      if (shots.length < 5) return go('test'); hits = Math.round(clamp(100 - shots.reduce((a, v) => a + v, 0) / 5, 0, 100)); fx(hits >= 95 ? 'gold' : 'dizzy'); go('score'); }
+  });
   root.addEventListener('click', async e => {
-    const l = e.target.closest('[data-l]'); if (l) { const [i, j] = l.dataset.l.split(',').map(Number); lk = [...lk]; lk[i] = j; for (const q of l.parentNode.children) q.setAttribute('aria-pressed', q === l); portrait(panel.querySelector('.face').getContext('2d')); set('ca-look', JSON.stringify(lk)); return out.state(ready, lk); }
+    const l = e.target.closest('[data-l]'); if (l) { const [i, j] = l.dataset.l.split(',').map(Number); lk = [...lk]; lk[i] = j; for (const q of l.parentNode.children) q.setAttribute('aria-pressed', q === l); portrait(panel.querySelector('.face').getContext('2d')); set('ca-look', JSON.stringify(lk)); return state(); }
     const k = e.target.closest('button[data-b]')?.dataset.b; if (!k) return; wake();
-    if (k === 'motion') { const p = ask(); go('wait'); const r = await p; if (r === 'ok') { mode = 'motion'; go('centre'); } else { mode = 'touch'; note = WHY[r]; go('why'); } }
-    else if (k === 'touch') { mode = 'touch'; go('play'); } else if (k === 'centre') { if (page === 'play') { centre(); snd(880, .12, 'triangle', .1, 1320); } else go('centre'); } else if (k === 'fit') { note = ''; go('cor0'); }
+    if (k === 'motion') { const p = ask(); go('wait'); const r = await p; if (r === 'ok') { mode = 'motion'; go(saved[0] || M !== GUESS ? 'choose' : 'still'); } else { mode = 'touch'; note = WHY[r]; go('why'); } }
+    else if (k === 'touch') { mode = 'touch'; go('play'); } else if (k === 'centre') { if (page === 'play') { centre(); fx('ready'); } else go('centre'); }
     else if (k === 'look') { back = page; go('look'); } else if (k === 'lookok') go(back || 'start'); else if (k === 'load') { if (now() - ldT > 900) reload(); } else go(k);
   });
 
   /* ---------- trigger ---------- */
   let am = guns[0].mag, gun = 0, hearts = 5, rl = 0, tapAt = 0, cd = 0, live = 0, flying = [], recoil = 0, held = 0, dry = 0, fillT = -9, auto = 0, ouch = 0, sizeN = 0; const F = new Map();
-  function reload() { if (!live || gun || am >= guns[0].mag) return; out.act('load'); snd(320, .12, 'square', .06, 520); }
-  function shot(t) { cd = t + guns[gun].cd * 1000 * (hack() ? .6 : 1); recoil = 1; tapAt = t; const i = guns[gun].mag - am; if (!hack()) am--; flying.push({ i, t }); if (flying.length > 12) flying.shift(); snd([760, 260, 900, 170][gun], [.1, .2, .06, .4][gun], gun === 3 ? 'sawtooth' : 'square', .08, [240, 70, 420, 50][gun]); if (!calm) navigator.vibrate?.(18); }
+  function reload() { if (!live || gun || am >= guns[0].mag) return; out.act('load'); fx('reload'); }
+  function shot(t) { cd = t + guns[gun].cd * 1000 * (hack() ? .6 : 1); recoil = 1; tapAt = t; const i = guns[gun].mag - am; if (!hack()) am--; flying.push({ i, t }); if (flying.length > 12) flying.shift(); fx(['pop', 'scatter', 'buzz', 'boomer'][gun]); if (!calm) navigator.vibrate?.(18); }
   function pull() {
     const t = now(); if (mode === 'motion' && S.v < 45 && !duck) { const o = S.hist.filter(h => t - h[0] >= 45).pop(); if (o) send(o[1], o[2], 1); S.hold = t + 80; } // a tap nudges the phone, so use the aim from just before it
-    held++; out.fire(1); if (!live || hearts <= 0 || rl || duck || t < cd) return; if (am > 0 || hack()) shot(t); else { dry = t; snd(1200, .04, 'square', .06); }
+    held++; out.fire(1); if (!live || hearts <= 0 || rl || duck || t < cd) return; if (am > 0 || hack()) shot(t); else { dry = t; fx('click'); }
   }
   const letGo = () => { held = Math.max(0, held - 1); if (!held) out.fire(0); };
   mag.addEventListener('pointerdown', e => { e.preventDefault(); wake(); try { mag.setPointerCapture(e.pointerId); } catch {} const f = { x: e.clientX, y: e.clientY, t: now(), d: 0, fire: mode === 'motion' || F.size > 0 }; F.set(e.pointerId, f); if (f.fire) pull(); });
@@ -139,6 +174,6 @@ const Blaster = ({ root, snd, wake, calm, get, set, out, guns, hack }) => {
   go('start');
   return { look: () => lk, ready: () => ready, get mode() { return mode; },
     // o = what the big screen says this player has: [ammo, magazine, weapon, hearts, reloading, just hit]
-    update(o, on) { if (on && !live) { am = guns[0].mag; gun = 0; flying = []; } live = on ? 1 : 0; if (Array.isArray(o)) { const g = clamp(o[2] | 0, 0, guns.length - 1), q = clamp(o[0] | 0, 0, guns[g].mag); if (g !== gun) { gun = g; am = q; fillT = now(); snd(660, .25, 'triangle', .1, 1320); } else if (q > am && (now() - tapAt > 500 || q - am > 3 && rl) || q < am && now() - tapAt > 500) { if (q - am > 2) { fillT = now(); snd(700, .1, 'square', .07, 980); } am = q; } if (!o[4] && rl) { am = q; fillT = now(); snd(700, .1, 'square', .07, 980); } rl = o[4] ? 1 : 0; if (o[3] < hearts) { ouch = 1; snd(200, .3, 'sawtooth', .1, 70); if (!calm) navigator.vibrate?.(90); } hearts = o[3] | 0; } else if (!on) { hearts = 5; rl = 0; am = guns[0].mag; gun = 0; } if (page === 'play') spin(); },
+    update(o, on) { if (on && !live) { am = guns[0].mag; gun = 0; flying = []; } live = on ? 1 : 0; if (Array.isArray(o)) { const g = clamp(o[2] | 0, 0, guns.length - 1), q = clamp(o[0] | 0, 0, guns[g].mag); if (g !== gun) { gun = g; am = q; fillT = now(); fx('gold'); } else if (q > am && (now() - tapAt > 500 || q - am > 3 && rl) || q < am && now() - tapAt > 500) { if (q - am > 2) { fillT = now(); fx('ready'); } am = q; } if (!o[4] && rl) { am = q; fillT = now(); fx('ready'); } rl = o[4] ? 1 : 0; if (o[3] < hearts) { ouch = 1; fx('ouch'); if (!calm) navigator.vibrate?.(90); } hearts = o[3] | 0; } else if (!on) { hearts = 5; rl = 0; am = guns[0].mag; gun = 0; } if (page === 'play') spin(); },
     stop() { F.clear(); T.clear(); trg.classList.remove('on'); held = 0; if (duck) { duck = 0; } } };
 };

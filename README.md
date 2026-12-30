@@ -18,8 +18,9 @@ A party game console in the browser. Open it on a computer as the big screen and
 | `index.html` | Lobby, phone controller and the first three party games |
 | `party.js` | Paint party, Noodle trails, Hot potato, Sofa soccer and Zombie fort |
 | `net.js` | Connects phones to the big screen (WebRTC, introduced by the free PeerJS service) |
+| `tunes.js` | Music and sound effects, played live from notes in the code |
 | `bang.js` | Martel vs. the Pie Bandits: rules, characters and stages |
-| `blaster.js` | The phone as a blaster: motion aiming, setup and the ammo screen |
+| `blaster.js` | The phone as a blaster: calibration, motion aiming and the ammo screen |
 | `arena.js` | The two 3D party games, Turbo karts and Airplane war zone |
 | `drive.js`, `drive.css` | Tilt sensor, calibration, pedals and settings for Open road |
 | `road.js` | The Open road 3D game |

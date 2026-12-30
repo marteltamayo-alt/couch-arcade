@@ -116,6 +116,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
  <header><h1>Martel's Arcade</h1>
   <button class="lite" id="bkb">Play with keyboard</button>
   <button class="lite" id="bsnd">Sound: on</button>
+  <button class="lite" id="bmus">Music: on</button>
   <button class="lite" id="bfs">Full screen</button>
   <button class="lite" id="bapp" hidden>Install app</button>
  </header>
@@ -166,7 +167,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 </main>
 
 <script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="net.js"></script>
-<script src="drive.js?v=3"></script><script src="party.js?v=3"></script><script src="bang.js?v=1"></script><script src="blaster.js?v=1"></script><script src="arena.js?v=2"></script>
+<script src="drive.js?v=3"></script><script src="party.js?v=3"></script><script src="tunes.js?v=1"></script><script src="bang.js?v=2"></script><script src="blaster.js?v=2"></script><script src="arena.js?v=2"></script>
 <script>{
 const $=i=>document.getElementById(i),TAU=Math.PI*2,W=1600,H=900;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,num=v=>Number.isFinite(v)?v:0;
@@ -212,7 +213,12 @@ function rr(c,x,y,w,h,r,f){c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.
 let AC=null,mute=mem.get(LS,'ca-mute')==='1';
 const wake=()=>{try{AC=AC||new AudioContext();if(AC.state==='suspended')AC.resume().catch(()=>{})}catch{}};
 function snd(f,t=.12,type='square',v=.06,to=f){if(!AC||mute||AC.state!=='running')return;const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.type=type;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),n+t);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+t);o.connect(g).connect(AC.destination);o.start();o.stop(n+t)}
-const say=(s,...a)=>{if(s.live)snd(...a)};
+// Music and the richer sound effects (tunes.js). Browsers stay silent until someone clicks or taps the page once.
+let noMus=mem.get(LS,'ca-music')==='0';const tn=Tunes({ctx:()=>AC,muted:()=>mute,quiet:()=>noMus}),asleep=()=>!mute&&(!AC||AC.state!=='running');
+for(const e of['pointerdown','touchend','click','keydown'])addEventListener(e,()=>{if(AC?.state!=='running')wake()},{capture:true,passive:true});
+const TUNE={kart:'race',turbo:'race',planes:'sky',tanks:'boss',sumo:'market',paint:'silly',trails:'moon',potato:'silly',soccer:'sky',fort:'spooky'};let overT=0;
+function music(now){if(st!=='over')overT=0;else overT||=now;const G=match&&GAMES[match.g];tn.play(st==='menu'?'lobby':st==='pov'?'cruise':st==='over'?(now-overT>4500?'lobby':null):G.tune?G.tune(match):TUNE[match.g],st==='pov'?.55:st==='over'?.6:st==='count'?.75:1)}
+const say=(s,...a)=>{if(s.live)typeof a[0]==='string'?tn.fx(...a):snd(...a)};
 
 /* ---------- shared effects ---------- */
 function burst(s,x,y,col,n=14,v=260){for(let i=0;i<n;i++){const a=rnd(0,TAU),k=rnd(.3,1)*v;s.fx.push({x,y,vx:Math.cos(a)*k,vy:Math.sin(a)*k,t:rnd(.3,.7),r:rnd(5,13),c:col})}}
@@ -365,7 +371,7 @@ let kbHk=0,hk=0;
 
 /* ---------- big screen ---------- */
 // Phones and the big screen tell each other which version they run. The older one loads the new version by itself.
-const VER=5;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
+const VER=6;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
 let role=null,room=null,me=null,st='menu',match=null,cnt=0,endAt=0,lastG='kart',code='';
 const seats=new Map(),wins=new Map();
 const demos={},due={};let turnD=0;
@@ -406,14 +412,14 @@ async function openRoad(){if(st==='pov')return;wake();st='pov';match=null;drv=ho
 function menu(){if(road){const g=road;road=null;g.close()}rd=null;crew=null;st='menu';match=null;$('stage').hidden=true;$('lobby').hidden=false;share()}
 function finish(){st='over';const G=GAMES[match.g],r=G.rank(match);match.final=r;const w=r[0],at=p=>G.place?G.place(p,match):r.indexOf(p)+1;for(const p of G.champs?G.champs(match):[w])if(p.pid)wins.set(p.pid,(wins.get(p.pid)||0)+1);
  $('wtitle').textContent=G.title?G.title(match):w.nm+' wins';$('wlist').replaceChildren(...r.map((p,i)=>{const l=document.createElement('li'),cv=document.createElement('canvas'),s=document.createElement('span');cv.width=cv.height=88;face(cv,p.ci,{crown:at(p)===1,happy:at(p)===1,ko:at(p)>1&&i===r.length-1});s.textContent=G.res?G.res(p):GAMES[match.g].hud(p,match)===ord(i+1)||match.g==='kart'?ord(i+1):p.score;l.append(cv,p.nm+(p.bot?' (computer)':''),s);return l}));
- $('over').hidden=false;$('quit').hidden=true;$('again').focus({preventScroll:true});[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triangle',.12),i*130));share()}
+ $('over').hidden=false;$('quit').hidden=true;$('again').focus({preventScroll:true});if(!G.jing)tn.jingle('win');share()}
 let sent='',sentT=0;
 function share(){if(role!=='screen'||!room)return;const ps={};for(const s of seats.values()){const p=match?.ps.find(p=>p.pid===s.pid);ps[s.pid]=p?{ci:s.ci,t:st==='over'?'':String(GAMES[match.g].stat(p,match)),r:GAMES[match.g].ready(p)?1:0,k:st==='over'?GAMES[match.g].place?.(p,match)??match.final.indexOf(p)+1:0,e:st==='over'&&GAMES[match.g].end?.(p,match)||0,o:st==='play'&&GAMES[match.g].own?.(p,match)||0}:{ci:s.ci}}
  const o={role:'screen',v:VER,code,vis:document.hidden?0:1,st,g:match?match.g:lastG,host:host(),hn:seats.get(host())?.nm||'',ps,x:st==='play'&&GAMES[match.g].pub?.(match)||0,...(st==='pov'?{rd,dn:driver().name}:{})},j=JSON.stringify(o);if(j===sent)return;sent=j;sentT=performance.now();room.presence(o).catch(()=>{})}
 const lookOf=s=>{if(s.lk||s.pid!=='kb')return s.lk;try{const v=JSON.parse(mem.get(LS,'ca-look'));if(Array.isArray(v)&&v.length===5)s.lk=v.map(x=>clamp(num(x)|0,0,5))}catch{}return s.lk||=[1,0,0,1,0]};
 const nameOf=v=>String(v||'').replace(/[^\p{L}\p{N} '._-]/gu,'').trim().slice(0,10)||'Player';
 function hear(peers){const here=new Set();for(const q of peers){const d=q.presence||{};if(q.sameTab){me=q.peer;continue}if(d.role!=='pad'||typeof d.pid!=='string'||d.pid.length>24||d.pid==='kb')continue;if(d.to!==me)continue;
-  const s=sit(d.pid,nameOf(d.nm),q.peer);if(!s)continue;here.add(d.pid);const i=Array.isArray(d.i)?d.i:[];s.x=clamp(num(i[0]),-1,1);s.y=clamp(num(i[1]),-1,1);s.h=i[2]?1:0;const w=Array.isArray(d.w)?d.w:[];s.w=[clamp(num(w[0]),-1,1),w[1]?1:0,w[2]?1:0];s.hk=d.hk?1:0;s.v=num(d.v);const a=Array.isArray(d.a)?d.a:[];s.ax=clamp(num(a[0]),-1,1);s.ay=clamp(num(a[1]),-1,1);s.rg=d.rg?1:0;const lo=Array.isArray(d.l)?d.l.map(v=>clamp(num(v)|0,0,5)):[];if(lo.length===5&&String(lo)!==String(s.lk)){s.lk=lo;if(d.pid===host())mem.set(LS,'ca-look',JSON.stringify(lo))}if(s.v>VER&&st==='menu')stale(s.v);const n=num(i[3]);if(s.n!==null&&n>s.n)s.taps=1;s.n=n;
+  const s=sit(d.pid,nameOf(d.nm),q.peer);if(!s)continue;here.add(d.pid);const i=Array.isArray(d.i)?d.i:[];s.x=clamp(num(i[0]),-1,1);s.y=clamp(num(i[1]),-1,1);s.h=i[2]?1:0;const w=Array.isArray(d.w)?d.w:[];s.w=[clamp(num(w[0]),-1,1),w[1]?1:0,w[2]?1:0];s.hk=d.hk?1:0;s.v=num(d.v);const a=Array.isArray(d.a)?d.a:[];s.ax=clamp(num(a[0]),-1,1);s.ay=clamp(num(a[1]),-1,1);s.rg=d.rg?1:0;const cb=Array.isArray(d.cb)?d.cb:[];s.cb=[clamp(num(cb[0])|0,0,4),clamp(num(cb[1])|0,0,4),clamp(num(cb[2])|0,0,100)];const lo=Array.isArray(d.l)?d.l.map(v=>clamp(num(v)|0,0,5)):[];if(lo.length===5&&String(lo)!==String(s.lk)){s.lk=lo;if(d.pid===host())mem.set(LS,'ca-look',JSON.stringify(lo))}if(s.v>VER&&st==='menu')stale(s.v);const n=num(i[3]);if(s.n!==null&&n>s.n)s.taps=1;s.n=n;
   const c=Array.isArray(d.c)?d.c:[],k=num(c[1]);if(s.k!==null&&k>s.k&&String(c[0]).startsWith('rd:')){const o=c[0].slice(3);if(road&&(driver().pid===d.pid||o==='view'&&crew?.includes(d.pid)))road.cmd(o,d.pid)}
   else if(s.k!==null&&k>s.k&&String(c[0]).startsWith('buy:')){const p=st==='play'&&match.ps.find(p=>p.pid===d.pid);if(p)GAMES[match.g].buy?.(match,p,c[0].slice(4))}
   else if(s.k!==null&&k>s.k&&String(c[0]).startsWith('do:')){const p=st==='play'&&match.ps.find(p=>p.pid===d.pid);if(p)GAMES[match.g].act?.(match,p,c[0].slice(3))}
@@ -437,25 +443,28 @@ function bigShop(){const G=match&&st==='play'?GAMES[match.g]:null,p0=G?.acts&&bu
 function bigAct(k){const G=match&&st==='play'&&GAMES[match.g],p=G&&G.acts&&buyer();if(!p||!G.shop&&p.pid!=='kb')return;if(k==='shop')bOpen=!bOpen;else if(k==='go'){if(bPh&&p.pid==='kb')G.buy(match,p,'go');else bOpen=false}else if(G.acts.some(a=>a[0]===k))G.act(match,p,k);else G.buy(match,p,k);bigShop()}
 for(const i of['bshop','bacts'])$(i).onclick=e=>{const b=e.target.closest('[data-k]');if(b){b.blur();bigAct(b.dataset.k)}};
 // Pointing games wait for every phone to finish its one-tap setup.
-const aimers=()=>new Map(match.ps.map(p=>[p,seats.get(p.pid)])),aiming=()=>GAMES[match.g].point&&match.ps.some(p=>{const s=p.pid&&p.pid!=='kb'&&seats.get(p.pid);return s&&!s.gone&&s.v>=5&&!s.rg})?1:0;
+const aimers=()=>new Map(match.ps.map(p=>[p,seats.get(p.pid)])),aiming=()=>GAMES[match.g].point&&match.ps.some(p=>{const s=p.pid&&p.pid!=='kb'&&seats.get(p.pid);return s&&!s.gone&&s.v>=5&&(!s.rg||s.cb?.[0]>0)})?1:0,calib=()=>match.ps.map(p=>({p,s:p.pid&&p.pid!=='kb'&&seats.get(p.pid)})).filter(q=>q.s&&!q.s.gone&&!q.p.bot&&(!q.s.rg||q.s.cb?.[0]>0)).map(q=>({p:q.p,cb:q.s.cb||[0,0,0],ax:q.s.ax||0,ay:q.s.ay||0}));
 let last=0,acc=0,frame=0;
-function loop(now){if(role!=='screen')return;requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000||0);last=now;frame++;
+function loop(now){if(role!=='screen')return;requestAnimationFrame(loop);const dt=Math.min(.1,(now-last)/1000||0);last=now;frame++;music(now);if(frame%20===0)sl();
  for(const s of[...seats.values()])if(s.gone){const a=now-s.gone;if(a>2000){const p=match?.ps.find(p=>p.pid===s.pid);if(p)p.bot=1}if(a>8000&&st==='menu'){seats.delete(s.pid);share()}}
  if(st==='menu'){const ks=Object.keys(GAMES).filter(k=>!GAMES[k].img);for(const g of ks)due[g]=Math.min(.1,(due[g]||0)+dt);if(!calm||frame<ks.length*2)for(let j=0;j<3;j++){const g=ks[turnD++%ks.length],cv=$('demo-'+g),q=cv.getBoundingClientRect();if(q.bottom<0||q.top>innerHeight)continue;let d=demos[g];if(!d||GAMES[g].done(d))d=demos[g]=demo(g);const n=Math.round(due[g]*60);due[g]-=n/60;for(let i=0;i<n;i++)tick(d,1/60);if(calm)for(let i=0;i<90;i++)tick(d,1/60);const c=fit(cv);paint(c,d,cv.width,cv.height,1)}
   sofa(now/1000);return}
  if(st==='pov')return;
- kb();acc+=dt;while(acc>=1/60){acc-=1/60;if(st==='count'){GAMES[match.g].idle?.(match,aimers());const ld=GAMES[match.g].wait?.();if(cnt<3.3&&((ld&&(match.hold=(match.hold||0)+1/60)<12)||!ld&&(match.aim=aiming())&&(match.hold2=(match.hold2||0)+1/60)<60))continue;match.aim=0;match.cnt=cnt;const a=Math.ceil(cnt-.4);cnt-=1/60;const b=Math.ceil(cnt-.4);if(b<a)snd(b>0?440:880,b>0?.12:.4,'square',.07);if(cnt<=.4){st='play';for(const s of seats.values())s.taps=0;share()}}
-  else{if(st==='play'){for(const p of match.ps){const s=p.pid&&seats.get(p.pid);if(s&&!p.bot){p.x=s.x;p.y=s.y;p.h=s.h;p.tap=s.taps;s.taps=0;p.ax=s.ax||0;p.ay=s.ay||0;p.hk=s.pid==='kb'?kbHk:s.hk||0;p.lk=lookOf(s)}else p.hk=0}}
+ kb();acc+=dt;while(acc>=1/60){acc-=1/60;if(st==='count'){GAMES[match.g].idle?.(match,aimers());const ld=GAMES[match.g].wait?.();if(cnt<3.3&&((ld&&(match.hold=(match.hold||0)+1/60)<12)||!ld&&(match.aim=aiming())&&(match.hold2=(match.hold2||0)+1/60)<240))continue;match.aim=0;match.cnt=cnt;const a=Math.ceil(cnt-.4);cnt-=1/60;const b=Math.ceil(cnt-.4);if(b<a)snd(b>0?440:880,b>0?.12:.4,'square',.07);if(cnt<=.4){st='play';for(const s of seats.values())s.taps=0;share()}}
+  // Setting up again in the middle of a game: alone, the game waits; with friends, it goes on and that player is safe
+  else if(st==='play'&&GAMES[match.g].point&&(match.cal=calib().filter(q=>q.cb[0]>0)).length&&match.ps.length===1){for(const s of seats.values())s.taps=0}
+  else{if(st==='play'){for(const p of match.ps){if(match.cal)p.cal=match.cal.some(q=>q.p===p)?1:0;const s=p.pid&&seats.get(p.pid);if(s&&!p.bot){p.x=s.x;p.y=s.y;p.h=s.h;p.tap=s.taps;s.taps=0;p.ax=s.ax||0;p.ay=s.ay||0;p.hk=s.pid==='kb'?kbHk:s.hk||0;p.lk=lookOf(s)}else p.hk=0}}
    if(st==='play'||match.g!=='sumo'&&!GAMES[match.g].hold)tick(match,1/60);else fxStep(match,1/60);
    if(st==='play'&&!endAt&&GAMES[match.g].done(match))endAt=match.t+1.1;if(st==='play'&&endAt&&match.t>=endAt)finish()}}
  const cv=$('cv'),c=fit(cv);paint(c,match,cv.width,cv.height,0);hud(c);if(frame%8===0)bigShop();if(now-sentT>200)share()}
 const cvk=()=>{const w=$('cv').clientWidth,h=$('cv').clientHeight,k=Math.min(w/W,h/H);return[k,(w-W*k)/2,(h-H*k)/2]};
 function hud(c){const n=match.ps.length,w=Math.min(190,1500/n),x0=W/2-n*w/2;match.ps.forEach((p,i)=>{const x=x0+i*w;rr(c,x+4,8,w-8,50,25,'#1d1a16');rr(c,x+4,8,50,50,25,COL[p.ci][0]);buddy(c,x+29,37,16,p.ci);c.font=font(26);c.textBaseline='middle';c.fillStyle='#fff';c.textAlign='right';const v=String(GAMES[match.g].hud(p,match)),vw=c.measureText(v).width;c.fillText(v,x+w-20,34);c.font=font(20);c.textAlign='left';c.fillText(p.nm,x+61,34,Math.max(30,w-90-vw))});
- if(st==='count'){c.fillStyle=GAMES[match.g].img?'#1d1a1626':'#1d1a1680';c.fillRect(-W,-H,W*3,H*3);if(match.aim){bull(c);return}const k=Math.ceil(cnt-.4);const pg=GAMES[match.g].point;label(c,k>3?'3':String(k||1),pg?W*.2:W/2,H/2-30,260,'#ffc917');label(c,GAMES[match.g].name,W/2,pg?H-150:H/2+140,pg?84:64);if(seats.has('kb'))label(c,coarse()?GAMES[match.g].point?'Tap where you want to shoot':'Left thumb moves, right thumb is '+GAMES[match.g].btn.toLowerCase():GAMES[match.g].keys||'Keyboard: arrow keys to move, space to '+GAMES[match.g].btn.toLowerCase(),W/2,pg?H-75:H/2+215,34)}
+ if(st==='count'){c.fillStyle=GAMES[match.g].img?'#1d1a1626':'#1d1a1680';c.fillRect(-W,-H,W*3,H*3);if(match.aim){GAMES[match.g].calib(c,match,calib(),1);return}const k=Math.ceil(cnt-.4);const pg=GAMES[match.g].point;label(c,k>3?'3':String(k||1),pg?W*.2:W/2,H/2-30,260,'#ffc917');label(c,GAMES[match.g].name,W/2,pg?H-150:H/2+140,pg?84:64);if(seats.has('kb'))label(c,coarse()?GAMES[match.g].point?'Tap where you want to shoot':'Left thumb moves, right thumb is '+GAMES[match.g].btn.toLowerCase():GAMES[match.g].keys||'Keyboard: arrow keys to move, space to '+GAMES[match.g].btn.toLowerCase(),W/2,pg?H-75:H/2+215,34)}
  const od=[...seats.values()].find(s=>s.pid!=='kb'&&!s.gone&&s.v<VER);if(od)label(c,od.nm+'\u2019s phone has an old version. Close the page on that phone, then open it again.',W/2,92,30,'#ffc917');
  if(seats.has('kb')&&coarse()&&st==='play'){const q=cvk();for(const[o,x,y]of[[touch.s,touch.x,touch.y],[touch.f,touch.ax,touch.ay]])if(o){const u=(o.x-q[1])/q[0],v=(o.y-q[2])/q[0],r=46/q[0];c.strokeStyle='#ffffff8c';c.lineWidth=5;c.beginPath();c.arc(u,v,r*1.3,0,TAU);c.stroke();c.fillStyle='#ffffffb0';c.beginPath();c.arc(u+x*r,v+y*r,r*.7,0,TAU);c.fill()}}
+ if(st==='play'&&match.cal?.length)GAMES[match.g].calib(c,match,match.cal,match.ps.length===1);
+ if((st==='count'||st==='play'&&match.t<9)&&asleep())label(c,'Click this screen once for sound and music',W/2,H-22,26,'#ffc917');
  if(st==='play'&&match.t<.8)label(c,'Go!',W/2,H/2,220,'#ffc917')}
-function bull(c){for(const[r,f]of[[128,'#1d1a16'],[118,'#fff'],[90,'#ff5a4d'],[60,'#fff'],[28,'#ff5a4d']]){c.fillStyle=f;c.beginPath();c.arc(W/2,H/2,r,0,TAU);c.fill()}label(c,'Point your phone here, then tap it',W/2,H/2+200,54,'#ffc917');const l=match.ps.filter(p=>p.pid&&p.pid!=='kb'&&!seats.get(p.pid)?.rg).map(p=>p.nm);label(c,'Waiting for '+l.slice(0,3).join(', ')+(l.length>3?' and more':''),W/2,H/2+265,32)}
 function sofa(t){const cv=$('sofa'),c=fit(cv),r=cv.width/(cv.clientWidth||1),w=cv.width/r,h=cv.height/r;c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);
  const fl=h*.78;c.fillStyle='#eba700';c.fillRect(0,fl,w,h);const S=Math.min(w-32,1180),x=(w-S)/2,top=Math.max(34,h*.3),seat=h*.64,arm=Math.max(24,S*.05);
  c.fillStyle='#cf8f00';c.beginPath();c.ellipse(w/2,h*.93,S*.53,h*.05,0,0,TAU);c.fill();
@@ -473,15 +482,16 @@ function showCode(){mem.set(SS,'ca-code',code);$('code').textContent=code;const 
  $('host').textContent=(location.host+location.pathname.replace(/index\.html$/,'')).replace(/\/$/,'')||'this page';$('qr').style.display=web?'':'none';if(!web){$('how').textContent='Phones can join once this folder is on a website. For now, play with the keyboard.';return}
  const q=qrcode(0,'M');q.addData(base+'#'+code);q.make();const n=q.getModuleCount();let d='';for(let y=0;y<n;y++)for(let x=0;x<n;x++)if(q.isDark(y,x))d+=`M${x+2} ${y+2}h1v1h-1z`;
  $('qr').setAttribute('viewBox',`0 0 ${n+4} ${n+4}`);$('qr').innerHTML=`<path fill="#fff" d="M0 0h${n+4}v${n+4}H0z"/><path fill="#1d1a16" d="${d}"/>`}
-function toScreen(){role='screen';$('pad').hidden=true;$('lobby').hidden=false;code=mem.get(SS,'ca-code')||newCode();showCode();
+function toScreen(){role='screen';wake();$('pad').hidden=true;$('lobby').hidden=false;code=mem.get(SS,'ca-code')||newCode();showCode();
  $('cards').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="card${g.wide?' wide':k==='turbo'||k==='planes'?' mid':''}" data-g="${k}">${g.img?`<img src="${g.img}" alt="">`:`<canvas id="demo-${k}"></canvas>`}<div><h3>${g.name}</h3><p>${g.how}</p></div></button>`).join('')+'<button class="card wide" data-g="road"><img src="road.jpg" alt=""><div><h3>Open road</h3><p>3D driving. Your phone is the wheel. Up to 4 race in split screen.</p></div></button>';
- last=performance.now();requestAnimationFrame(loop);room.presence({to:null,pid:null,nm:null,i:null,w:null,hk:null,c:null,a:null,l:null,rg:null});room.host(code,()=>{code=newCode();showCode();sent='';share();return code});sent='';share();awake()}
+ last=performance.now();requestAnimationFrame(loop);room.presence({to:null,pid:null,nm:null,i:null,w:null,hk:null,c:null,a:null,l:null,rg:null,cb:null});room.host(code,()=>{code=newCode();showCode();sent='';share();return code});sent='';share();awake()}
 let wl=null;const awake=async()=>{try{if(!wl||wl.released)wl=await navigator.wakeLock.request('screen')}catch{}};document.addEventListener('visibilitychange',()=>{if(!document.hidden)awake()});
 $('cards').onclick=e=>{const b=e.target.closest('[data-g]');if(b)start(b.dataset.g)};
 $('quit').onclick=menu;$('tomenu').onclick=menu;$('again').onclick=()=>start(lastG);
 const kbLabel=()=>$('bkb').textContent=seats.has('kb')?'Remove keyboard player':'Play with keyboard';
 $('bkb').onclick=()=>{wake();seats.has('kb')?seats.delete('kb'):sit('kb','Keys',null);kbLabel();share();$('bkb').blur()};
-const sl=()=>$('bsnd').textContent='Sound: '+(mute?'off':'on');sl();$('bsnd').onclick=()=>{mute=!mute;mem.set(LS,'ca-mute',mute?'1':'0');wake();sl();snd(660,.15,'triangle',.1)};
+function sl(){const t=mute?'Sound: off':asleep()?'Turn on sound':'Sound: on',m='Music: '+(noMus?'off':'on');if($('bsnd').textContent!==t)$('bsnd').textContent=t;if($('bmus').textContent!==m)$('bmus').textContent=m}
+const flipMus=()=>{noMus=!noMus;mem.set(LS,'ca-music',noMus?'0':'1');sl()};sl();let zz=1;$('bsnd').addEventListener('pointerdown',()=>{zz=!mute&&asleep()},{capture:true});$('bsnd').onclick=()=>{if(!mute&&(zz||asleep()))wake();else{mute=!mute;mem.set(LS,'ca-mute',mute?'1':'0')}zz=0;setTimeout(()=>{sl();tn.fx('pick')},60)};$('bmus').onclick=()=>{wake();flipMus()};addEventListener('keydown',e=>{if(role==='screen'&&e.code==='KeyM'&&!e.repeat&&!/^(INPUT|SELECT)$/.test(e.target.tagName))flipMus()});
 $('bfs').onclick=()=>{try{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{$('bfs').hidden=true})}catch{$('bfs').hidden=true}};
 $('topad').onclick=()=>{seats.clear();toPad()};
 addEventListener('pointerdown',()=>{if(role==='screen')wake()});
@@ -503,8 +513,8 @@ function toPad(){role='pad';st='menu';match=null;$('lobby').hidden=true;$('stage
  room.leave();room.presence({role:'pad',code:null,vis:null,st:null,g:null,host:null,hn:null,ps:null,rd:null,dn:null,x:null});draw();if(want){const w=want;want=null;$('cd').value=w}}
 function joinNow(){const c=$('cd').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){$('pnet').textContent='Type the four letters shown on the big screen.';$('cd').focus();return}const n=$('nm').value.trim();if(n)mem.set(LS,'ca-name',n);$('nm').blur();$('cd').blur();want=c;to=null;mem.set(SS,'ca-want',c);$('pnet').textContent='Connecting to '+c+'…';push();room.join(c);awake()}
 $('jb').onclick=joinNow;for(const i of['nm','cd'])$(i).addEventListener('keydown',e=>{if(e.key==='Enter')i==='nm'&&!$('cd').value?$('cd').focus():joinNow()});
-const push=()=>room?.presence({role:'pad',pid,nm:$('nm').value.trim()||$('nm').placeholder,to,i:inp,a:aim,v:VER,w:wv,hk,c:cmd,rg:gunR,l:gunL}).catch(()=>{});
-let gun=null,gunR=0,gunL=null;const order=(c)=>{cmd=[c,cmd[1]+1];push()};
+const push=()=>room?.presence({role:'pad',pid,nm:$('nm').value.trim()||$('nm').placeholder,to,i:inp,a:aim,v:VER,w:wv,hk,c:cmd,rg:gunR,l:gunL,cb:gunC}).catch(()=>{});
+let gun=null,gunR=0,gunL=null,gunC=null;const order=(c)=>{cmd=[c,cmd[1]+1];push()};
 function show(id){if(shown===id)return;shown=id;if(id!=='gun')gun?.stop();for(const k of['pjoin','ppick','pwait','pover','pshop','gun','ctl'])$(k).hidden=k!==id;if(id!=='ctl')rest()}
 function look(peers){const S=peers.filter(p=>p.presence?.role==='screen'&&typeof p.presence.code==='string').sort((a,b)=>num(b.presence.vis)-num(a.presence.vis));
  scr=want&&(S.find(p=>p.peer===to)||S.find(p=>p.presence.code===want))||null;
@@ -523,7 +533,7 @@ function draw(){const d=scr?.presence,m=d?.ps?.[pid];const race=d?.st==='pov'&&(
  if(m.t===undefined){$('pstat').textContent='';$('pwt').textContent='You are in the next game';$('pws').textContent=g.few?'This one has already started.':'This one is already full.';return show('pwait')}
  if(d.st==='over'){$('pstat').textContent=g.name;$('prank').textContent=m.e?String(m.e).slice(0,20):m.k===1?'You win!':ord(num(m.k));$('pors').textContent=boss?'Your call: what next?':'Waiting for '+nameOf(d.hn)+' to choose.';$('pohost').hidden=!boss;return show('pover')}
  const live=d.st==='play'&&Array.isArray(m.o),sell=live&&g.shop&&Array.isArray(d.x),ph=sell?num(d.x[8]):0;if(!sell||ph!==shopPh){shopOpen=false;shopPh=ph}if(sell&&(ph||shopOpen))return shop(g,d.x,m.o);
- if(g.point){gun||=Blaster({root:$('gun'),snd,wake,calm,get:k=>mem.get(LS,k),set:(k,v)=>mem.set(LS,k,v),guns:g.GUNS,hack:()=>hk,out:{aim:(x,y)=>{aim=[x,y];push()},fire:(d,q)=>{if(q&&!inp[2])return;inp=[0,inp[1],d,inp[3]+(d?1:0)];push()},duck:v=>setI(1,v),act:k=>order('do:'+k),state:(r,l)=>{gunR=r;gunL=l;push()}}});$('pstat').textContent=d.st==='count'?'Get ready…':String(m.t).slice(0,60);show('gun');gun.update(m.o,d.st==='play');return}
+ if(g.point){gun||=Blaster({root:$('gun'),fx:(...a)=>tn.fx(...a),wake,calm,get:k=>mem.get(LS,k),set:(k,v)=>mem.set(LS,k,v),guns:g.GUNS,hack:()=>hk,out:{aim:(x,y)=>{aim=[x,y];push()},fire:(d,q)=>{if(q&&!inp[2])return;inp=[0,inp[1],d,inp[3]+(d?1:0)];push()},duck:v=>setI(1,v),act:k=>order('do:'+k),state:(r,l,b)=>{gunR=r;gunL=l;gunC=b;push()}}});$('pstat').textContent=d.st==='count'?'Get ready…':String(m.t).slice(0,60);show('gun');gun.update(m.o,d.st==='play');return}
  const A=$('acts');A.hidden=!g.acts;$('fhint').hidden=!g.aim;aimOn=!!g.aim;if(g.acts){if(A.dataset.g!==d.g){A.dataset.g=d.g;A.replaceChildren(...g.acts.map(([k,n])=>{const b=document.createElement('button');b.dataset.k=k;b.textContent=n;return b}))}if(live)[...A.children].forEach((b,i)=>{b.classList.toggle('no',g.actOn?!g.actOn(m.o,i):i>0&&!m.o[3+i]);const t=g.actName?g.actName(m.o,i):b.textContent;if(b.textContent!==t)b.textContent=t})}
  $('pstat').textContent=d.st==='count'?'Get ready…':String(m.t).slice(0,60);$('flabel').textContent=g.btn;$('kw').hidden=g.ctl!=='stick';$('arrows').hidden=g.ctl!=='steer';$('ctl').className=g.ctl+(g.acts?' has':'');$('fire').classList.toggle('wait',!m.r);show('ctl')}
 // Zombie fort: the shop opens by itself between levels, and with the Shop button during a fight.

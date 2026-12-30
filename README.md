@@ -5,6 +5,7 @@ A party game console in the browser. Open it on a computer as the big screen and
 **Play: https://marteltamayo-alt.github.io/couch-arcade/**
 
 - **Rug rally**, **Sandbox tanks**, **Ice shove**, **Paint party**, **Noodle trails**, **Hot potato** and **Sofa soccer**: up to eight players, with computer rivals.
+- **Who’s the Quack?**: a secret-role game for one to eight on a cartoon version of the UST campus in Manila (a fan-made map, not made by the university). Everyone is a med student; one of them is a fake doctor. Your phone hides your role and shows only what is near you. Do rounds as little touch games, report whoever was knocked out, argue out loud and vote. The Quack fakes rounds, sneaks through drains and switches off the lights. Computer players fill up to six; four or more people is best.
 - **Zombie fort**: one team against waves of zombies. The shop opens between levels and any time during a fight, for guns, stronger walls, turrets, a lightning tower, mines, armour and repairs. Hold Fire and drag to aim, throw grenades, and mend walls.
 - **Martel vs. the Pie Bandits**: 3D shooting gallery for one to eight. Your phone is the blaster: point it at the screen to aim, press Fire, and dip it to reload and duck. Its screen shows your ammo. Three stages, each with a boss. Martel can be made to look like you.
 - **Pixel Panic**: five tiny retro games for one to eight, all aimed with the phone: marching bugs, matching gems, a ghost maze that goes dark, a meteor shower and a boss made of blocks. Highest score wins.
@@ -20,6 +21,8 @@ A party game console in the browser. Open it on a computer as the big screen and
 |---|---|
 | `index.html` | Lobby, phone controller and the first three party games |
 | `party.js` | Paint party, Noodle trails, Hot potato, Sofa soccer and Zombie fort |
+| `quack.js` | Who’s the Quack?: campus map, students, rules, computer players and the big screen |
+| `quackpad.js` | Who’s the Quack? on the phone: role, view, little jobs, map and voting |
 | `net.js` | Connects phones to the big screen (WebRTC, introduced by the free PeerJS service) |
 | `tunes.js` | Music and sound effects, played live from notes in the code |
 | `bang.js` | Martel vs. the Pie Bandits: rules, characters and stages |

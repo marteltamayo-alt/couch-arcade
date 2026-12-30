@@ -56,7 +56,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
 
   /* ---------- Noodle trails ---------- */
   const TC = 5, TW = (X1 - X0) / TC, TH = Math.ceil((Y1 - Y0) / TC), TR = 5;
-  const trails = { name: 'Noodle trails', how: 'Never touch a noodle. Jump when you are trapped. Outlast the rest.', btn: 'Jump', ctl: 'steer', bgc: '#17293a', hold: 1,
+  const trails = { name: 'Noodle trails', how: 'Never touch a noodle. Jump when trapped. Outlast the rest.', btn: 'Jump', ctl: 'steer', bgc: '#17293a', hold: 1,
     init(s) { s.round = 0; s.ps.forEach(p => p.score = 0); trails.next(s); },
     next(s) {
       s.round++; s.rt = 0; s.gap = 0; s.own = new Uint8Array(TW * TH); s.when = new Float32Array(TW * TH); s.lo ||= sheet(); s.hi ||= sheet(); for (const c of [s.lo, s.hi]) c.getContext('2d').clearRect(0, 0, W, H);
@@ -98,7 +98,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
 
   /* ---------- Hot potato ---------- */
   const TABLES = [[430, 300, 74], [1170, 300, 74], [800, 470, 92], [430, 640, 74], [1170, 640, 74]], HR = 3;
-  const potato = { name: 'Hot potato', how: 'Tag someone to pass the potato before it blows. Last one standing wins.', btn: 'Dash', ctl: 'stick', bgc: '#b9442f', hold: 1,
+  const potato = { name: 'Hot potato', how: 'Pass the potato before it blows. Last one standing wins.', btn: 'Dash', ctl: 'stick', bgc: '#b9442f', hold: 1,
     init(s) { s.round = 0; s.ps.forEach(p => p.score = 0); potato.next(s); },
     next(s) { s.round++; s.rt = 0; s.gap = 0; circleStart(s); s.ps.forEach(p => Object.assign(p, { out: 0, cd: 0, ds: 0, safe: 0, skill: rnd(.86, 1), w: rnd(0, 9) })); s.hot = []; s.wait = 1; },
     light(s) { const up = s.ps.filter(p => !p.out && !s.hot.some(h => h.p === p)), want = s.ps.filter(p => !p.out).length > 6 ? 3 : s.ps.filter(p => !p.out).length > 4 ? 2 : 1, pool = up.filter(p => !p.hk); while (s.hot.length < want && pool.length) { const p = pool.splice(Math.random() * pool.length | 0, 1)[0], T = rnd(7, 12); s.hot.push({ p, t: T, T, tick: 0 }); pop(s, 'Hot potato!', p.px, p.py - 90, SUN); say(s, 700, .2, 'square', .07, 350); } },
@@ -191,7 +191,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
   const inFort = (x, y) => Math.abs(x - KX) < HX + 22 && Math.abs(y - KY) < HY + 22;
   const TUR = [[-1, -1], [1, 1], [1, -1], [-1, 1]].map(([u, v]) => [KX + u * (HX - 4), KY + v * (HY - 4)]);
   const int = v => Math.max(0, Math.floor(+v || 0));
-  const fort = { name: 'Zombie fort', how: 'Hold the fort together. Spend your points on guns, walls and turrets.', btn: 'Fire', ctl: 'stick', bgc: '#24523f', hold: 1, aim: 1, acts: [['shop', 'Shop', 'B'], ['nade', 'Grenade', 'E'], ['mend', 'Mend wall', 'Q']], keys: 'WASD to move, mouse or space to fire, B for the shop',
+  const fort = { name: 'Zombie fort', how: 'Hold the fort. Spend points on guns, walls and turrets.', btn: 'Fire', ctl: 'stick', bgc: '#24523f', hold: 1, aim: 1, acts: [['shop', 'Shop', 'B'], ['nade', 'Grenade', 'E'], ['mend', 'Mend wall', 'Q']], keys: 'WASD to move, mouse or space to fire, B for the shop',
     init(s) { Object.assign(s, { lv: 0, ph: 'wave', wl: 0, tn: 0, tl: 0, zl: 0, keep: KEEP[0], seg: SEGS.map(() => WALLS[0][1]), zs: [], bs: [], mines: [], coins: [], zaps: [], tc: [0, 0, 0, 0], ta: [0, 0, 0, 0], zc: 0, sn: 0, hurt: 0 }); s.ps.forEach((p, i) => { const a = i / s.ps.length * TAU + .4; Object.assign(p, { px: KX + Math.cos(a) * 175, py: KY + Math.sin(a) * 112, a, vx: 0, vy: 0, pts: 0, gun: 0, arm: 0, hp: 100, down: 0, cd: 0, kills: 0, post: a, w: rnd(0, 9), rdy: 0, bt: 0, hit: 0, nc: 0, mc: 0 }); }); fort.wave(s); },
     wave(s) {
       s.lv++; s.ph = 'wave'; s.nades ||= []; s.wt = 0; s.ps.forEach(p => { p.rdy = 0; }); const L = s.lv, n = s.ps.length / 4, q = [], N = Math.round((8 + L * 3.5) * n * (s.live ? 1 : .7));

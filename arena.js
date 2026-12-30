@@ -361,5 +361,6 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
   // Martel vs. the Pie Bandits lives in its own file and borrows the toolbox above.
   const more = self.BangGame ? { bang: self.BangGame({ W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, seeded, sound, load, ready3: () => R || bad, render, bar, INK, SUN,
     kit: () => ({ T, puffy, ball, tube, cone, toy, inked, join, smile, soft, heart, cloudy, many, drift, drawn, dot, lie, cover, sky, puffs, pool, paintMat, PALM, COL, TAU, INK, SUN, LINE, BLUSH, lerp, seeded, rnd, clamp, calm }) }) } : {};
+  if (self.PixelGame && more.bang) more.pixel = self.PixelGame({ W, H, rnd, clamp, COL, label, calm, sound, calib: more.bang.calib, SUN });
   return { ...more, turbo, planes };
 };

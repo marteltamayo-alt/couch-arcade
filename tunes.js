@@ -17,6 +17,14 @@ const Tunes = ({ ctx, muted, quiet }) => {
     silly: { bpm: 126, swing: .14, lead: 'marimba', bass: 'boom', comp: 'pluck', vol: 1, chords: 'F F Bb C F Dm Gm C  Bb F C F Bb F C F', notes: 'C5 . F5 . A5 . F5 . | A5 G5 F5 . C5 . . . | Bb4 . D5 . F5 . D5 . | E5 D5 C5 . G4 . . . | A4 C5 F5 . A5 . C6 . | A5 . F5 . D5 . . . | G5 . Bb5 . G5 . D5 . | E5 . G5 . C5 . . . | D5 . F5 . Bb5 - F5 . | C5 . F5 . A5 - F5 . | G5 . E5 . C5 . E5 . | F5 A5 C6 . A5 . . . | Bb5 A5 G5 . F5 . D5 . | C5 . F5 . A5 . F5 . | E5 G5 Bb5 . G5 . E5 . | F5 . C5 . F5 . . .', drums: ['k.h.s.h.k.h.s.hh', 'k.h.s.h.k.bbs.bb'] },
     cruise: { bpm: 98, lead: 'soft', bass: 'pulse', comp: 'arp', pad: 1, vol: .8, chords: 'Am7 Fmaj7 C G Am7 Fmaj7 Dm7 G  Fmaj7 G Em7 Am7 Dm7 Fmaj7 G Am7', notes: 'E5 - - - G5 - E5 - | C5 - - - A4 - - - | G4 - C5 - E5 - - - | D5 - - - B4 - - . | E5 - - - A5 - G5 - | A5 - E5 - C5 - - - | D5 - F5 - A5 - F5 - | G5 - - - D5 - - . | A5 - - - C6 - A5 - | B5 - G5 - D5 - - - | G5 - E5 - B4 - - - | C5 - E5 - G5 - - . | F5 - - - D5 - A4 - | C5 - E5 - A5 - - - | G5 - D5 - B4 - D5 - | A4 - - - . . . .', drums: ['k...s..hk.k.s.h.', 'k...s..hk.k.s.hh'] },
   };
+  // Pixel Panic: the same notes-in-code songs, played on plain square waves like an old game console
+  Object.assign(SONGS, {
+    pxswarm: { bpm: 144, lead: 'chip', bass: 'drive', comp: 'chirp', vol: .95, chords: 'Am Am F G Am Am F E  C G Am F C G E Am', notes: 'A4 A4 E5 - D5 C5 E5 - | A5 - E5 - C5 - A4 - | F5 F5 C5 - A4 C5 F5 - | G5 - D5 - B4 - G4 - | A4 A4 E5 - D5 C5 E5 - | C5 E5 A5 - E5 - C5 - | F5 A5 C6 - A5 - F5 - | E5 - G#5 - B5 - - . | C6 - G5 - E5 - G5 - | B5 - G5 - D5 - G5 - | A5 - E5 - C5 - E5 - | F5 - A5 - C6 - A5 - | G5 E5 C5 - E5 G5 C6 - | D5 G5 B5 - G5 - D5 - | G#5 - E5 - B4 - E5 - | A5 - - - A4 - . .', drums: ['k.h.s.h.k.h.s.h.', 'k.h.s.hkk.hks.ss'] },
+    pxgem: { bpm: 136, swing: .1, lead: 'chip', bass: 'bounce', comp: 'chirp', vol: .95, chords: 'C G Am F C G F G  F G C Am F G C C', notes: 'G5 . E5 G5 C6 . G5 . | D5 . G5 . B5 A5 G5 . | E5 . A5 . C6 . A5 E5 | F5 . A5 . C6 - - . | G5 . E5 C5 E5 . G5 . | B5 . G5 D5 G5 . B5 . | A5 . F5 . C5 F5 A5 . | G5 - - . D5 E5 G5 . | A5 . C6 . A5 . F5 . | B5 . D6 . B5 . G5 . | C6 . G5 . E5 . G5 . | A5 . E5 . C5 . E5 . | F5 A5 C6 . A5 F5 C5 . | G5 B5 D6 . B5 G5 D5 . | E5 G5 C6 . G5 . E5 . | C5 - - . . . . .', drums: ['k..hs..hk.khs..h', 'k..hs..hk.khs.ss'] },
+    pxcat: { bpm: 122, swing: .16, lead: 'chip', bass: 'walk', comp: 'chirp', vol: .9, chords: 'Em Em Am B Em C Am B  G D Em C Am Em B Em', notes: 'E5 . G5 . B5 . G5 . | E5 D#5 E5 . B4 . . . | A4 . C5 . E5 . A5 . | F#5 . D#5 . B4 . . . | E5 . G5 . B5 . E6 . | C6 . G5 . E5 . C5 . | A5 . E5 . C5 . E5 . | D#5 . F#5 . B5 - - . | D5 . G5 . B5 . D6 . | A5 . F#5 . D5 . F#5 . | G5 . E5 . B4 . E5 . | C5 . E5 . G5 . C6 . | A5 . E5 . A5 . C6 . | B5 . G5 . E5 . B4 . | F#5 . D#5 . B4 . D#5 . | E5 . B4 . E4 . . .', drums: ['k..bh.h.k..bh.h.', 'k..bh.h.k.kbs.bb'] },
+    pxmeteor: { bpm: 156, lead: 'chip', bass: 'drive', comp: 'arp', vol: .9, chords: 'Dm Bb C Dm Dm Bb C A  F C Gm Dm Bb C A Dm', notes: 'D5 - A5 - F5 - A5 - | Bb5 - F5 - D5 - F5 - | C6 - G5 - E5 - G5 - | A5 - F5 - D5 - - . | D5 F5 A5 - D6 - A5 - | Bb5 - A5 F5 D5 - F5 - | G5 - E5 - C5 - E5 G5 | A5 - - - E5 - C#5 - | F5 - C5 - A5 - C6 - | G5 - E5 - C6 - G5 - | Bb5 - G5 - D5 - G5 - | A5 - F5 - A4 - D5 - | D6 - Bb5 - F5 - Bb5 - | C6 - G5 - E5 - G5 - | E5 - A5 - C#6 - A5 - | D6 - - - D5 - . .', drums: ['k.h.s.hkk.h.s.h.', 'k.h.s.hkk.hks.tt'] },
+    pxboss: { ...SONGS.boss, bpm: 170, lead: 'chip', comp: 'arp', vol: .95 },
+  });
   for (const s of Object.values(SONGS)) { s.ch = s.chords.trim().split(/\s+/).map(CH); s.bars = s.notes.split('|').map(b => b.trim().split(/\s+/)); }
   const JINGLES = { // [time, note, length, voice]
     clear: [[0, 'G4', .14], [.13, 'C5', .14], [.26, 'E5', .14], [.39, 'G5', .3], [.39, 'C5', .3], [.68, 'E5', .16], [.82, 'G5', .16], [.96, 'C6', .9], [.96, 'E5', .9], [.96, 'G5', .9], [.96, 'C4', .9]],
@@ -46,6 +54,8 @@ const Tunes = ({ ctx, muted, quiet }) => {
     soft(t, m, l, v) { const f = hz(m); tone(t, f, l + .12, v * .13, { type: 'square', a: .03, cut: 1700, cutTo: 700, vib: .006, hold: .6, wet: 1 }); tone(t, f, l + .12, v * .1, { type: 'triangle', a: .02, det: 7, hold: .6 }); },
     brass(t, m, l, v) { const f = hz(m); for (const d of [-6, 6]) tone(t, f, l * .96, v * .085, { type: 'sawtooth', a: .018, det: d, cut: 900 + f * 2.4, cutTo: 700 + f, hold: .7 }); tone(t, f / 2, l * .9, v * .05, { type: 'square', cut: 900, hold: .6 }); },
     square(t, m, l, v) { const f = hz(m); tone(t, f, l * .92, v * .1, { type: 'square', a: .006, cut: 3600, cutTo: 1500, hold: .55, wet: 1 }); tone(t, f * 2, .08, v * .04, { type: 'triangle' }); },
+    chip(t, m, l, v) { const f = hz(m); tone(t, f, l * .94, v * .085, { type: 'square', a: .003, hold: .7, vib: l > .3 ? .008 : 0, wet: 1 }); tone(t, f * 1.005, l * .8, v * .03, { type: 'square', hold: .5 }); },
+    chirp(t, m, l, v) { tone(t, hz(m), .09, v * .045, { type: 'square' }); },
     pizz(t, m, l, v) { const f = hz(m); tone(t, f, .24, v * .26, { type: 'triangle', wet: 1 }); tone(t, f, .12, v * .1, { type: 'sawtooth', cut: 2600, cutTo: 400 }); },
     pluck(t, m, l, v) { tone(t, hz(m), .16, v * .1, { type: 'triangle' }); tone(t, hz(m), .09, v * .035, { type: 'square', cut: 2400 }); },
     twang(t, m, l, v) { const f = hz(m); tone(t, f * 1.01, .22, v * .075, { type: 'sawtooth', to: f, cut: 3200, cutTo: 420, q: 3 }); },
@@ -109,6 +119,28 @@ const Tunes = ({ ctx, muted, quiet }) => {
     alarm(t) { for (const d of [0, .16]) tone(t + d, 740, .12, .1, F({ type: 'square', cut: 2200 })); },
     ko(t) { FX.boom(t); for (let i = 0; i < 8; i++) tone(t + .2 + i * .07, 1200 - i * 110, .1, .1, F({ type: 'triangle' })); },
     step(t) { tone(t, 120, .06, .1, F({ to: 70 })); },
+    // old game console noises
+    blip(t, r) { tone(t, 660 * r, .05, .075, F({ type: 'square' })); tone(t + .045, 990 * r, .08, .075, F({ type: 'square' })); },
+    bit(t, r) { chirp(t, 900 * r, 140, .13, .1, 'square'); hiss(t, .1, .16, F({ type: 'lowpass', f: 3600, to: 500 })); },
+    tick(t) { tone(t, 210, .03, .07, F({ type: 'square' })); },
+    march(t, r) { tone(t, 82 * r, .08, .16, F({ type: 'square', cut: 700 })); },
+    drop(t) { chirp(t, 1300, 420, .22, .045, 'square'); },
+    dive(t) { for (let i = 0; i < 5; i++) chirp(t + i * .07, 1100 - i * 120, 700 - i * 90, .06, .06, 'square'); },
+    power(t) { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(t + i * .055, f, .09, .08, F({ type: 'square' }))); },
+    crunch(t, r) { hiss(t, .09, .2, F({ type: 'lowpass', f: 3000 * r, to: 400 })); chirp(t, 420 * r, 900 * r, .07, .07, 'square'); },
+    munch(t, r) { chirp(t, 300 * r, 620 * r, .05, .05, 'triangle'); },
+    down(t) { [784, 587, 440, 330].forEach((f, i) => tone(t + i * .06, f, .07, .07, F({ type: 'square' }))); },
+    meow(t) { tone(t, 620, .16, .13, F({ type: 'sawtooth', to: 980, cut: 1700, q: 6, a: .03 })); tone(t + .15, 980, .3, .13, F({ type: 'sawtooth', to: 420, cut: 1900, cutTo: 700, q: 6 })); },
+    boo(t) { chirp(t, 420, 1150, .12, .1, 'square'); chirp(t + .1, 1150, 260, .2, .08, 'square'); },
+    boom8(t, r) { hiss(t, .34, .36, F({ type: 'lowpass', f: 2200 * r, to: 120 })); tone(t, 150 * r, .3, .22, F({ type: 'square', to: 36, cut: 900 })); },
+    hurt(t, r) { chirp(t, 300 * r, 760 * r, .07, .12, 'square'); chirp(t + .06, 760 * r, 240 * r, .1, .1, 'square'); },
+    saucer(t) { for (let i = 0; i < 6; i++) chirp(t + i * .11, i % 2 ? 620 : 880, i % 2 ? 880 : 620, .11, .05, 'square'); },
+    cart(t) { hiss(t, .06, .2, F({ type: 'bandpass', f: 900, q: 1 })); tone(t + .3, 130, .08, .22, F({ type: 'square', cut: 800 })); hiss(t + .3, .05, .2, F({ f: 3000 })); tone(t + .5, 988, .08, .08, F({ type: 'square' })); tone(t + .58, 1319, .3, .08, F({ type: 'square' })); },
+    zapped(t) { for (let i = 0; i < 7; i++) tone(t + i * .035, i % 2 ? 180 : 540, .035, .11, F({ type: 'square' })); chirp(t + .25, 500, 90, .25, .1, 'square'); },
+    zap8(t, r) { chirp(t, 1500 * r, 240 * r, .1, .1, 'square'); },
+    beam8(t, r) { chirp(t, 700 * r, 90, .24, .13, 'square'); hiss(t, .16, .14, F({ type: 'lowpass', f: 3500, to: 500 })); },
+    turbo8(t, r) { chirp(t, 1900 * r, 700 * r, .045, .08, 'square'); },
+    mega8(t) { FX.boom8(t, 1.3); chirp(t, 240, 1200, .2, .09, 'square'); },
     pick(t) { tone(t, 660, .1, .14, F({ type: 'triangle' })); tone(t + .07, 990, .16, .12, F({ type: 'triangle' })); },
   };
   function fx(k, r = 1, v = 1) { const a = running(); if (!a || muted()) return; if (JINGLES[k]) return jingle(k); if (!FX[k]) return; const old = fxb; if (v !== 1) { fxb = a.createGain(); fxb.gain.value = v; fxb.connect(old); } FX[k](a.currentTime + .005, r); fxb = old; }

@@ -110,10 +110,11 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 #bgo{background:#ffc917;color:#1d1a16}
 #pgo{min-height:56px;font-size:20px}#pgo:disabled{opacity:.75}
 #psteps{margin:0;padding:14px 16px 14px 36px;background:#fff;color:#1d1a16;border-radius:16px;display:grid;gap:8px;font-size:16px;line-height:1.4;text-align:left}
+.ver{font-size:13px;font-weight:600;line-height:1.3;opacity:.85}#lobby h1{margin-right:4px}#lobby .ver{margin-right:auto;align-self:end;padding-bottom:6px;white-space:nowrap}
 </style><link rel="stylesheet" href="drive.css?v=3"></head><body>
 
 <main id="lobby" hidden>
- <header><h1>Martel's Arcade</h1>
+ <header><h1>Martel's Arcade</h1><small class="ver"></small>
   <button class="lite" id="bkb">Play with keyboard</button>
   <button class="lite" id="bsnd">Sound: on</button>
   <button class="lite" id="bmus">Music: on</button>
@@ -153,9 +154,10 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
   <button class="lite" id="papp" hidden>Put it on your Home Screen</button>
   <ol id="psteps" hidden><li>Tap the Share button, the square with an arrow pointing up. If you don’t see it, tap the three dots first.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>, then open Martel's Arcade from its new icon.</li></ol>
   <button class="bare" id="toscreen" style="justify-self:start;padding:0">Use this device as the big screen</button>
+  <small class="ver"></small>
  </section>
- <section id="ppick" hidden><h2>Pick a game</h2><div id="pgames"></div></section>
- <section id="pwait" hidden><h2 id="pwt"></h2><p id="pws"></p></section>
+ <section id="ppick" hidden><h2>Pick a game</h2><div id="pgames"></div><small class="ver"></small></section>
+ <section id="pwait" hidden><h2 id="pwt"></h2><p id="pws"></p><small class="ver"></small></section>
  <section id="pover" hidden><div class="big" id="prank"></div><p id="pors"></p><div id="pohost" class="row"><button id="pagain">Play again</button><button class="lite" id="ptomenu">Pick another game</button></div></section>
  <section id="pshop" hidden><div id="pshead"><h2>Shop</h2><b id="pspts"></b></div><div id="pitems"></div><button id="pgo" data-k="go">Ready</button></section>
  <div id="gun" hidden></div>
@@ -168,7 +170,7 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 </main>
 
 <script src="peerjs.min.js"></script><script src="qrcode.js"></script><script src="net.js?v=2"></script>
-<script src="drive.js?v=3"></script><script src="party.js?v=5"></script><script src="tunes.js?v=3"></script><script src="bang.js?v=4"></script><script src="pixel.js?v=1"></script><script src="buzz.js?v=1"></script><script src="blaster.js?v=5"></script><script src="tennis.js?v=2"></script><script src="racket.js?v=2"></script><script src="arena.js?v=5"></script>
+<script src="drive.js?v=3"></script><script src="party.js?v=5"></script><script src="tunes.js?v=3"></script><script src="bang.js?v=4"></script><script src="pixel.js?v=1"></script><script src="buzz.js?v=1"></script><script src="blaster.js?v=5"></script><script src="tennis.js?v=3"></script><script src="racket.js?v=3"></script><script src="arena.js?v=5"></script>
 <script>{
 const $=i=>document.getElementById(i),TAU=Math.PI*2,W=1600,H=900;
 const rnd=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>v<a?a:v>b?b:v,num=v=>Number.isFinite(v)?v:0;
@@ -372,7 +374,7 @@ let kbHk=0,hk=0;
 
 /* ---------- big screen ---------- */
 // Phones and the big screen tell each other which version they run. The older one loads the new version by itself.
-const VER=10;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
+const VER=11,DAY='30 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+VER+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.reload()};
 let role=null,room=null,me=null,st='menu',match=null,cnt=0,endAt=0,lastG='kart',code='';
 const seats=new Map(),wins=new Map();
 const demos={},due={};let turnD=0;

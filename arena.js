@@ -11,7 +11,7 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
   let T = null, R = null, gl = null, bad = false, busy = null, world = null, q = 1, slow = 0, lastT = 0;
   const load = () => busy || (busy = three().then(() => { T = THREE; gl = document.createElement('canvas'); R = new T.WebGLRenderer({ canvas: gl, antialias: true, powerPreference: 'high-performance' }); R.setPixelRatio(1); R.autoClear = false; }).catch(() => { R = null; bad = true; busy = null; }));
   const rects = n => { const [a, b] = n < 2 ? [1, 1] : n < 3 ? [2, 1] : n < 5 ? [2, 2] : n < 7 ? [3, 2] : [4, 2]; return Array.from({ length: a * b }, (_, i) => [i % a * W / a, Math.floor(i / a) * H / b, W / a, H / b]); };
-  const watchers = s => { const l = s.ps.filter(p => !p.bot); return l.length ? l.slice(0, 8) : s.ps.slice(0, 1); };
+  const watchers = s => { if (s.one) return [s.ps[0]]; const l = s.ps.filter(p => !p.bot); return l.length ? l.slice(0, 8) : s.ps.slice(0, 1); };
   // Join simple shapes into one mesh. A part is [shape, colour, place, turn, stretch].
   function join(parts) {
     const P = [], N = [], C = [], m = new T.Matrix4(), nm = new T.Matrix3(), v = new T.Vector3(), e = new T.Euler(), k = new T.Quaternion(), o = new T.Color();
@@ -358,5 +358,8 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
         const k = cam.first ? 1 : Math.min(1, dt * 4.5); cam.ya = cam.first ? p.yaw : cam.ya + adiff(p.yaw, cam.ya) * k; cam.pi = cam.first ? p.pit : lerp(cam.pi, p.pit, k); cam.bo = lerp(cam.bo || 0, p.dash > 0 ? 1 : 0, Math.min(1, dt * 4)); cam.fov = (asp > 2.5 ? 46 : asp > 1.2 ? 58 : 66) + (calm ? 0 : cam.bo * 11); const c = Math.cos(cam.pi * .8), D = 28 + cam.bo * 4; let y = p.Y - Math.sin(cam.pi * .8) * D + 7.5; const x = p.X - Math.cos(cam.ya) * c * D, z = p.Z - Math.sin(cam.ya) * c * D; y = Math.max(y, Math.max(0, ground(x, z)) + 4); cam.position.set(x, y, z); for (const o of fl) o.G.visible = o.vis && (o.p === p || o.G.position.distanceTo(cam.position) > 13); cam.up.set(0, 1, 0); cam.lookAt(p.X + Math.cos(cam.ya) * c * 40, p.Y + Math.sin(cam.pi) * 40 + 3, p.Z + Math.sin(cam.ya) * c * 40); if (!calm) cam.rotateZ(-p.roll * .22); dome.position.copy(cam.position);
       } };
     } };
-  return { turbo, planes };
+  // Martel vs. the Pie Bandits lives in its own file and borrows the toolbox above.
+  const more = self.BangGame ? { bang: self.BangGame({ W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, seeded, sound, load, ready3: () => R || bad, render, bar, INK, SUN,
+    kit: () => ({ T, puffy, ball, tube, cone, toy, inked, join, smile, soft, heart, cloudy, many, drift, drawn, dot, lie, cover, sky, puffs, pool, paintMat, PALM, COL, TAU, INK, SUN, LINE, BLUSH, lerp, seeded, rnd, clamp, calm }) }) } : {};
+  return { ...more, turbo, planes };
 };

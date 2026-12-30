@@ -61,6 +61,7 @@ const Tennis = K => {
   }
   // A swing arrives from a phone, the keyboard or the computer player. lag is how long it took to get here.
   function swing(s, p, w) {
+    p.still = p.idle = 0;
     if (s.ph === 'serve' && s.ps[s.sv] === p) { if (!p.tossed) return s.pt > .5 && toss(s, p); const t = s.t - p.tossed, off = t - (w.lag || 0) - s.up; if (t < (w.live ? .45 : .3)) return; return hitServe(s, p, off, w.pw, w.aim); }
     if (!p.anim) sound(s, 'sw' + p.i, .15, 'swing', .8 + w.pw * .4); if (s.ph !== 'rally' || !p.hit || p.do) { if (!w.live) p.anim ||= { k: 'fh', t: -.1, y: 2.2, dry: 1 }; return; }
     const off = s.t - (w.lag || 0) - p.hit; if (off < -EARLY) { if (!w.live) p.anim ||= { k: p.fh ? 'fh' : 'bh', t: -.1, y: 2.2, dry: 1 }; return; }
@@ -86,12 +87,12 @@ const Tennis = K => {
         if (!p.bot) p.v = RUN * (p.hk ? 2 : 1); if (p.msg && (p.msg.l -= dt) < 0) p.msg = null; if (p.anim && (p.anim.t += dt) > .62) p.anim = null;
         const w = p.sw; p.sw = null; if (w && !auto(p)) swing(s, p, w); else if (p.tap && !auto(p)) swing(s, p, { pw: .74, lift: p.byMouse ? 0 : -p.y, aim: p.byMouse ? p.ax : p.x * .85, dir: 0, lag: 0 });
         // server
-        if (s.ph === 'serve' && s.ps[s.sv] === p) { const t = s.t - p.tossed; if (!p.tossed) { if (auto(p) ? s.pt > p.bw : p.hk ? 0 : s.pt > 25) toss(s, p); } else if (auto(p) || p.idle) { if (p.boff === undefined || p.bs !== p.tossed) { p.bs = p.tossed; p.so = rnd(-1, 1) * p.r.off * .3; } if (t >= s.up + p.so) { p.idle = 0; hitServe(s, p, p.so, lerp(.3, .85, p.r.pw), p.r.smart > .5 ? (Math.random() < .5 ? -.8 : .8) : 0); } } else if (t > 1.14) { p.tossed = 0; s.pt = .2; if (s.live) tell(p, 'Swing at the top!'); if ((p.nt = (p.nt || 0) + 1) > 2) { p.nt = 0; toss(s, p); p.idle = 1; } } }
+        if (s.ph === 'serve' && s.ps[s.sv] === p) { const t = s.t - p.tossed; if (!p.tossed) { if (auto(p)) { if (s.pt > p.bw) toss(s, p); } else if (s.pt > (p.still ? 5 : 14)) { toss(s, p); p.idle = 1; p.still = 1; } } else if (auto(p) || p.idle) { if (p.boff === undefined || p.bs !== p.tossed) { p.bs = p.tossed; p.so = rnd(-1, 1) * p.r.off * .3; } if (t >= s.up + p.so) { p.idle = 0; hitServe(s, p, p.so, lerp(.3, .85, p.r.pw), p.r.smart > .5 ? (Math.random() < .5 ? -.8 : .8) : 0); } } else if (t > 1.14) { p.tossed = 0; s.pt = .2; if (s.live) tell(p, 'Swing at the top!'); if ((p.nt = (p.nt || 0) + 1) > 2) { p.nt = 0; toss(s, p); p.idle = 1; } } }
       }
       if (s.ph === 'rally') for (const p of s.ps) if (p.hit) {
         if (p.do) { if (s.t >= p.do.at) { strike(s, p); break; } }
         else if (auto(p)) { if (!p.whiff && s.t >= p.hit + p.boff) { const r = p.r, o = other(s, p), away = o.X * p.sd > 0 ? -1 : 1, lob = Math.abs(o.Z) < 18 && Math.random() < r.smart; p.do = { pw: clamp(r.pw + rnd(-.18, .15), .1, 1), aim: clamp(lerp(rnd(-.8, .8), away * rnd(.6, 1.02), Math.random() < r.smart ? 1 : 0), -1.03, 1.03), lift: lob ? 1 : Math.random() < .05 + r.smart * .05 ? -1 : 0, off: Math.abs(p.boff) < .05 && Math.random() > r.smart * .4 ? .07 : p.boff }; if (lob || p.do.lift) p.do.pw = Math.min(p.do.pw, .6); strike(s, p); break; } else if (p.whiff && s.t > p.hit - .02 && !p.anim) p.anim = { k: p.fh ? 'fh' : 'bh', t: -.06, y: 3.4, dry: 1 }; }
-        else if (p.hk && s.t >= p.hit) { p.do = { pw: 1, off: 0, aim: 0, lift: 0 }; strike(s, p); break; }
+        else if (p.hk && s.rally < 24 && s.t >= p.hit) { p.do = { pw: 1, off: 0, aim: 0, lift: 0 }; strike(s, p); break; }
         else if (p.pend && s.t >= p.hit + .03) { p.do = { ...p.pend, off: 0, at: s.t }; strike(s, p); break; }
         else if (s.t > p.hit + LATE + .1) { p.hit = null; }
       }
@@ -138,7 +139,7 @@ const Tennis = K => {
       const man = p => { const a = P(p.X, 2.4, p.Z); buddy(c, a[0], a[1], 2.1 * a[2], p.ci, {}); }, far = other(s, me), B = s.ball, ball = () => { const a = P(B.x, 0, B.z), b = P(B.x, B.y, B.z); c.fillStyle = '#0000003a'; c.beginPath(); c.ellipse(a[0], a[1], .5 * a[2], .2 * a[2], 0, 0, TAU); c.fill(); c.fillStyle = B.fire ? '#ff9a3d' : '#d6f04a'; c.beginPath(); c.arc(b[0], b[1], .5 * b[2], 0, TAU); c.fill(); };
       man(far); if (B.z * f < 0) ball(); const a = P(-CX - 2, NET, 0), b = P(CX + 2, 0, 0), l = Math.min(a[0], b[0]); c.fillStyle = '#ffffff70'; c.fillRect(l, a[1], Math.abs(b[0] - a[0]), b[1] - a[1]); c.fillStyle = '#fff'; c.fillRect(l, a[1], Math.abs(b[0] - a[0]), 7); if (B.z * f >= 0) ball(); man(me);
     },
-    RIVALS, serve, plan, swing, toss, shoot, tossY, won
+    RIVALS, serve, plan, hit: swing, toss, shoot, tossY, won
   };
   const proj = (x, y, z) => { const d = Math.max(4, 54 - z), k = 900 / d; return [W / 2 + x * k, 250 + (13 - y) * k * .95, k]; };
   function star(c, x, y, r, col) { c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r * .5 : r; c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } c.closePath(); c.lineJoin = 'round'; c.lineWidth = 7; c.strokeStyle = INK; c.stroke(); c.fillStyle = col; c.fill(); }

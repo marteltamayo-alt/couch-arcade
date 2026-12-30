@@ -12,7 +12,8 @@ const Net = (() => {
   const tell = () => { const p = peers(); peerFns.forEach(f => f({ peers: p })); };
   const setUp = v => { if (up !== v) { up = v; upFns.forEach(f => f(v)); } };
   const sendTo = (c, m) => { try { if (c.link.open) c.link.send(m); } catch {} };
-  const flush = () => { sendT = 0; lastSend = performance.now(); for (const c of conns.values()) sendTo(c, { d: mine }); };
+  let sentJ = '';
+  const flush = () => { sendT = 0; const j = JSON.stringify(mine); if (j === sentJ) return; sentJ = j; lastSend = performance.now(); for (const c of conns.values()) sendTo(c, { d: mine }); };
   const queue = () => { if (!sendT) sendT = setTimeout(flush, Math.max(0, 16 - (performance.now() - lastSend))); };
   const drop = c => { if (conns.get(c.key) === c) { conns.delete(c.key); tell(); if (mode === 'join') setUp(false); } try { c.link.close(); } catch {} };
 

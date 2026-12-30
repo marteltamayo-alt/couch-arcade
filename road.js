@@ -53,10 +53,10 @@ const Road = (() => {
   /* ---------- geometry helpers ---------- */
   // Joins geometries into one, painting each part with its own vertex colour.
   function join(parts) {
-    let n = 0; const L = parts.map(([g, c]) => { const q = g.index ? g.toNonIndexed() : g; n += q.attributes.position.count; return [q, new T.Color(c)]; });
+    let n = 0; const I = [], L = parts.map(([g, c]) => { const k = g.index ? g.index.count : g.attributes.position.count; for (let i = 0; i < k; i++) I.push(n + (g.index ? g.index.getX(i) : i)); n += g.attributes.position.count; return [g, new T.Color(c)]; });
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
     for (const [g, c] of L) { P.set(g.attributes.position.array, o * 3); N.set(g.attributes.normal.array, o * 3); for (let i = 0; i < g.attributes.position.count; i++) { C[(o + i) * 3] = c.r; C[(o + i) * 3 + 1] = c.g; C[(o + i) * 3 + 2] = c.b; } o += g.attributes.position.count; }
-    const r = new T.BufferGeometry(); r.setAttribute('position', new T.BufferAttribute(P, 3)); r.setAttribute('normal', new T.BufferAttribute(N, 3)); r.setAttribute('color', new T.BufferAttribute(C, 3)); return r;
+    const r = new T.BufferGeometry(); r.setAttribute('position', new T.BufferAttribute(P, 3)); r.setAttribute('normal', new T.BufferAttribute(N, 3)); r.setAttribute('color', new T.BufferAttribute(C, 3)); r.setIndex(I); return r;
   }
   const box = (w, h, d, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const g = new T.BoxGeometry(w, h, d); g.rotateX(rx); g.rotateY(ry); g.rotateZ(rz); g.translate(x, y, z); return g; };
   const cyl = (r, l, x, y, z, seg = 14) => { const g = new T.CylinderGeometry(r, r, l, seg); g.rotateZ(Math.PI / 2); g.translate(x, y, z); return g; };
@@ -473,7 +473,7 @@ const Road = (() => {
     { let n = 0, t = 0; const el = q('.chips'); el.style.pointerEvents = 'auto'; el.onclick = () => { const w = performance.now(); n = w - t < 700 ? n + 1 : 1; t = w; if (n === 5) { n = 0; opts.secret?.(); } }; }
     state('load'); size(); Drive.panel(root, '<h2>Building the road…</h2><p>This takes a few seconds the first time.</p>', cmd, 1); status(1);
     setTimeout(() => { if (closed) return; try {
-      R = new T.WebGLRenderer({ canvas: gl, antialias: !opts.phone || (devicePixelRatio || 1) < 2, powerPreference: 'high-performance' }); R.autoClear = false; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.type = T.PCFSoftShadowMap; world = new World(R, opts.phone); const s = world.sun.shadow; s.mapSize.set(2048, 2048); Object.assign(s.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 260 }); s.bias = -.0006; s.normalBias = .06; shadows(); pit = new Cockpit(world); size();
+      R = new T.WebGLRenderer({ canvas: gl, antialias: !opts.phone || (devicePixelRatio || 1) < 2, powerPreference: 'high-performance' }); R.autoClear = false; R.debug.checkShaderErrors = false; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.05; R.shadowMap.type = T.PCFSoftShadowMap; world = new World(R, opts.phone); const s = world.sun.shadow; s.mapSize.set(2048, 2048); Object.assign(s.camera, { left: -75, right: 75, top: 75, bottom: -75, near: 1, far: 260 }); s.bias = -.0006; s.normalBias = .06; shadows(); pit = new Cockpit(world); size();
       gl.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!closed) api.close(true); });
       mode = 'endless'; begin(); G.v = 30; pit.theme(); draw(0); G.v = 0; if (set.time === 'auto') for (const k of ['day']) { const o = world.th; world.theme(k); world.theme(o); } menu(); last = performance.now(); raf = requestAnimationFrame(loop);
     } catch (e) { console.error(e); if (!closed) { Drive.panel(root, `<h2>This device can’t show 3D</h2><p>Open road needs WebGL. Try Chrome or Safari with hardware acceleration switched on.</p><div class="row">${Drive.btn('exit', 'Back')}</div>`, cmd, 1); } } }, 60);

@@ -16,7 +16,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
   /* ---------- Paint party ---------- */
   const PC = 10, PW = (X1 - X0) / PC, PH = Math.floor((Y1 - Y0) / PC), PTIME = 60;
   const paint = { name: 'Paint party', how: 'Cover the floor in your colour. Splat to blast rivals. Most paint wins.', btn: 'Splat', ctl: 'stick', bgc: '#c9682c', hold: 1,
-    init(s) { s.g2 = new Int8Array(PW * PH).fill(-1); s.cv = sheet(); s.pc = s.cv.getContext('2d'); s.gift = null; s.gt = 5; circleStart(s); s.ps.forEach((p, i) => Object.assign(p, { i, own: 0, ch: .4, daze: 0, big: 0, fast: 0, was: p.ci, tx: p.px, ty: p.py, tT: 0, skill: rnd(.8, 1) })); s.ps.forEach(p => paint.dab(s, p, p.px, p.py, 60)); },
+    init(s) { s.g2 = new Int8Array(PW * PH).fill(-1); s.cv = sheet(); s.pc = s.cv.getContext('2d'); s.pc.beginPath(); s.pc.roundRect(X0, Y0, X1 - X0, Y1 - Y0, 6); s.pc.clip(); s.gift = null; s.gt = 5; circleStart(s); s.ps.forEach((p, i) => Object.assign(p, { i, own: 0, ch: .4, daze: 0, big: 0, fast: 0, was: p.ci, tx: p.px, ty: p.py, tT: 0, skill: rnd(.8, 1) })); s.ps.forEach(p => paint.dab(s, p, p.px, p.py, 60)); },
     dab(s, p, x, y, r) {
       const c = s.pc; c.fillStyle = COL[p.ci][0]; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill();
       const a = Math.max(0, Math.floor((x - r - X0) / PC)), b = Math.min(PW - 1, Math.floor((x + r - X0) / PC)), t = Math.max(0, Math.floor((y - r - Y0) / PC)), u = Math.min(PH - 1, Math.floor((y + r - Y0) / PC));
@@ -48,7 +48,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
       rr(c, X0 - 14, Y0 + 2, X1 - X0 + 22, Y1 - Y0 + 14, 14, '#8f4316'); rr(c, X0 - 8, Y0 - 8, X1 - X0 + 16, Y1 - Y0 + 16, 12, '#e6ddcb'); rr(c, X0, Y0, X1 - X0, Y1 - Y0, 6, '#fbf6ea'); c.strokeStyle = '#ece3d0'; c.lineWidth = 5; c.beginPath(); for (const x of [425, 800, 1175]) { c.moveTo(x, Y0); c.lineTo(x, Y1); } c.moveTo(X0, 470); c.lineTo(X1, 470); c.stroke();
     },
     draw(c, s) {
-      c.save(); c.beginPath(); c.roundRect(X0, Y0, X1 - X0, Y1 - Y0, 6); c.clip(); c.drawImage(s.cv, 0, 0); c.restore();
+      c.drawImage(s.cv, X0, Y0, X1 - X0, Y1 - Y0, X0, Y0, X1 - X0, Y1 - Y0);
       if (s.gift) { const g = s.gift, b = Math.sin(s.t * 5) * 4; c.fillStyle = '#0002'; c.beginPath(); c.ellipse(g.x, g.y + 34, 26, 8, 0, 0, TAU); c.fill(); c.save(); c.translate(g.x, g.y + b); rr(c, -26, -20, 52, 46, 8, INK); rr(c, -21, -15, 42, 36, 5, SUN); if (g.k === 'big') { c.rotate(.6); rr(c, -5, -34, 10, 36, 4, '#8f4316'); rr(c, -13, 0, 26, 9, 3, INK); rr(c, -11, 8, 22, 15, 4, '#f0443a'); } else { c.fillStyle = INK; c.beginPath(); c.moveTo(6, -14); c.lineTo(-12, 6); c.lineTo(-1, 6); c.lineTo(-6, 20); c.lineTo(12, -2); c.lineTo(1, -2); c.closePath(); c.fill(); } c.restore(); }
       for (const p of by(s, (a, b) => a.py - b.py)) { feet(c, p); buddy(c, p.px, p.py - 4, 34, p.ci, { lx: Math.cos(p.a), ly: Math.sin(p.a), ko: p.daze > 0, happy: p.big || p.fast }); name(c, p, 66); }
       if (s.live) { const l = Math.max(0, Math.ceil(PTIME - s.t)); if (l < 11) label(c, String(l), W / 2, 200, 110, SUN); else label(c, l + ' s', W / 2, H - 20, 28); }
@@ -59,7 +59,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
   const trails = { name: 'Noodle trails', how: 'Never touch a noodle. Jump when trapped. Outlast the rest.', btn: 'Jump', ctl: 'steer', bgc: '#17293a', hold: 1,
     init(s) { s.round = 0; s.ps.forEach(p => p.score = 0); trails.next(s); },
     next(s) {
-      s.round++; s.rt = 0; s.gap = 0; s.own = new Uint8Array(TW * TH); s.when = new Float32Array(TW * TH); s.lo ||= sheet(); s.hi ||= sheet(); for (const c of [s.lo, s.hi]) c.getContext('2d').clearRect(0, 0, W, H);
+      s.round++; s.rt = 0; s.gap = 0; s.tie = 0; s.own = new Uint8Array(TW * TH); s.when = new Float32Array(TW * TH); s.lo ||= sheet(); s.hi ||= sheet(); for (const c of [s.lo, s.hi]) c.getContext('2d').clearRect(0, 0, W, H);
       const n = s.ps.length, off = rnd(0, TAU); s.ps.forEach((p, i) => { const a = off + i / n * TAU; Object.assign(p, { i, px: 800 + Math.cos(a) * 470, py: 470 + Math.sin(a) * 230, a: a + Math.PI + rnd(-.7, .7), out: 0, air: 0, cd: 1.2, hole: rnd(1.5, 2.6), st: 0, th: 0 }); });
     },
     cell: (s, x, y) => { const i = Math.floor((x - X0) / TC), j = Math.floor((y - Y0) / TC); return i < 0 || j < 0 || i >= TW || j >= TH ? -1 : j * TW + i; },
@@ -83,7 +83,8 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
         for (const [c, w, f] of [[L, 21, COL[p.ci][1]], [U, 13, COL[p.ci][0]]]) { c.strokeStyle = f; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(ox, oy); c.lineTo(p.px, p.py); c.stroke(); }
         for (let y = -7; y <= 7; y += TC) for (let x = -7; x <= 7; x += TC) if (x * x + y * y < 60) { const k = trails.cell(s, p.px + x, p.py + y); if (k >= 0 && !(s.own[k] && s.own[k] !== p.i + 1)) { s.own[k] = p.i + 1; s.when[k] = s.rt; } }
       }
-      const up = s.ps.filter(p => !p.out); if (up.length < 2) { s.gap = .01; if (up[0]) { up[0].score++; pop(s, up[0].nm + ' survives', 800, 330, SUN); say(s, 520, .4, 'triangle', .12, 1040); } }
+      const up = s.ps.filter(p => !p.out); if (up.length > 1 && up.every(p => p.hk) && (s.tie += dt) > 14) { s.gap = .01; for (const p of up) p.score++; pop(s, 'Draw!', 800, 330, SUN); }
+      if (up.length < 2) { s.gap = .01; if (up[0]) { up[0].score++; pop(s, up[0].nm + ' survives', 800, 330, SUN); say(s, 520, .4, 'triangle', .12, 1040); } }
     },
     rank: s => by(s, (a, b) => b.score - a.score || (a.out ? 1 : 0) - (b.out ? 1 : 0)), done: s => s.end,
     stat: (p, s) => (p.out ? 'Out until next round. ' : '') + p.score + (p.score === 1 ? ' point' : ' points') + ', round ' + s.round + '/' + TR, hud: p => p.score, ready: p => !p.out && !p.cd,
@@ -100,7 +101,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
   const TABLES = [[430, 300, 74], [1170, 300, 74], [800, 470, 92], [430, 640, 74], [1170, 640, 74]], HR = 3;
   const potato = { name: 'Hot potato', how: 'Pass the potato before it blows. Last one standing wins.', btn: 'Dash', ctl: 'stick', bgc: '#b9442f', hold: 1,
     init(s) { s.round = 0; s.ps.forEach(p => p.score = 0); potato.next(s); },
-    next(s) { s.round++; s.rt = 0; s.gap = 0; circleStart(s); s.ps.forEach(p => Object.assign(p, { out: 0, cd: 0, ds: 0, safe: 0, skill: rnd(.86, 1), w: rnd(0, 9) })); s.hot = []; s.wait = 1; },
+    next(s) { s.round++; s.rt = 0; s.gap = 0; s.tie = 0; circleStart(s); s.ps.forEach(p => Object.assign(p, { out: 0, cd: 0, ds: 0, safe: 0, skill: rnd(.86, 1), w: rnd(0, 9) })); s.hot = []; s.wait = 1; },
     light(s) { const up = s.ps.filter(p => !p.out && !s.hot.some(h => h.p === p)), want = s.ps.filter(p => !p.out).length > 6 ? 3 : s.ps.filter(p => !p.out).length > 4 ? 2 : 1, pool = up.filter(p => !p.hk); while (s.hot.length < want && pool.length) { const p = pool.splice(Math.random() * pool.length | 0, 1)[0], T = rnd(7, 12); s.hot.push({ p, t: T, T, tick: 0 }); pop(s, 'Hot potato!', p.px, p.py - 90, SUN); say(s, 700, .2, 'square', .07, 350); } },
     step(s, dt) { const n = humansOut(s) ? 3 : 1; for (let i = 0; i < n; i++) potato.move(s, dt); },
     move(s, dt) {
@@ -121,6 +122,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
       for (const h of s.hot) { h.t -= dt; if ((h.tick -= dt) < 0) { h.tick = clamp(h.t / h.T * .8, .09, .7); h.beat = 1; say(s, h.t < 3 ? 980 : 620, .05, 'square', .05); } h.beat = Math.max(0, (h.beat || 0) - dt * 6);
         if (h.t <= 0) { const p = h.p; h.done = 1; if (p.hk) continue; p.out = .01; burst(s, p.px, p.py, '#ff8a1e', 34, 560); burst(s, p.px, p.py, SUN, 20, 380); burst(s, p.px, p.py, '#5a4636', 14, 300); s.shake = .45; pop(s, 'Boom!', p.px, p.py - 60, SUN); say(s, 120, .6, 'sawtooth', .16, 30); for (const o of s.ps) if (!o.out) o.score++; s.wait = 1.1; } }
       s.hot = s.hot.filter(h => !h.done && !h.p.out); const left = s.ps.filter(p => !p.out);
+      if (!s.gap && left.length > 1 && left.every(p => p.hk) && (s.tie += dt) > 14) { s.gap = .01; s.hot = []; for (const p of left) p.score += 2; pop(s, 'Draw!', 800, 330, SUN); }
       if (!s.gap && left.length < 2) { s.gap = .01; s.hot = []; if (left[0]) { left[0].score += 2; pop(s, left[0].nm + ' wins the round', 800, 330, SUN); say(s, 520, .4, 'triangle', .12, 1040); } }
       if (s.gap) { s.gap += dt; if (s.gap > 2.1) { if (s.round >= HR) s.end = 1; else potato.next(s); } }
     },
@@ -209,6 +211,7 @@ const Party = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, burst, pop
       return L.map(([k, n, d, c]) => ({ k, n, d, c }));
     },
     pub: s => { const b = s.ph === 'shop'; return [s.wl, s.tn, s.tl, s.zl, s.mines.length, fort.broken(s) ? 1 : 0, b ? Math.max(0, Math.ceil(s.wt)) : 0, s.lv, b ? 1 : 0]; },
+    kick: o => { const g = GUNS[o?.[1]] || GUNS[0]; return [Math.max(.1, g[2]), g[2] > .2 ? 30 : 16]; },
     own: (p, s) => [Math.floor(p.pts), p.gun, p.arm, p.rdy ? 1 : 0, p.down || p.nc > 0 ? 0 : 1, s && !p.down && fort.near(s, p) >= 0 ? 1 : 0],
     // the damaged wall piece within reach, or -1
     near(s, p) { const m = WALLS[s.wl][1]; let b = -1, q = 105; SEGS.forEach((g, i) => { if (s.seg[i] >= m - 1) return; const d = hyp(Math.max(0, Math.abs(p.px - g.x) - g.w / 2), Math.max(0, Math.abs(p.py - g.y) - g.h / 2)); if (d < q) { q = d; b = i; } }); return b; },

@@ -60,7 +60,7 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
       : p === 'wait' ? '<h2>One moment…</h2><p>If your phone asks about motion, choose Allow.</p>'
       : p === 'aim' ? `<div class="tap" data-b="aimed">${PIC}<h2>Point the top of your phone at the big screen</h2><p>Then tap here.</p></div>${ref ? b('again', 'Measure my swing again') : ''}`
       : p === 'test' ? `<div class="tap"><h2>${tests.length ? tests.length === 1 ? 'Nice! Again' : 'One more' : 'Now swing it three times'}</h2><p>Swing like you’re hitting a good shot. This teaches the game how strong you are.</p><div class="pips">${[0, 1, 2].map(i => `<i${i < tests.length ? ' class="on"' : ''}>${i + 1}</i>`).join('')}</div></div>${b('skip', 'Skip')}`
-      : p === 'ok' ? `<h2>Racket ready!</h2><p>Your player runs to the ball on their own. Swing when the ring closes. A bit early goes one way, a bit late goes the other.</p><p>Swing upward for a lob. When it’s your serve, swing once to toss the ball and again to hit it.</p>${b('play', 'Play', 1)}`
+      : p === 'ok' ? `<h2>Racket ready!</h2><p>Your player runs to the ball on their own. Swing when the ring closes. A bit early goes one way, a bit late goes the other.</p><p>Swing upward for a lob. When it’s your serve, swing once to toss the ball and again to hit it.</p>${Buzz.ios ? '<p>Keep your thumb on the racket picture to feel the ball.</p>' : ''}${b('play', 'Play', 1)}`
       : p === 'why' ? `<h2>Swipe to swing</h2><p>${note}</p><p>Swipe the way you want the ball to go. Faster swipes hit harder. Tap for a gentle shot.</p>${b('play', 'Got it', 1)}`
       : `<h2>Racket setup</h2>${mode === 'motion' ? b('aim', 'Set up my swing again') + b('touch', 'Swipe on the screen instead') : self.NO_TILT ? '' : b('motion', 'Swing the phone')}<div class="two"><button data-b="right" aria-pressed="${hand > 0}">Right hand</button><button data-b="left" aria-pressed="${hand < 0}">Left hand</button></div>${b('look', 'Change your look')}${b('play', 'Back to the game', 1)}`;
   }
@@ -74,10 +74,10 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
   });
 
   /* ---------- swiping, for phones without the sensor ---------- */
-  const F = new Map(); pad.addEventListener('pointerdown', e => { e.preventDefault(); wake(); try { pad.setPointerCapture(e.pointerId); } catch {} F.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now(), L: [[now(), e.clientX, e.clientY]], done: 0 }); });
+  const F = new Map(); pad.addEventListener('pointerdown', e => { if (!Buzz.ios) e.preventDefault(); wake(); try { pad.setPointerCapture(e.pointerId); } catch {} F.set(e.pointerId, { x: e.clientX, y: e.clientY, t: now(), L: [[now(), e.clientX, e.clientY]], done: 0 }); });
   pad.addEventListener('pointermove', e => { const f = F.get(e.pointerId); if (!f || f.done || mode === 'motion') return; const t = now(); f.L.push([t, e.clientX, e.clientY]); while (f.L.length > 2 && t - f.L[0][0] > 70) f.L.shift(); const q = f.L[0], dx = e.clientX - q[1], dy = e.clientY - q[2], l = hyp(dx, dy), v = l / Math.max(12, t - q[0]) * 1000; if (l > 34 && v > 420) { f.done = 1; send(clamp(.3 + (v - 420) / 2200, .3, 1), dy > l * .8 ? -1 : 0, clamp(dx / l * 1.15, -1, 1), 1); } });
-  const end = e => { const f = F.get(e.pointerId); F.delete(e.pointerId); if (f && !f.done && mode !== 'motion' && e.type === 'pointerup' && now() - f.t < 260) send(.45, 0, 0, 1); }; pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
-  for (const t of ['touchstart', 'touchmove']) pad.addEventListener(t, e => e.preventDefault(), { passive: false });
+  const end = e => { const f = F.get(e.pointerId); F.delete(e.pointerId); if (!f || f.done || mode === 'motion' || e.type !== 'pointerup') return; const dx = e.clientX - f.x, dy = e.clientY - f.y, l = hyp(dx, dy), t = now() - f.t; if (l > 34 && t < 900) send(.36, dy > l * .8 ? -1 : 0, clamp(dx / l * 1.15, -1, 1), 1); else if (t < 260) send(.45, 0, 0, 1); }; // a slow swipe is a gentle shot pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
+  Buzz.rest(pad); if (!Buzz.ios) for (const t of ['touchstart', 'touchmove']) pad.addEventListener(t, e => e.preventDefault(), { passive: false });
 
   /* ---------- the racket picture ---------- */
   const word = (c, t, x, y, z, col) => { c.font = z + 'px "Lilita One",Figtree,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = z * .22; c.strokeStyle = INK; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
@@ -98,6 +98,6 @@ const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
   go('start');
   return { hand: () => hand, get mode() { return mode; }, back() { go(mode ? page === 'play' ? 'play' : page : 'start'); },
     // o = what the big screen says: [hits, how good, stars, serving, points won, points lost, on fire]
-    update(o, on) { if (Array.isArray(o)) { const p = st.o; if (p.length) { if (o[0] > p[0]) { last = o[6] ? 'fire' : o[1] === 2 ? 'sweet' : o[1] ? 'good' : 'hit'; glow = 1; fx(o[6] ? 'blaze' : o[1] === 2 ? 'sweet' : 'smack'); if (!calm) navigator.vibrate?.(o[1] === 2 ? 45 : 25); } if (o[4] > p[4]) { won = 1; fx('ding'); } if (o[3] === 2 && p[3] !== 2) fx('toss'); if (o[2] === 3 && p[2] < 3) fx('gold'); } st.o = o; } else st.o = []; if (page === 'play') spin(); },
+    update(o, on) { if (Array.isArray(o)) { const p = st.o; if (p.length) { if (o[0] > p[0]) { last = o[6] ? 'fire' : o[1] === 2 ? 'sweet' : o[1] ? 'good' : 'hit'; glow = 1; fx(o[6] ? 'blaze' : o[1] === 2 ? 'sweet' : 'smack'); Buzz.hit(o[6] ? [60, 30, 110] : o[1] === 2 ? 70 : 40, o[6] ? 3 : o[1] === 2 ? 2 : 1); } if (o[4] > p[4]) { won = 1; fx('ding'); } if (o[3] === 2 && p[3] !== 2) fx('toss'); if (o[2] === 3 && p[2] < 3) fx('gold'); } st.o = o; } else st.o = []; if (page === 'play') spin(); },
     stop() { F.clear(); } };
 };

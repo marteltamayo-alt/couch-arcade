@@ -23,6 +23,7 @@ A party game console in the browser. Open it on a computer as the big screen and
 | `tunes.js` | Music and sound effects, played live from notes in the code |
 | `bang.js` | Martel vs. the Pie Bandits: rules, characters and stages |
 | `pixel.js` | Pixel Panic: rules, pixel art and its five cartridges |
+| `buzz.js` | Phone vibration for shots and racket hits (Android and iPhone) |
 | `blaster.js` | The phone as a blaster: calibration, motion aiming and the ammo screen |
 | `tennis.js` | Sunny Smash: rules, computer rivals, players and court |
 | `racket.js` | The phone as a racket: setup, swing detection and the racket screen |

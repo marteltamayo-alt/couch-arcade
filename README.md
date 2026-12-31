@@ -5,6 +5,7 @@ A party game console in the browser. Open it on a computer as the big screen and
 **Play: https://marteltamayo-alt.github.io/couch-arcade/**
 
 - **Rug rally**, **Sandbox tanks**, **Ice shove**, **Paint party**, **Noodle trails**, **Hot potato** and **Sofa soccer**: up to eight players, with computer rivals.
+- **Grim Rounds**: a medical quiz for one to eight, with 1,000 multiple-choice questions on gastroenterology, hematology and oncology, infectious diseases and rheumatology. Pick your answer on the phone before the clock runs out. Wrong or late, and Dr. Grim sends you to one of 22 cartoon traps, such as the giant razor, the shark tank or Lola’s slipper. Drawings support the questions where seeing something helps. Missed questions come back later and can be read again on the phone. For review only: check the answers against your own notes and books.
 - **Who’s the Quack?**: a secret-role game for one to eight on a cartoon version of the UST campus in Manila (a fan-made map, not made by the university). Everyone is a med student; one of them is a fake doctor. Your phone hides your role and shows only what is near you. Do rounds as little touch games, report whoever was knocked out, argue out loud and vote. The Quack fakes rounds, sneaks through drains and switches off the lights. Computer players fill up to six; four or more people is best.
 - **Zombie fort**: one team against waves of zombies. The shop opens between levels and any time during a fight, for guns, stronger walls, turrets, a lightning tower, mines, armour and repairs. Hold Fire and drag to aim, throw grenades, and mend walls.
 - **Martel vs. the Pie Bandits**: 3D shooting gallery for one to eight. Your phone is the blaster: point it at the screen to aim, press Fire, and dip it to reload and duck. Its screen shows your ammo. Three stages, each with a boss. Martel can be made to look like you.
@@ -34,6 +35,11 @@ Made to work on slow Wi-Fi and small data plans:
 | `sw.js` | Keeps downloaded files for the next visit |
 | `classic.js` | Rug rally, Sandbox tanks and Ice shove |
 | `party.js` | Paint party, Noodle trails, Hot potato, Sofa soccer and Zombie fort |
+| `grim.js` | Grim Rounds: rules, Dr. Grim, computer players and the big screen |
+| `grimq.js` | Grim Rounds: the 1,000 questions, each with four answers and a short reason |
+| `grimpics.js` | Grim Rounds: the drawings that go with the questions |
+| `doom.js` | Grim Rounds: the students and the 22 traps |
+| `grimpad.js` | Grim Rounds on the phone: answers, results and missed questions |
 | `ward.js` | Who’s the Quack?: the campus and the students, for the big screen and the phones |
 | `quack.js` | Who’s the Quack?: rules, computer players and the big screen |
 | `quackpad.js` | Who’s the Quack? on the phone: role, view, little jobs, map and voting |

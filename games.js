@@ -1,6 +1,6 @@
 // Every game's name, texts and buttons, and the small helpers a phone needs. The page loads this first, so the lobby shows at once.
 // A game's own file, with its rules and pictures, follows when it is needed and starts from these values. The cards show them in this order.
-(globalThis.MV ||= {}).games = 1;
+(globalThis.MV ||= {}).games = 2;
 const Games = (() => {
   const INK = '#1d1a16';
   const point = { btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, acts: [['load', 'Reload', 'R']], actOn: o => o[4] < 1 && o[0] < o[1], actName: () => 'Reload' };
@@ -22,8 +22,13 @@ const Games = (() => {
   };
 
   // few: starts without computer players, pair: for two, fill: computer players fill up to this many, board: no row of names on top,
-  // solid: draws its own floor, hold: waits out the countdown, wide: a big card, rate: how often phones hear from the big screen (ms)
+  // solid: draws its own floor, hold: waits out the countdown, wide: a big card, rate: how often phones hear from the big screen (ms),
+  // now: no countdown, quiz: questions with four answers on the phone
   return {
+    grim: {
+      name: 'Grim Rounds', how: '1,000 GIHO and ID-Rheuma questions against the clock. Get one wrong and it\u2019s the razor, the shark or Lola\u2019s slipper.', btn: 'Answer', ctl: 'quiz', small: 'Tap the right answer in time', bgc: '#2a2140', board: 1, hold: 1, wide: 1, quiz: 1, now: 1, jing: 1, img: 'grim', TRAPS: 22,
+      RANKS: [['Clerk', 0], ['Junior intern', 25], ['Senior intern', 75], ['Resident', 150], ['Chief resident', 300], ['Fellow', 500], ['Consultant', 750], ['Department chair', 1000]]
+    },
     quack: {
       name: 'Who\u2019s the Quack?', how: 'Med students on the UST campus. One is a fake doctor. Find the Quack before everyone is knocked out.', btn: 'Use', ctl: 'stick', small: 'Your phone hides your secret role', bgc: '#1b2f2a', board: 1, solid: 1, hold: 1, wide: 1, secret: 1, fill: 6, rate: 45, jing: 1, img: 'quack',
       keys: 'Arrow keys to walk, space to use things, F for the map', touch: 'Slide a finger to walk. Your secret role comes next.'

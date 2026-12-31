@@ -1,5 +1,6 @@
 // The phone as a tennis racket, or as a bat in Bonk Boxing: reads each swing from the motion sensors: how hard, which side, where to, and how it brushes the ball.
 // Hold it like a racket handle. The top edge is the racket head. No camera is used.
+(globalThis.MV ||= {}).racket = 8;
 const Racket = ({ root, fx, wake, calm, get, set, out, look }) => {
   const D = Math.PI / 180, INK = '#1d1a16', SUN = '#ffc917', TAU = Math.PI * 2, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), hyp = Math.hypot, now = () => performance.now(), wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
   // What your own swing is like, forehand (f) and backhand (b): speed, where the racket points at its fastest, how much it rises, how open the face is

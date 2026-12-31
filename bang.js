@@ -1,12 +1,13 @@
 // Martel vs. the Pie Bandits: a shooting gallery adventure. Phones are pointed at the screen like a toy blaster.
 // arena.js hands over its 3D toolbox. The rules below run without any 3D, so a computer without WebGL still gets a flat picture.
+(globalThis.MV ||= {}).bang = 7;
 const Bang = K => {
   const { W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, seeded, sound, load, ready3, render, bar, INK, SUN } = K, hyp = Math.hypot;
   const CY = 8, F = 965, GAP = 90, HD = 14, HEARTS = 5;
   // Where a point in the world lands on the picture. The camera only slides sideways, so this is all it takes.
   const proj = (s, X, Y, D) => { const k = F / D; return [W / 2 + (X - s.cx) * k, H / 2 - (Y - CY) * k, k]; };
   const STAGES = [{ name: 'Duck Gulch', boss: 'Sheriff Quack', splat: '#fff3d6' }, { name: 'Raccoon Market', boss: 'Big Boss Rocky', splat: '#ff9fc4' }, { name: 'Robot Moon', boss: 'Mega Bolt', splat: '#7fe0ff' }];
-  const GUNS = [{ n: 'Popper', mag: 8, cd: .15, near: 16, dmg: 1 }, { n: 'Scatter', mag: 6, cd: .45, near: 80, dmg: 2, all: 1 }, { n: 'Buzzer', mag: 45, cd: .085, near: 22, dmg: 1, auto: 1 }, { n: 'Boomer', mag: 4, cd: .6, near: 30, dmg: 3, all: 1, blast: 210 }];
+  const { GUNS } = Games.bang;
   // Hiding places at every stop: how the baddie shows up, then x, height and distance
   const SPOTS = [['win', -22, 12, 49.4], ['win', -11, 12, 49.4], ['win', 11, 12, 49.4], ['win', 22, 12, 49.4], ['door', -16.5, 0, 49.4], ['door', 16.5, 0, 49.4], ['roof', -20, 21, 51], ['roof', 13, 21, 51], ['cover', -19, 0, 35], ['cover', -7, 0, 31], ['cover', 6, 0, 33], ['cover', 18.5, 0, 36]];
   const hx = (s, i) => { const n = s.ps.length; return n < 2 ? -5.6 : (i - (n - 1) / 2) * Math.min(5.6, 15.6 / (n - 1)); }, hs = s => { const n = s.ps.length; return n < 2 ? .8 : n < 4 ? .68 : n < 6 ? .58 : .47; }, lift = s => (1 - hs(s)) * 3.1;
@@ -16,26 +17,15 @@ const Bang = K => {
   const mid = e => e.sp === 'cover' ? e.Y + 3.7 * e.z : e.Y + 2.7 * e.z * (e.sp === 'fly' ? 1 : e.u);
 
   const bang = {
-    name: 'Martel vs. the Pie Bandits', how: 'Your phone is the blaster. Point, fire, and dip it to reload and duck the pies.', btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, solid: 1, bgc: INK, img: 'bang.jpg', small: 'Point your phone and fire',
-    acts: [['load', 'Reload', 'R']], keys: 'Mouse to aim, click to fire, R to reload and duck', actOn: o => o[4] < 1 && o[0] < o[1], actName: () => 'Reload', GUNS,
+    ...Games.bang,
     init(s) {
       Object.assign(s, { ev: [], snd: {}, pops: [], splats: [], foes: [], bolts: [], brs: [], one: 1, sg: 0, st: 0, cx: 0, ph: 'go', pt: 0, q: 0, sp: 0, boss: null, over: 0, won: 0, face: 1, order: [] });
       s.ps.forEach((p, i) => Object.assign(p, { i, px: W / 2 + (i - s.ps.length / 2) * 90, py: H * .42, gun: 0, am: GUNS[0].mag, hearts: HEARTS, inv: 0, cd: 0, rl: 0, dk: 0, combo: 0, best: 0, hits: 0, shots: 0, fl: 0, hm: 0, ouch: 0, dry: 0, bt: rnd(.4, 1), tg: null, w: rnd(0, 9), say: null }));
       bang.stop(s);
     },
     // During the countdown the crosshairs already follow the phones
-    // Calibration targets on the big screen. L: [{ p, cb: [step, target, score], ax, ay }]
-    calib(c, s, L, full) {
-      if (full) { c.fillStyle = '#1d1a16b8'; c.fillRect(-W, -H, W * 3, H * 3); } const T = new Map(), P5 = [[0, 0], [-.8, -.72], [.8, -.72], [.8, .72], [-.8, .72]], P6 = [[-.45, -.35], [.5, .32], [.55, -.5], [-.55, .45], [0, -.08]], X = v => (v + 1) / 2 * W, Y = v => (v + 1) / 2 * H, col = q => COL[q.p.ci][0];
-      const disc = (x, y, L) => { for (const [r, f] of L) { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } }, pie = (x, y, r) => { disc(x, y, [[r * 1.12, INK], [r, '#c98146'], [r * .84, '#fff8ee'], [r * .3, INK], [r * .24, '#ff5a5a']]); c.fillStyle = '#e0a05a'; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; c.beginPath(); c.arc(x + Math.cos(a) * r * .92, y + Math.sin(a) * r * .92, r * .1, 0, TAU); c.fill(); } };
-      const m = s.marks ||= []; for (const q of L) { const [k, i] = q.cb; if (k !== 3) q.p.cs = 0; if ((k === 3 || k === 4) && q.p.cs !== undefined && i !== q.p.cs && !(k === 4 && !q.p.cs)) m.push({ x: X(q.ax), y: Y(q.ay), l: 1.4, c: col(q) }); if (k === 3) q.p.cs = i; if (k === 2 || k === 3) { const key = k + '/' + i; if (!T.has(key)) T.set(key, []); T.get(key).push(q); } }
-      for (const [key, qs] of T) { const [k, i] = key.split('/').map(Number), [u, v] = (k === 2 ? P5 : P6)[i], x = X(u), y = Y(v), z = calm ? 0 : Math.sin(performance.now() / 160) * 4; if (k === 2) disc(x, y, [[62 + z, INK], [55 + z, '#fff'], [42, '#ff5a4d'], [28, '#fff'], [13, '#ff5a4d']]); else s.bug ? s.bug(c, x, y, 50 + z) : pie(x, y, 58 + z); if (s.ps.length > 1 || !full) label(c, qs.map(q => q.p.nm).join(', '), x, y + 92, 28, qs.length > 1 ? '#fff' : col(qs[0])); }
-      for (const q of m) { q.l -= 1 / 60; c.globalAlpha = clamp(q.l, 0, 1); disc(q.x, q.y, [[15, INK], [10, q.c]]); c.globalAlpha = 1; } s.marks = m.filter(q => q.l > 0);
-      for (const q of L) if (q.cb[0] === 3) { const x = X(q.ax), y = Y(q.ay); for (const [w, f] of [[11, INK], [6, col(q)]]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.arc(x, y, 30, 0, TAU); c.moveTo(x - 42, y); c.lineTo(x - 18, y); c.moveTo(x + 18, y); c.lineTo(x + 42, y); c.moveTo(x, y - 42); c.lineTo(x, y - 18); c.moveTo(x, y + 18); c.lineTo(x, y + 42); c.stroke(); } }
-      if (!full) return; const one = L.length === 1 && L[0].cb, k = one ? one[0] : -1, say2 = (a, b) => { label(c, a, W / 2, H / 2 + 150, 54, SUN); label(c, b, W / 2, H / 2 + 212, 32); };
-      if (k === 1) say2('Point your phone here and keep still', 'Hold it the way you\u2019ll play'); else if (k === 2) say2('Aim at the target, then tap your phone', 'Target ' + (one[1] + 1) + ' of 5'); else if (k === 3) say2('Test shots: hit the ' + (s.tgt || 'pie'), 'Shot ' + (one[1] + 1) + ' of 5'); else if (k === 4) say2(one[2] + '% accurate', one[2] >= 95 ? 'Tap Play on your phone' : 'Calibrate again on your phone for a closer aim'); else if (one) say2('Pick up your phone', 'Follow the steps on it to set up your aim'); else say2('Set up your aim on your phones', 'Waiting for ' + L.slice(0, 4).map(q => q.p.nm).join(', ') + (L.length > 4 ? ' and more' : ''));
-    },
-    tune: s => s.ph === 'ko' || s.ph === 'clear' || s.ph === 'win' || s.ph === 'lose' ? null : s.boss ? 'boss' : ['west', 'market', 'moon'][s.sg], jing: 1,
+    calib: K.calib,
+    tune: s => s.ph === 'ko' || s.ph === 'clear' || s.ph === 'win' || s.ph === 'lose' ? null : s.boss ? 'boss' : ['west', 'market', 'moon'][s.sg],
     idle(s, seats) { for (const [p, q] of seats) if (q) { bang.spot(p, q.ax, q.ay); if (q.lk) p.lk = q.lk; } },
     spot(p, x, y) { p.px = (clamp(x || 0, -1, 1) + 1) / 2 * W; p.py = (clamp(y || 0, -1, 1) + 1) / 2 * H; }, // aim.js has done the smoothing
     // Set up one stop: how many baddies, and the barrels
@@ -170,38 +160,6 @@ const Bang = K => {
   };
   return bang;
 };
-
-// Martel's head, or anyone else's: skin, hair, hair colour, eyewear and beard come from the look page. Looks along +x.
-const ToyHead = (kit, { lk, cap, i: i0 = 0, ink = 1, simple = 0 }) => {
-  const { T, puffy: box, ball, cone, puffy, toy, inked, join, TAU, LINE, calm } = kit, plain = (parts, o) => new T.Mesh(join(parts), toy({ shininess: 14, ...o }));
-  const [sk, hr, hc, ey, bd] = lk || [1, 0, 0, 1, 0], S = ToyHead.SKIN[sk] || ToyHead.SKIN[1], hair = ToyHead.HAIR[hc] || ToyHead.HAIR[0], shade = (c, k) => '#' + new T.Color(c).multiplyScalar(k).getHexString(), dark = shade(S, .84), r = 1.72, sgn = [1, -1], WHITE = '#ffffff', LENS = '#3a3440';
-    const H = [[ball(r, 28, 22), S, [0, 0, 0], [0, 0, 0], [.95, .99, 1.02]], [ball(1.1, 16, 12), S, [.5, -.82, 0], [0, 0, 0], [.92, .78, 1.12]], [ball(.2, 10, 8), dark, [r * .99, -.22, 0], [0, 0, 0], [.8, .8, 1.05]]];
-    if (simple) { H.length = 0; H.push([ball(r, 34, 26), S, [0, 0, 0], [0, 0, 0], [.95, 1.02, 1.03]], [ball(.17, 14, 10), dark, [r * .97, -.2, 0], [0, 0, 0], [.7, .75, 1.1]], ...sgn.map(q => [ball(.34, 14, 10), S, [-.05, -.1, q * 1.72], [0, 0, 0], [.55, 1, .6]])); } else for (const q of sgn) H.push([ball(.4, 10, 8), S, [-.05, -.1, q * 1.7], [0, 0, 0], [.6, 1, .6]], [ball(.22, 8, 6), dark, [.05, -.1, q * 1.84], [0, 0, 0], [.6, 1, .5]], [ball(.23, 10, 8), '#f59a92', [1.3, -.5, q * 1.05], [0, 0, 0], [.3, .6, 1.1]]);
-    const top = (k = 1.07, a = 1.42, t = .42) => [new T.SphereGeometry(r * k, 24, 14, 0, TAU, 0, a), hair, [-.04, .06, 0], [0, 0, t], [.98, 1, 1.05]], nape = [new T.SphereGeometry(r * 1.05, 22, 12, 0, TAU, 0, 1.28), hair, [-.05, .02, 0], [0, 0, 1.12], [1, 1, 1.04]];
-    if (hr < 5) H.push(top(), nape);
-    // Swept: short sides, with thick locks brushed up and over to one side
-    if (hr === 0 && simple) H.push(...[[.62, 1.12, .5, 1.35, .95, 1.1, -.28], [.72, 1.2, -.3, 1.4, 1, 1.2, -.22], [.1, 1.3, -.1, 1.7, .82, 1.75, -.06], [1.02, 1.24, -.72, .85, .72, .8, -.5]].map(([x, y, z, a, b, c, t]) => [ball(.8, 22, 16), hair, [x, y, z], [-.12, 0, t], [a, b, c]]), ...sgn.map(q => [puffy(.6, .9, .22, .8), hair, [.45, .42, q * 1.64], [0, 0, .15]]));
-    else if (hr === 0) { const lock = (x, y, z, l, w, back, side) => H.push([ball(w, 12, 10), hair, [x, y, z], [side, 0, back], [.8, l, .8]], [cone(w * .72, w * 1.5, 9), hair, [x - Math.sin(back) * w * l * .92, y + Math.cos(back) * Math.cos(side) * w * l * .92, z + Math.sin(side) * w * l * .92], [side, 0, back]]);
-      for (const [x, y, z, l, w, b, d] of [[1.02, 1.42, 1.02, 1.25, .44, .1, -.55], [1.18, 1.56, .5, 1.45, .5, .12, -.5], [1.2, 1.62, -.06, 1.55, .52, .16, -.48], [1.12, 1.58, -.62, 1.4, .48, .14, -.55], [.92, 1.36, -1.12, 1.15, .4, .2, -.7], [.45, 1.82, .75, 1.35, .5, .34, -.45], [.5, 1.94, .1, 1.45, .54, .36, -.42], [.4, 1.86, -.6, 1.35, .5, .34, -.5], [-.35, 1.82, .5, 1.2, .52, .7, -.35], [-.35, 1.86, -.25, 1.25, .54, .7, -.35], [-1, 1.42, .3, 1.1, .5, 1.1, -.2], [-1, 1.42, -.5, 1.1, .5, 1.1, -.2]]) lock(x, y, z, l, w, b, d); for (const q of sgn) H.push([puffy(.55, .85, .22, .6), hair, [.52, .42, q * 1.62], [0, 0, .15]]); }
-    if (hr === 1) for (const z of [-.9, -.3, .3, .9]) H.push([box(.6, .5, .66, .7), hair, [1.12 - Math.abs(z) * .25, 1.24 - Math.abs(z) * .12, z], [0, 0, -.5]]);
-    if (hr === 2) for (const [x, y, z, k, a, b] of [[1, 1.5, 0, 1, -.75, 0], [.9, 1.42, .65, .9, -.7, .4], [.9, 1.42, -.65, .9, -.7, -.4], [.1, 1.85, .4, 1, -.1, .25], [.1, 1.85, -.4, 1, -.1, -.25], [-.7, 1.6, 0, 1, .55, 0], [-.6, 1.45, .8, .9, .45, .5], [-.6, 1.45, -.8, .9, .45, -.5], [-1.35, .9, .35, .85, 1.1, .2], [-1.35, .9, -.35, .85, 1.1, -.2], [-1.6, .1, 0, .8, 1.6, 0]]) H.push([cone(.44, 1.15 * k, 9), hair, [x, y, z], [b, 0, a]]);
-    if (hr === 3) for (let i = 0; i < 26; i++) { const a = i * 2.4, h = 1 - i / 25 * 1.05, w = Math.sqrt(Math.max(0, 1 - h * h)); const x = Math.cos(a) * w * r * 1.02 - .3, z = Math.sin(a) * w * r * 1.08; if (x > .75 && h < .55) continue; H.push([ball(.52, 9, 7), hair, [x, h * r * 1.05 + .1, z]]); }
-    if (hr === 4) H.push([box(1.3, 3.1, 3.3, .6), hair, [-.95, -.7, 0]], ...sgn.map(q => [box(.9, 2.6, .6, .7), hair, [.1, -.6, q * 1.6]]), ...[-.8, 0, .8].map(z => [box(.5, .55, .85, .7), hair, [1.15, 1.2, z], [0, 0, -.5]]));
-    if (hr === 5) H.push([new T.SphereGeometry(r * 1.1, 24, 14, 0, TAU, 0, 1.4), cap, [-.04, .12, 0], [0, 0, .16], [1, .95, 1.05]], [box(1.7, .22, 2.5, .6), shade(cap, .8), [1.95, .52, 0], [0, 0, -.06]], [ball(.2, 8, 6), WHITE, [-.35, 1.86, 0]], ...sgn.map(q => [box(.7, .7, .3, .7), hair, [-.4, 0, q * 1.68]]), [box(.4, .9, 2.4, .7), hair, [-1.45, -.3, 0]]);
-    if (bd === 1) for (const q of sgn) H.push([box(.24, .2, .62, .8), hair, [1.64, -.46, q * .3], [q * .25, 0, 0]]); if (bd === 2) H.push([box(1, .8, 1.9, .6), hair, [1.02, -1.3, 0]], ...sgn.map(q => [box(.7, 1.1, .4, .7), hair, [.7, -.8, q * 1.34]]), ...sgn.map(q => [box(.24, .18, .55, .8), hair, [1.64, -.46, q * .3], [q * .2, 0, 0]]));
-    // The parts of the face that move: each eye, the brows, and three mouths
-    const hd = new T.Group(), part = (A, y = 0) => { const m = plain(A); m.position.y = y; hd.add(m); return m; }; hd.add(ink ? inked(H, .07) : plain(H));
-    const eyes = sgn.map(q => simple ? part([[ball(.25, 18, 14), '#2a2024', [1.5, 0, q * .56], [0, -q * .35, 0], [.4, 1.35, .85]], [ball(.075, 8, 6), WHITE, [1.61, .14, q * .5]]], .12) : part([[ball(.36, 16, 12), WHITE, [1.42, 0, q * .62], [0, 0, 0], [.55, 1.05, 1]], [ball(.28, 14, 12), '#3b2620', [1.56, -.02, q * .585], [0, 0, 0], [.55, 1.12, 1]], [ball(.1, 8, 6), WHITE, [1.72, .13, q * .5]], [ball(.055, 6, 5), WHITE, [1.72, -.12, q * .67]]], .12)), arc = (q, up) => [new T.TorusGeometry(.27, .07, 7, 14, Math.PI), LINE, [1.62, up ? -.08 : .08, q * .62], [up ? 0 : Math.PI, Math.PI / 2 - q * .3, 0]], shut = sgn.map(q => part([arc(q, 1)], .12));
-    const brows = part(sgn.map(q => [simple ? box(.12, .13, .56, .8) : box(.17, .17, .66, .75), shade(hair, .9), [1.52, 0, q * .64], [q * .1, -q * .3, 0]]), .76);
-    const grin = part([[new T.SphereGeometry(.46, 18, 10, 0, TAU, Math.PI / 2, Math.PI / 2), '#8c3546', [1.36, 0, 0], [0, 0, .12], [.62, .86, 1]], [box(.2, .17, .78, .6), WHITE, [1.6, -.06, 0], [0, 0, .12]], [ball(.2, 10, 8), '#ff8fa0', [1.54, -.27, 0], [0, 0, 0], [.6, .5, 1]], ...sgn.map(q => [ball(.07, 6, 5), dark, [1.55, .01, q * .5]])], -.62), oh = part([[ball(.24, 12, 10), '#8c3546', [1.52, -.1, 0], [0, 0, 0], [.5, 1.15, 1]]], -.62), calmM = part([[new T.TorusGeometry(.32, .06, 6, 14, Math.PI), LINE, [1.58, .06, 0], [Math.PI, Math.PI / 2, 0]]], -.62);
-    if (ey === 1) { const lens = q => { const g = new T.TorusGeometry(.54, .042, 7, 8); g.rotateZ(Math.PI / 8); return [g, LENS, [1.74, .12, q * .64], [0, Math.PI / 2 - q * .2, 0], [1.04, .93, 1]]; }; hd.add(plain([...sgn.flatMap(q => [lens(q), [box(1.75, .07, .07), LENS, [.98, .2, q * 1.42], [0, q * .36, 0]]]), [box(.07, .07, .3), LENS, [1.86, .2, 0]]])); }
-    if (ey === 2) hd.add(plain([...sgn.flatMap(q => [[box(.3, .74, 1.1, .5), '#2b2438', [1.72, .14, q * .66], [0, -q * .22, 0]], [box(.1, .16, .4, .7), '#8f9bd0', [1.89, .32, q * .58], [.4, 0, 0]], [box(1.4, .12, .1), '#2b2438', [1, .24, q * 1.5], [0, q * .38, 0]]])]));
-    // m: how Martel feels. 0 smiling, 1 cheering, 2 surprised, 3 dizzy
-    const line = simple ? (() => { const g = new T.TorusGeometry(.56, .062, 8, 24, Math.PI * .72); g.rotateZ(Math.PI * 1.14); g.rotateY(Math.PI / 2); return part([[g, '#7a3038', [1.55, .34, 0], [0, 0, .12]]], -.62); })() : null;
-    const face = (t, m) => { const u = calm ? 1 : (t * .9 + i0 * .37) % 3.1, blink = u < .13 ? .1 : 1, wink = !calm && m < 2 && (t + i0) % 7.3 < .55; eyes.forEach((e, i) => { const closed = m === 1 && Math.floor(t / 1.6 + i0) % 2 || m === 3 || wink && i; e.visible = !closed; shut[i].visible = !!closed; e.scale.set(1, m === 2 ? 1.18 : blink, 1); }); brows.position.y = .76 + (m === 2 ? .2 : m === 1 ? .1 : 0) + (calm ? 0 : Math.max(0, Math.sin(t * 1.3 + i0)) * .06); grin.visible = simple ? m === 1 : m < 2; if (line) line.visible = !m; grin.scale.y = m === 1 ? 1.15 + (calm ? 0 : Math.sin(t * 9) * .12) : 1; oh.visible = m === 2; calmM.visible = m === 3; };
-    return { hd, face, skin: S, dark };
-};
-ToyHead.SKIN = ['#ffe0c7', '#f4c096', '#dc9e6e', '#c08254', '#96603b', '#6b432b']; ToyHead.HAIR = ['#2b211f', '#5a3a28', '#a5673a', '#efc566', '#d9573f', '#9aa3b5'];
 
 // The 3D side: Martel, the baddies and the three stages, all built from soft toy shapes.
 const BangScene = (kit, s, { SPOTS, GAP, HD, CY, F, STAGES, hx, hs, lift, mid, weak }) => {
@@ -346,4 +304,3 @@ const BangScene = (kit, s, { SPOTS, GAP, HD, CY, F, STAGES, hx, hs, lift, mid, w
     const z = s.t === 0 ? clamp(((s.cnt ?? 3.4) - 1.3) / .9, 0, 1) : s.ph === 'clear' || s.ph === 'win' ? clamp(s.pt / .8, 0, 1) : 0, e = z * z * (3 - 2 * z), n = s.ps.length, dx = n < 2 ? hx(s, 0) : 0, near = n < 3 ? 1 : n < 5 ? .55 : .2; cam.fov = lerp(50, 50 - 10 * near, e); side = lerp(side, s.aim && s.t === 0 ? 4.4 : 0, .12); const cx = s.cx + dx * e + side * e; cam.position.set(cx, lerp(CY, 6.6, e), 0); cam.lookAt(cx, lerp(CY, lerp(5.6, 4.6, near), e), -HD); sets[shown].dome.position.copy(cam.position);
   } };
 };
-self.BangGame = Bang; self.ToyHead = ToyHead;

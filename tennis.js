@@ -1,5 +1,6 @@
 // Sunny Smash: 3D tennis. The phone is the racket. Players run by themselves; your swing decides the rest: when, how hard, where to, and the spin.
 // arena.js hands over its 3D toolbox. The rules run without any 3D, so a computer without WebGL gets a simple flat court.
+(globalThis.MV ||= {}).tennis = 5;
 const Tennis = K => {
   const { W, H, TAU, rnd, clamp, COL, buddy, label, rr, calm, lerp, sound, load, ready3, render, spot, inside, INK, SUN } = K, hyp = Math.hypot;
   // The court, in toy units. z runs along it, the net is at 0. Player 1 stands at +z, player 2 at -z.
@@ -78,7 +79,7 @@ const Tennis = K => {
   }
 
   const T = {
-    name: 'Sunny Smash', how: 'Your phone is the racket. Swing it to play 3D tennis, for one or two.', btn: 'Swing', ctl: 'swing', swing: 1, pair: 1, board: 1, wide: 1, hold: 1, solid: 1, bgc: '#8fd3f7', img: 'tennis.jpg', small: 'Swing your phone like a racket', keys: 'Click where you want the ball to go, or space with the arrow keys', touch: 'Tap where you want the ball to go',
+    ...Games.tennis,
     tune: () => 'court', bg() {}, wait: () => { load(); return !ready3(); },
     init(s) {
       Object.assign(s, { ev: [], snd: {}, ball: { x: 0, y: 3, z: 0, vx: 0, vy: 0, vz: 0, g: G, b: 0, on: 0, fire: 0 }, pts: [0, 0], gm: [0, 0], sv: Math.random() < .5 ? 0 : 1, rally: 0, best: 0, over: 0, won: null, duo: s.ps.every(p => !p.bot) }); s.lv = clamp(memo.get('ca-tennis') | 0, 0, 4);
@@ -234,4 +235,3 @@ const TennisScene = (kit, s, { CX, CZ, SV, NET, BR }) => {
     const an = e * Math.PI, rad = lerp(back - Math.abs(q.Z), 13, e), X = over ? q.X : lerp(p.X * .42, p.X, e) + Math.sin(an) * rad, Y = lerp(high, 5.6, e), Z = q.Z + q.sd * Math.cos(an) * rad + (over ? 0 : (1 - e) * (sd * back - q.Z - q.sd * (back - Math.abs(q.Z)))), A = [lerp(p.X * .3 + s.ball.x * .06, q.X, e), lerp(1.6, 3.8, e), lerp(-sd * 2, q.Z, e)]; if (over && !cam.cut) { cam.cut = 1; cam.at = null; } cam.at ||= [X, Y, Z, ...A]; [X, Y, Z, ...A].forEach((v, i) => { cam.at[i] = lerp(cam.at[i], v, over ? k * .7 : k); }); cam.fov = lerp(wide ? 40 : 50, 42, e); cam.position.set(cam.at[0], cam.at[1], cam.at[2]); cam.lookAt(cam.at[3], cam.at[4], cam.at[5]); dome.position.set(cam.position.x, 0, cam.position.z);
   } };
 };
-self.TennisGame = Tennis;

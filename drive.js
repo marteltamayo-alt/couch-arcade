@@ -1,5 +1,6 @@
 // Open road, part 1: everything a driver touches. Tilt sensor, calibration, pedals, settings.
 // Used on the phone when it steers the big screen, and by the 3D game itself when played on one device.
+(globalThis.MV ||= {}).drive = 4;
 const Drive = (() => {
   const store = { get(k, d) { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return { ...d }; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
   const DEF = { steer: 'tilt', sens: 1, dead: 2, smooth: 35, auto: false, assist: true, view: 'cockpit', units: 'kmh', time: 'auto', traffic: 'normal', shake: true, quality: 'auto', vol: 80 };

@@ -1,5 +1,6 @@
 // Bonk Boxing: a toy boxing match with baseball bats. The phone is the bat: swing it to hit, shake it to get up. Two shields: stood up straight it stops side swings, held sideways it stops chops.
 // arena.js hands over its 3D toolbox. The rules run without any 3D, so a computer without WebGL gets a simple flat ring.
+(globalThis.MV ||= {}).bonk = 5;
 const Bonk = K => {
   const { W, H, TAU, rnd, clamp, COL, buddy, label, rr, calm, lerp, sound, load, ready3, render, spot, inside, INK, SUN } = K, hyp = Math.hypot;
   const RING = 13, GAP = 5.2, ROUND = 60, ROUNDS = 3, COUNT = .85, NEED = [7, 11, 16, 22], WAKE = [65, 52, 40, 30];
@@ -62,7 +63,7 @@ const Bonk = K => {
 
   const o4 = p => p.downs > 3 && !p.hk; // a fourth knockdown ends the match
   const T = {
-    name: 'Bonk Boxing', how: 'Your phone is the bat. Swing it to bonk your rival, and hold it up or sideways as a shield.', btn: 'Swing', ctl: 'swing', swing: 1, bat: 1, pair: 1, board: 1, wide: 1, hold: 1, solid: 1, bgc: '#241f4a', img: 'bonk.jpg', small: 'Swing your phone like a bat', keys: 'Click left, right or high to swing. Hold the down arrow to block swings, or the up arrow to block chops', touch: 'Tap left, right or high to swing. Hold to block, high up for chops',
+    ...Games.bonk,
     tune: () => 'ring', bg() {}, wait: () => { load(); return !ready3(); },
     init(s) {
       Object.assign(s, { ev: [], snd: {}, rd: 0, a: 0, va: 0, x: 0, z: 0, vx: 0, vz: 0, d: GAP + 5, vd: 0, won: null, why: '', duo: s.ps.every(p => !p.bot), lv: clamp(memo.get('ca-bonk') | 0, 0, 4) });
@@ -213,4 +214,3 @@ const BonkScene = (kit, s, { RING, GAP }) => {
     if (s.shot) { cam.fov = s.shot[6]; cam.position.set(...s.shot.slice(0, 3)); cam.lookAt(...s.shot.slice(3, 6)); }
   } };
 };
-self.BonkGame = Bonk;

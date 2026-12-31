@@ -1,9 +1,10 @@
 // Pixel Panic: a retro pointing game. Glitch bugs got into the old cartridges, and each cartridge is a different game.
 // Everything is drawn on a tiny 400 x 225 picture and blown up four times, so every pixel is a real, chunky pixel.
+(globalThis.MV ||= {}).pixel = 3;
 const Pixel = K => {
-  const { W, H, rnd, clamp, COL, label, calm, sound, calib, SUN } = K, hyp = Math.hypot, X = 400, Y = 225, Z = 4, FLOOR = 193, NIGHT = '#120b2e', DARK = '#0a0620';
+  const { W, H, rnd, clamp, COL, label, calm, say, calib } = K, SUN = '#ffc917', hyp = Math.hypot, X = 400, Y = 225, Z = 4, FLOOR = 193, NIGHT = '#120b2e', DARK = '#0a0620';
   const pick = L => L[Math.floor(Math.random() * L.length)], cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-  const GUNS = [{ n: 'Zapper', mag: 12, cd: .14, near: 5, dmg: 1 }, { n: 'Wide beam', mag: 8, cd: .36, near: 18, dmg: 2, all: 1 }, { n: 'Turbo', mag: 50, cd: .08, near: 6, dmg: 1, auto: 1 }, { n: 'Mega bomb', mag: 4, cd: .6, near: 36, dmg: 4, all: 1 }];
+  const { GUNS } = Games.pixel, sound = (s, k, gap, ...a) => { if ((s.snd[k] || 0) > s.t) return; s.snd[k] = s.t + gap; say(s, ...a); };
   const MARTEL = [1, 0, 0, 1, 0], SKIN = [['#ffe0c7', '#e8b997'], ['#f4c096', '#d99a6c'], ['#dc9e6e', '#b97a4c'], ['#c08254', '#9a6238'], ['#96603b', '#744626'], ['#6b432b', '#4e2e1b']], HAIR = [['#2b2433', '#5b5470'], ['#5a3a28', '#805840'], ['#a5673a', '#cc8b58'], ['#efc566', '#fff0ae'], ['#d9573f', '#ff8a6c'], ['#9aa3b5', '#d5dbe8']];
 
   /* ---------- pixel letters: seven rows each, five dots a row ---------- */
@@ -203,8 +204,7 @@ const Pixel = K => {
   let buf = null; const TV = { k: 0 };
   const best = v => { try { const b = +localStorage.getItem('ca-pixel') || 0; if (v > b) localStorage.setItem('ca-pixel', v); return b; } catch { return 0; } };
   const pixel = {
-    name: 'Pixel Panic', how: 'Five tiny retro games in one. Point your phone and zap the glitch bugs.', btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, bgc: DARK, small: 'Point your phone, five retro games', retro: 1, tgt: 'bug', fxn: ['zap8', 'beam8', 'turbo8', 'mega8'],
-    acts: [['load', 'Reload', 'R']], keys: 'Mouse to aim, click to fire, R to reload', actOn: o => o[4] < 1 && o[0] < o[1], actName: () => 'Reload', GUNS, CART,
+    ...Games.pixel, tgt: 'bug', fxn: ['zap8', 'beam8', 'turbo8', 'mega8'], CART,
     init(s) {
       Object.assign(s, { snd: {}, nums: [], bits: [], rings: [], bombs: [], k: s.live ? 0 : Math.floor(rnd(0, 4)), ph: 'card', pt: 0, left: 0, cap: null, cw: 7, over: 0, won: 0, note: null, tgt: 'bug', bug: (c, x, y, r) => { c.imageSmoothingEnabled = false; const q = BUGS[1][Math.floor(performance.now() / 300) % 2], z = r / 5; c.fillStyle = '#ffffff30'; c.fillRect(x - r * 1.3, y - r * 1.3, r * 2.6, r * 2.6); c.drawImage(q, x - q.width * z / 2, y - q.height * z / 2, q.width * z, q.height * z); } });
       s.ps.forEach((p, i) => Object.assign(p, { i, px: W / 2 + (i - (s.ps.length - 1) / 2) * 120, py: H * .45, gun: 0, am: GUNS[0].mag, inv: 0, cd: 0, rl: 0, zz: 0, combo: 0, best: 0, hits: 0, shots: 0, fl: 0, hm: 0, bt: rnd(.3, .8), tg: null })); if (!s.live) pixel.go(s);
@@ -273,4 +273,3 @@ const Pixel = K => {
   };
   return pixel;
 };
-self.PixelGame = Pixel;

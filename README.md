@@ -15,16 +15,29 @@ A party game console in the browser. Open it on a computer as the big screen and
 - **Airplane war zone**: 3D dogfights over the islands with guns, missiles, flares and boost. Shoot down planes, cannons, gunboats and the whale airship. Split screen for up to eight.
 - **Open road**: 3D driving in first or third person, with tilt steering. Up to four race in split screen (two players sit side by side), or drive alone in four modes with saved best scores.
 
+## Weak internet
+
+Made to work on slow Wi-Fi and small data plans:
+
+- The page itself is small, and each game's files come when it is first opened. The rest loads quietly in the lobby, one file at a time, and never during a game. With data saving switched on, a file only comes when it is needed.
+- `sw.js` keeps every file that was downloaded, so the next visit needs almost no data and also works offline.
+- Phones and the big screen send only what changed. Movement takes a quick lane where only the newest position counts, so one lost packet holds nothing up.
+- Games draw only what changed, and a little coarser on computers and phones that can't keep up.
+
 ## Files
 
 | File | What it does |
 |---|---|
-| `index.html` | Lobby, phone controller and the first three party games |
-| `party.js` | Paint party, Noodle trails, Hot potato, Sofa soccer and Zombie fort |
-| `quack.js` | Who’s the Quack?: campus map, students, rules, computer players and the big screen |
-| `quackpad.js` | Who’s the Quack? on the phone: role, view, little jobs, map and voting |
-| `sfx.js` | Who’s the Quack?: recorded sound effects |
+| `index.html` | Lobby, phone controller, and the loader that fetches the other files when they are needed |
+| `games.js` | Name, texts and buttons of every game |
 | `net.js` | Connects phones to the big screen (WebRTC, introduced by the free PeerJS service) |
+| `sw.js` | Keeps downloaded files for the next visit |
+| `classic.js` | Rug rally, Sandbox tanks and Ice shove |
+| `party.js` | Paint party, Noodle trails, Hot potato, Sofa soccer and Zombie fort |
+| `ward.js` | Who’s the Quack?: the campus and the students, for the big screen and the phones |
+| `quack.js` | Who’s the Quack?: rules, computer players and the big screen |
+| `quackpad.js` | Who’s the Quack? on the phone: role, view, little jobs, map and voting |
+| `sfx.js`, `sfx2.js` | Who’s the Quack?: recorded sound effects (the second one for the big screen only) |
 | `tunes.js` | Music and sound effects, played live from notes in the code |
 | `bang.js` | Martel vs. the Pie Bandits: rules, characters and stages |
 | `pixel.js` | Pixel Panic: rules, pixel art and its five cartridges |
@@ -34,11 +47,17 @@ A party game console in the browser. Open it on a computer as the big screen and
 | `tennis.js` | Sunny Smash: rules, computer rivals, players and court |
 | `bonk.js` | Bonk Boxing: rules, computer rivals, boxers and ring |
 | `racket.js` | The phone as a racket or a bat: setup, swing detection and its screen |
-| `arena.js` | The two 3D party games, Turbo karts and Airplane war zone |
+| `arena.js` | The two 3D party games, Turbo karts and Airplane war zone, and the 3D parts the other games share |
+| `head.js` | Heads and faces for the 3D games |
+| `tools.js` | Keeps the 3D games at a steady speed |
 | `drive.js`, `drive.css` | Tilt sensor, calibration, pedals and settings for Open road |
 | `road.js` | The Open road 3D game |
-| `three.min.js`, `peerjs.min.js`, `qrcode.js` | Libraries: Three.js, PeerJS and qrcode-generator (all MIT licence) |
+| `three.min.js`, `peerjs.min.js` | Libraries: Three.js r160 (only the parts these games use) and PeerJS, both MIT licence |
+| `img/` | Pictures on the lobby cards, in two sizes |
+| `fonts/` | Figtree and Lilita One, both SIL Open Font License |
 
-It installs as an app: **Install app** in Chrome, or **Add to Home Screen** on an iPhone. `sw.js` keeps a saved copy so it also opens offline.
+The number after a file name in the page (`arena.js?v=8`) goes up whenever that file changes. The same number stands near the top of the file itself.
+
+It installs as an app: **Install app** in Chrome, or **Add to Home Screen** on an iPhone.
 
 There is no build step. Any static web host with https works; tilt steering needs https.

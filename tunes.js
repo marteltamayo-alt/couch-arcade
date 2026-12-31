@@ -1,4 +1,5 @@
 // Music and sound effects for the whole arcade. Everything is played live from the notes below: no recordings, no downloads.
+(globalThis.MV ||= {}).tunes = 7;
 const Tunes = ({ ctx, muted, quiet }) => {
   const N = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 }, midi = s => { const m = /^([A-G][#b]?)(\d)$/.exec(s); return N[m[1]] + 12 * (+m[2] + 1); }, hz = m => 440 * 2 ** ((m - 69) / 12);
   const CH = s => { const m = /^([A-G][#b]?)(m7|maj7|m|7)?$/.exec(s), r = N[m[1]], q = m[2]; return { r, t: [0, q === 'm' || q === 'm7' ? 3 : 4, 7, ...(q === 'm7' || q === '7' ? [10] : q === 'maj7' ? [11] : [])] }; };
@@ -180,9 +181,10 @@ const Tunes = ({ ctx, muted, quiet }) => {
     qlose(t) { tone(t, 65, 4, .18, F({ to: 49, hold: .5 })); for (const f of [130.8, 155.6, 185, 261.6]) for (const d of [-9, 9]) tone(t, f, 4.2, .045, F({ type: 'sawtooth', to: f * .94, a: .1, det: d, cut: 1300, cutTo: 300, hold: .4 })); FX.quack(t + .9, .8); FX.quack(t + 1.35, .7); },
     pick(t) { tone(t, 660, .1, .14, F({ type: 'triangle' })); tone(t + .07, 990, .16, .12, F({ type: 'triangle' })); },
   };
-  // Recorded clips, unpacked once for the game that uses them
-  const CL = typeof CLIPS === 'object' ? CLIPS : {}, buf = {}; let preps = null, siren = null;
-  function prep(a = ctx()) { if (!a || preps) return preps; return preps = Promise.all(Object.entries(CL).map(async ([k, v]) => { try { const b = await a.decodeAudioData(Uint8Array.from(atob(v), c => c.charCodeAt(0)).buffer), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .003) i++; buf[k] = [b, i / b.sampleRate]; } catch {} })); }
+  // Recorded clips (sfx.js and sfx2.js), unpacked once for the game that uses them. Until they are here, the versions above play.
+  const CL = globalThis.CLIPS ||= {}, buf = {}, got = {}; let siren = null;
+  const unpack = async (a, k) => { try { const b = await a.decodeAudioData(Uint8Array.from(atob(CL[k]), c => c.charCodeAt(0)).buffer), d = b.getChannelData(0); let i = 0; while (i < d.length && Math.abs(d[i]) < .003) i++; buf[k] = [b, i / b.sampleRate]; } catch {} };
+  function prep(a = ctx()) { return a && Promise.all(Object.keys(CL).map(k => got[k] ||= unpack(a, k))); }
   const hush = () => { try { siren?.stop(); } catch {} siren = null; };
   function clip(k, t) { if (/^q(fix|found|meet|win|lose)$/.test(k)) hush(); const b = buf[k]; if (!b) return false; const s = A.createBufferSource(); s.buffer = b[0]; s.connect(fxb); s.start(t, b[1]); if (k === 'qalarm') { hush(); siren = s; } return true; }
   function fx(k, r = 1, v = 1) { const a = running(); if (!a || muted()) return; if (JINGLES[k]) return jingle(k); if (!FX[k]) return; const old = fxb; if (v !== 1) { fxb = a.createGain(); fxb.gain.value = v; fxb.connect(old); } if (k in CL) prep(a); if (!clip(k, a.currentTime + .005)) FX[k](a.currentTime + .005, r); fxb = old; }

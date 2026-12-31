@@ -1,5 +1,7 @@
 // Open road, part 2: the first-person driving game itself (needs three.min.js and drive.js).
-const Road = (() => {
+(globalThis.MV ||= {}).road = 7;
+// Nothing here runs before the first drive, so the three files may arrive in any order.
+const Road = (make => { let made; return { open: o => (made ||= make()).open(o) }; })(() => {
   const { set, store, clamp, MODES, COURSES } = Drive;
   const T = THREE, lerp = (a, b, t) => a + (b - a) * t, rnd = (a, b) => a + Math.random() * (b - a), smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
   const rng = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -481,4 +483,4 @@ const Road = (() => {
     return api;
   }
   return { open };
-})();
+});

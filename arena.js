@@ -1,25 +1,6 @@
 // Two 3D party games with split screen: Turbo karts and Airplane war zone.
 // Same shape as the games in party.js. The rules run without any 3D, so a computer without WebGL gets a flat map instead.
-// Draws everything once in a tiny corner, hidden things too, so the first hit or explosion does not make a game stop for a moment
-const warmUp = (R, Sc) => {
-  const T = THREE, L = [], cam = new T.PerspectiveCamera(60, 1, .5, 2600), go = () => { R.clear(); R.render(Sc, cam); }; Sc.traverse(o => { if (o.isLight) return; L.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
-  R.setScissorTest(true); R.setViewport(0, 0, 4, 4); R.setScissor(0, 0, 4, 4); try { go(); const C = (Sc.userData.cells || []).filter(m => m.rough); if (C.length) { for (const m of C) m.geometry = m.rough; go(); for (const m of C) m.geometry = m.near; } } finally { for (const [o, v, f] of L) { o.visible = v; o.frustumCulled = f; } }
-};
-// Keeps a 3D game at 60 pictures a second: it draws a little smaller when the computer is behind, and sharper again when there is room.
-const Pacer = low => {
-  let slow = 16.7, seen = 0, late = 0, since = 0, top = 1, upAt = -1e9, was = 0, vain = 0, from = 1, first = 0; const o = {
-    q: 1, rest() { seen = 0; },
-    tick(ms, now) { // says whether the size changed
-      if (ms > 250) { seen = 0; return false; } if ((seen += Math.min(ms, 50)) < 600) { slow = 16.7; late = 0; since = now; return false; }
-      slow += (ms - slow) * (1 - Math.exp(-ms / 500)); late = slow > 20.5 ? late + ms : 0; const t = now - since, q = o.q, less = Math.max(low, q - Math.min(.3, Math.max(.12, (slow - 16.7) / 60))); // far behind: a bigger step at once
-      if (late > 600 && t > 1200) {
-        since = now; if (!was) { from = q; first = slow; vain = 0; } else vain = slow > was * .93 ? vain + 1 : 0; if (now - upAt < 6000) top = less;
-        if (vain > 1 || less === q) { if (slow > first * .85) o.q = from; vain = was = 0; since = now + 30000; } // smaller did not help: something else holds it back, so return to the sharp picture for a while
-        else { was = slow; o.q = less; }
-      } else if (slow < 18.3 && t > 2500) { was = vain = 0; if (t > 9000 && q < top) { o.q = Math.min(top, q + .15); upAt = since = now; } }
-      return o.q !== q;
-    } }; return o;
-};
+(globalThis.MV ||= {}).arena = 8;
 const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font, ord, three, calm }) => {
   const INK = '#1d1a16', SUN = '#ffc917', hyp = Math.hypot, by = (s, f) => [...s.ps].sort(f), mod = (a, n) => (a % n + n) % n, lerp = (a, b, t) => a + (b - a) * t;
   const seeded = q => () => (q = q * 16807 % 2147483647) / 2147483647;
@@ -144,7 +125,7 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
 
   /* ================= Turbo karts ================= */
   const N = 800, HWID = 10, LAPS = 3, TOP = 53;
-  const ITEMS = [['rocket', 'Rocket'], ['bubble', 'Bubble'], ['jelly', 'Jelly'], ['ball', 'Bouncy ball'], ['bee', 'Angry bee'], ['storm', 'Thundercloud'], ['mega', 'Mega']];
+  const { ITEMS } = Games.turbo;
   const COURSES = [
     { name: 'Sunny cove', pts: [[-235, 0], [-225, -95], [-150, -145], [-60, -115], [5, -55], [75, -70], [125, -140], [210, -130], [240, -45], [185, 25], [105, 20], [60, 75], [110, 130], [60, 175], [-35, 150], [-85, 75], [-140, 45], [-175, 110], [-225, 95]], top: '#7cc4f7', low: '#ffeef3', glow: '#fff4c2', fog: '#f3eef6', land: ['#a2e08a', '#95d87d', '#ffe9b5'], road: '#8d8a9c', kerb: ['#ff9fb5', '#ffffff'], sun: '#fff6dd', tree: 'palm' },
     { name: 'Frosty pass', pts: [[-245, -20], [-215, -120], [-115, -155], [-30, -110], [55, -155], [165, -150], [245, -85], [230, 20], [155, 55], [125, 135], [30, 165], [-25, 100], [20, 30], [-30, -30], [-115, -30], [-130, 55], [-95, 130], [-165, 170], [-240, 95]], top: '#8fb6ee', low: '#f3e4ee', glow: '#fff', fog: '#e9e6f2', land: ['#eaf2fc', '#dde9f8', '#cfdff3'], road: '#93a0c4', kerb: ['#8fc0ff', '#ffffff'], sun: '#fff2ec', tree: 'pine' },
@@ -162,7 +143,7 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
   const find = (C, k, x, z, w) => { let b = k, m = 1e9; for (let j = -w; j <= w; j++) { const i = mod(k + j, N), d = (C.X[i] - x) ** 2 + (C.Z[i] - z) ** 2; if (d < m) { m = d; b = i; } } return b; };
   const place = (s, p) => s.order.indexOf(p) + 1;
   let nextCourse = Math.random() * 3 | 0;
-  const turbo = { course, at, name: 'Turbo karts', how: 'Drift, grab gifts and blast rivals. Three laps on 3 tracks.', img: 'turbo.jpg', btn: 'Drift', ctl: 'stick', bgc: INK, hold: 1, solid: 1, acts: [['item', 'Item', 'E']], keys: 'Arrow keys steer, hold space to drift, E uses your item',
+  const turbo = { ...Games.turbo, course, at,
     init(s) {
       s.c = s.live ? nextCourse++ % 3 : 0; const C = course(s.c); s.ev = []; s.snd = {}; s.jelly = []; s.shots = []; s.fin = 0; s.gone = C.boxes.map(() => [0, 0, 0, 0]);
       s.ps.forEach((p, i) => { const k = -8 - Math.floor(i / 2) * 5, d = i % 2 ? 4.5 : -4.5, [X, Z, A] = at(C, k, d); Object.assign(p, { X, Z, Y: 0, vy: 0, a: A, vx: 0, vz: 0, v: 0, sx: 0, k: mod(k, N), pr: k, d, dr: 0, ch: 0, bo: 0, it: -1, ro: 0, sh: 0, mg: 0, sp: 0, inv: 0, tiny: 0, fin: 0, off: 0, wrong: 0, lap: 1, msg: null, skill: rnd(.93, 1), lane: rnd(-5, 5), w: rnd(0, 9), use: rnd(2, 5) }); }); s.order = [...s.ps];
@@ -211,7 +192,7 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
       const left = hum.filter(p => !p.fin).length; if (hum.length ? (!left && s.t > Math.max(...hum.map(p => p.ft)) + 3) || s.end0 && s.t > s.end0 + 25 : s.fin > 2) s.end = 1; if (s.t > 260) s.end = 1;
     },
     rank: s => [...s.order], done: s => s.end, res: p => p.fin ? Math.floor(p.ft / 60) + ':' + String((p.ft % 60).toFixed(1)).padStart(4, '0') : 'Lap ' + p.lap, hud: (p, s) => ord(place(s, p)), ready: p => p.sp <= 0,
-    stat: (p, s) => p.fin ? 'You finished ' + ord(p.fin) + '!' : ord(place(s, p)) + ', lap ' + p.lap + '/' + LAPS, own: p => [p.ro > 0 ? -1 : p.it + 1], actName: o => o[0] > 0 ? 'Use ' + (ITEMS[o[0] - 1]?.[1] || 'item').toLowerCase() : o[0] < 0 ? 'Opening gift…' : 'Drive into a gift', actOn: o => o[0] > 0,
+    stat: (p, s) => p.fin ? 'You finished ' + ord(p.fin) + '!' : ord(place(s, p)) + ', lap ' + p.lap + '/' + LAPS, own: p => [p.ro > 0 ? -1 : p.it + 1],
     wait: () => { load(); return !R && !bad; }, bg: c => rr(c, 0, 0, W, H, 0, INK),
     map(c, s, x, y, w, h, big) { const C = course(s.c), k = Math.min(w / 540, h / 400), X = v => x + w / 2 + v * k, Y = v => y + h / 2 + v * k; c.lineJoin = 'round'; for (const [a, f] of [[big ? 30 : 13, INK], [big ? 22 : 8, big ? '#8a8f97' : '#fff']]) { c.strokeStyle = f; c.lineWidth = a; c.beginPath(); for (let i = 0; i < N; i += 6) c.lineTo(X(C.X[i]), Y(C.Z[i])); c.closePath(); c.stroke(); } for (const p of [...s.order].reverse()) big ? buddy(c, X(p.X), Y(p.Z), 17, p.ci) : (c.fillStyle = INK, c.beginPath(), c.arc(X(p.X), Y(p.Z), p.bot ? 7 : 10, 0, TAU), c.fill(), c.fillStyle = COL[p.ci][0], c.beginPath(), c.arc(X(p.X), Y(p.Z), p.bot ? 5 : 7.5, 0, TAU), c.fill()); },
     icon(c, i, x, y, r) {
@@ -290,7 +271,7 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
   const dirOf = p => [Math.cos(p.yaw) * Math.cos(p.pit), Math.sin(p.pit), Math.sin(p.yaw) * Math.cos(p.pit)];
   const far = (a, b) => hyp(a.X - b.X, a.Y - b.Y, a.Z - b.Z);
   const VAL = { gun: 1, ship: 2, zep: 6 }, TN = { gun: 'a cannon', ship: 'a gunboat', zep: 'the whale airship' };
-  const planes = { name: 'Airplane war zone', how: 'Dogfight over the islands. Guns, missiles and flares. Most points wins.', img: 'planes.jpg', btn: 'Fire', ctl: 'stick', bgc: INK, hold: 1, solid: 1, acts: [['miss', 'Missile', 'E'], ['flare', 'Flares', 'Q'], ['dash', 'Boost', 'F']], keys: 'WASD to fly, space to fire, E missile, Q flares, F boost',
+  const planes = { ...Games.planes,
     init(s) {
       Object.assign(s, { ev: [], snd: {}, bs: [], ms: [], tg: [], crates: [], zepT: 45 }); const r = seeded(77); for (const [x, z, a] of ISL.slice(0, 7)) { const g = r() * TAU, X = x + Math.cos(g) * a * .5, Z = z + Math.sin(g) * a * .5; s.tg.push({ k: 'gun', X, Y: ground(X, Z) + 3, Z, hp: 40, mh: 40, r: 9, cd: r() * 3, dead: 0, vx: 0, vy: 0, vz: 0, aim: 0 }); }
       let t = 0; while (s.tg.length < 11 && t++ < 900) { const g = r() * TAU, d = 120 + r() * 380, X = Math.cos(g) * d, Z = Math.sin(g) * d; if (ISL.some(i => hyp(i[0] - X, i[1] - Z) < i[2] + 45) || s.tg.some(o => hyp(o.X - X, o.Z - Z) < 110)) continue; s.tg.push({ k: 'ship', X, Y: 3, Z, x0: X, z0: Z, g, hp: 70, mh: 70, r: 13, cd: r() * 3, dead: 0, vx: 0, vy: 0, vz: 0, aim: 0 }); }
@@ -337,7 +318,7 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
       } s.ms = s.ms.filter(m => m.t > 0);
     },
     rank: s => by(s, (a, b) => b.score - a.score || b.kills - a.kills), done: s => s.t > ATIME, res: p => p.score + (p.score === 1 ? ' point' : ' points'), hud: p => p.score, ready: p => !p.dead,
-    kick: () => [.19, 14], stat: p => p.dead ? 'Shot down! Back in a moment' : p.score + (p.score === 1 ? ' point' : ' points') + ', ' + Math.max(1, Math.round(p.hp)) + '% health', own: p => [p.ms, p.fl, p.dt <= 0 ? 1 : 0], actName: (o, i) => ['Missile ' + o[0], 'Flares ' + o[1], 'Boost'][i], actOn: (o, i) => o[i] > 0, wait: () => turbo.wait(), bg: c => rr(c, 0, 0, W, H, 0, INK),
+    stat: p => p.dead ? 'Shot down! Back in a moment' : p.score + (p.score === 1 ? ' point' : ' points') + ', ' + Math.max(1, Math.round(p.hp)) + '% health', own: p => [p.ms, p.fl, p.dt <= 0 ? 1 : 0], wait: () => turbo.wait(), bg: c => rr(c, 0, 0, W, H, 0, INK),
     map(c, s, x, y, R1, me) { const k = R1 / RAD, X = v => x + v * k, Y = v => y + v * k, big = R1 > 200; c.save(); c.fillStyle = big ? '#2b7fb5' : '#12304acc'; c.beginPath(); c.arc(x, y, R1, 0, TAU); c.fill(); c.clip(); c.fillStyle = big ? '#5fae5a' : '#5fae5a99'; for (const [a, b, r] of ISL) { c.beginPath(); c.arc(X(a), Y(b), r * k * .85, 0, TAU); c.fill(); } for (const o of s.tg) if (!o.dead) { c.fillStyle = o.k === 'zep' ? SUN : '#ff8f86'; const r = o.k === 'zep' ? 6 : 3; c.fillRect(X(o.X) - r, Y(o.Z) - r, r * 2, r * 2); } for (const p of s.ps) if (!p.dead) { c.save(); c.translate(X(p.X), Y(p.Z)); c.rotate(p.yaw); const r = big ? 15 : p === me ? 9 : 6.5; c.fillStyle = COL[p.ci][0]; c.strokeStyle = p === me ? '#fff' : INK; c.lineWidth = 2; c.beginPath(); c.moveTo(r, 0); c.lineTo(-r, r * .8); c.lineTo(-r * .5, 0); c.lineTo(-r, -r * .8); c.closePath(); c.fill(); c.stroke(); c.restore(); } c.restore(); c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.arc(x, y, R1, 0, TAU); c.stroke(); },
     draw(c, s) {
       const V = s.live && render(c, s, planes.build), l = Math.max(0, Math.ceil(ATIME - s.t)), clock = Math.floor(l / 60) + ':' + String(l % 60).padStart(2, '0'); if (!V) { rr(c, 0, 0, W, H, 0, '#1d5f8d'); planes.map(c, s, W / 2, H / 2 + 30, 385, null); label(c, clock, W - 120, 120, 44, SUN); for (const p of s.ps) if (p.msg && !p.bot) message(c, p, [0, 0, W, H], .8); return; }
@@ -389,12 +370,7 @@ const Arena = ({ W, H, TAU, rnd, clamp, adiff, COL, buddy, label, rr, say, font,
         const k = cam.first ? 1 : Math.min(1, dt * 4.5); cam.ya = cam.first ? p.yaw : cam.ya + adiff(p.yaw, cam.ya) * k; cam.pi = cam.first ? p.pit : lerp(cam.pi, p.pit, k); cam.bo = lerp(cam.bo || 0, p.dash > 0 ? 1 : 0, Math.min(1, dt * 4)); cam.fov = (asp > 2.5 ? 46 : asp > 1.2 ? 58 : 66) + (calm ? 0 : cam.bo * 11); const c = Math.cos(cam.pi * .8), D = 28 + cam.bo * 4; let y = p.Y - Math.sin(cam.pi * .8) * D + 7.5; const x = p.X - Math.cos(cam.ya) * c * D, z = p.Z - Math.sin(cam.ya) * c * D; y = Math.max(y, Math.max(0, ground(x, z)) + 4); cam.position.set(x, y, z); for (const o of fl) o.G.visible = o.vis && (o.p === p || o.G.position.distanceTo(cam.position) > 13); cam.up.set(0, 1, 0); cam.lookAt(p.X + Math.cos(cam.ya) * c * 40, p.Y + Math.sin(cam.pi) * 40 + 3, p.Z + Math.sin(cam.ya) * c * 40); if (!calm) cam.rotateZ(-p.roll * .22); dome.position.copy(cam.position);
       } };
     } };
-  // Martel vs. the Pie Bandits lives in its own file and borrows the toolbox above.
+  // Martel vs. the Pie Bandits, Sunny Smash and Bonk Boxing live in their own files and borrow this toolbox
   const kit = () => ({ T, puffy, ball, tube, cone, toy, inked, join, smile, soft, heart, cloudy, many, drift, drawn, dot, lie, cover, sky, puffs, pool, paintMat, PALM, BROLLY, FAN, LIGHT, COL, TAU, INK, SUN, LINE, BLUSH, lerp, seeded, rnd, clamp, calm });
-  const more = self.BangGame ? { bang: self.BangGame({ W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, seeded, sound, load, ready3: () => R || bad, render, bar, INK, SUN,
-    kit }) } : {};
-  if (self.PixelGame && more.bang) more.pixel = self.PixelGame({ W, H, rnd, clamp, COL, label, calm, sound, calib: more.bang.calib, SUN });
-  if (self.TennisGame && more.bang) more.tennis = self.TennisGame({ W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, sound, load, ready3: () => R || bad, render, spot, inside, INK, SUN, kit });
-  if (self.BonkGame && more.bang) more.bonk = self.BonkGame({ W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, sound, load, ready3: () => R || bad, render, spot, inside, INK, SUN, kit });
-  return { ...more, turbo, planes };
+  return { turbo, planes, tools: { W, H, TAU, rnd, clamp, COL, buddy, label, rr, font, calm, lerp, seeded, sound, load, ready3: () => R || bad, render, bar, spot, inside, INK, SUN, kit } };
 };

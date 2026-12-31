@@ -1,5 +1,6 @@
 // From hand to crosshair. On the phone, steady() works out where the hand means to point.
 // On the big screen, follow() works out where to draw that: a touch ahead of the last message, so the crosshair keeps up with the hand.
+(globalThis.MV ||= {}).aim = 2;
 const Aim = (() => {
   const TAU = Math.PI * 2, D = Math.PI / 180, hyp = Math.hypot, clamp = (v, a, b) => Math.min(b, Math.max(a, v)), wrap = a => ((a + 180) % 360 + 360) % 360 - 180;
   const ramp = (v, a, b) => { const u = clamp((v - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }, ease = (ms, tau) => 1 - Math.exp(-ms / tau), dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
@@ -72,4 +73,16 @@ const Aim = (() => {
   }
   return { steady, gyro, follow, wrap };
 })();
+// The set-up screen of a pointing game: targets to aim at on the big screen. L: [{ p, cb: [step, target, score], ax, ay }]
+Aim.targets = ({ W, H, TAU, clamp, COL, label, calm }) => (c, s, L, full) => {
+  const INK = '#1d1a16', SUN = '#ffc917';
+  if (full) { c.fillStyle = '#1d1a16b8'; c.fillRect(-W, -H, W * 3, H * 3); } const T = new Map(), P5 = [[0, 0], [-.8, -.72], [.8, -.72], [.8, .72], [-.8, .72]], P6 = [[-.45, -.35], [.5, .32], [.55, -.5], [-.55, .45], [0, -.08]], X = v => (v + 1) / 2 * W, Y = v => (v + 1) / 2 * H, col = q => COL[q.p.ci][0];
+  const disc = (x, y, L) => { for (const [r, f] of L) { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); } }, pie = (x, y, r) => { disc(x, y, [[r * 1.12, INK], [r, '#c98146'], [r * .84, '#fff8ee'], [r * .3, INK], [r * .24, '#ff5a5a']]); c.fillStyle = '#e0a05a'; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; c.beginPath(); c.arc(x + Math.cos(a) * r * .92, y + Math.sin(a) * r * .92, r * .1, 0, TAU); c.fill(); } };
+  const m = s.marks ||= []; for (const q of L) { const [k, i] = q.cb; if (k !== 3) q.p.cs = 0; if ((k === 3 || k === 4) && q.p.cs !== undefined && i !== q.p.cs && !(k === 4 && !q.p.cs)) m.push({ x: X(q.ax), y: Y(q.ay), l: 1.4, c: col(q) }); if (k === 3) q.p.cs = i; if (k === 2 || k === 3) { const key = k + '/' + i; if (!T.has(key)) T.set(key, []); T.get(key).push(q); } }
+  for (const [key, qs] of T) { const [k, i] = key.split('/').map(Number), [u, v] = (k === 2 ? P5 : P6)[i], x = X(u), y = Y(v), z = calm ? 0 : Math.sin(performance.now() / 160) * 4; if (k === 2) disc(x, y, [[62 + z, INK], [55 + z, '#fff'], [42, '#ff5a4d'], [28, '#fff'], [13, '#ff5a4d']]); else s.bug ? s.bug(c, x, y, 50 + z) : pie(x, y, 58 + z); if (s.ps.length > 1 || !full) label(c, qs.map(q => q.p.nm).join(', '), x, y + 92, 28, qs.length > 1 ? '#fff' : col(qs[0])); }
+  for (const q of m) { q.l -= 1 / 60; c.globalAlpha = clamp(q.l, 0, 1); disc(q.x, q.y, [[15, INK], [10, q.c]]); c.globalAlpha = 1; } s.marks = m.filter(q => q.l > 0);
+  for (const q of L) if (q.cb[0] === 3) { const x = X(q.ax), y = Y(q.ay); for (const [w, f] of [[11, INK], [6, col(q)]]) { c.strokeStyle = f; c.lineWidth = w; c.beginPath(); c.arc(x, y, 30, 0, TAU); c.moveTo(x - 42, y); c.lineTo(x - 18, y); c.moveTo(x + 18, y); c.lineTo(x + 42, y); c.moveTo(x, y - 42); c.lineTo(x, y - 18); c.moveTo(x, y + 18); c.lineTo(x, y + 42); c.stroke(); } }
+  if (!full) return; const one = L.length === 1 && L[0].cb, k = one ? one[0] : -1, say2 = (a, b) => { label(c, a, W / 2, H / 2 + 150, 54, SUN); label(c, b, W / 2, H / 2 + 212, 32); };
+  if (k === 1) say2('Point your phone here and keep still', 'Hold it the way you\u2019ll play'); else if (k === 2) say2('Aim at the target, then tap your phone', 'Target ' + (one[1] + 1) + ' of 5'); else if (k === 3) say2('Test shots: hit the ' + (s.tgt || 'pie'), 'Shot ' + (one[1] + 1) + ' of 5'); else if (k === 4) say2(one[2] + '% accurate', one[2] >= 95 ? 'Tap Play on your phone' : 'Calibrate again on your phone for a closer aim'); else if (one) say2('Pick up your phone', 'Follow the steps on it to set up your aim'); else say2('Set up your aim on your phones', 'Waiting for ' + L.slice(0, 4).map(q => q.p.nm).join(', ') + (L.length > 4 ? ' and more' : ''));
+};
 if (typeof module === 'object') module.exports = Aim;

@@ -1,6 +1,6 @@
 // Every game's name, texts and buttons, and the small helpers a phone needs. The page loads this first, so the lobby shows at once.
 // A game's own file, with its rules and pictures, follows when it is needed and starts from these values. The cards show them in this order.
-(globalThis.MV ||= {}).games = 2;
+(globalThis.MV ||= {}).games = 3;
 const Games = (() => {
   const INK = '#1d1a16';
   const point = { btn: 'Fire', ctl: 'point', point: 1, few: 1, wide: 1, hold: 1, acts: [['load', 'Reload', 'R']], actOn: o => o[4] < 1 && o[0] < o[1], actName: () => 'Reload' };
@@ -27,6 +27,7 @@ const Games = (() => {
   return {
     grim: {
       name: 'Grim Rounds', how: '1,000 GIHO and ID-Rheuma questions against the clock. Get one wrong and it\u2019s the razor, the shark or Lola\u2019s slipper.', btn: 'Answer', ctl: 'quiz', small: 'Tap the right answer in time', bgc: '#2a2140', board: 1, hold: 1, wide: 1, quiz: 1, now: 1, jing: 1, img: 'grim', TRAPS: 22,
+      LEVELS: ['Novice', 'Amateur', 'Pro', 'Legend'],
       RANKS: [['Clerk', 0], ['Junior intern', 25], ['Senior intern', 75], ['Resident', 150], ['Chief resident', 300], ['Fellow', 500], ['Consultant', 750], ['Department chair', 1000]]
     },
     quack: {

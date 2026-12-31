@@ -1,6 +1,6 @@
 // Bonk Boxing: a toy boxing match with baseball bats. The phone is the bat: swing it to hit, shake it to get up. Two shields: stood up straight it stops side swings, held sideways it stops chops.
 // arena.js hands over its 3D toolbox. The rules run without any 3D, so a computer without WebGL gets a simple flat ring.
-(globalThis.MV ||= {}).bonk = 5;
+(globalThis.MV ||= {}).bonk = 6;
 const Bonk = K => {
   const { W, H, TAU, rnd, clamp, COL, buddy, label, rr, calm, lerp, sound, load, ready3, render, spot, inside, INK, SUN } = K, hyp = Math.hypot;
   const RING = 13, GAP = 5.2, ROUND = 60, ROUNDS = 3, COUNT = .85, NEED = [7, 11, 16, 22], WAKE = [65, 52, 40, 30];
@@ -9,6 +9,7 @@ const Bonk = K => {
     { n: 'Dozy', lk: [1, 3, 1, 0, 0], T: 1.25, gap: [1.5, 2.7], pw: .4, hit: 1.3, soft: .62, blk: .16, smart: .15, up: [.6, .1, 0] }, { n: 'Biscuit', lk: [3, 1, 0, 1, 0], T: 1.05, gap: [1.2, 2.2], pw: .5, hit: 1.6, soft: .56, blk: .28, smart: .35, up: [.8, .3, 0] },
     { n: 'Rocco', lk: [2, 2, 4, 0, 2], T: .9, gap: [.95, 1.8], pw: .6, hit: 1.9, soft: .5, blk: .4, smart: .55, up: [.95, .5, .1] }, { n: 'Duchess', lk: [0, 4, 3, 1, 0], T: .76, gap: [.75, 1.5], pw: .7, hit: 2.15, soft: .45, blk: .52, smart: .7, up: [1, .65, .25] },
     { n: 'King Bonk', lk: [4, 0, 5, 2, 3], T: .64, gap: [.6, 1.25], pw: .82, hit: 3, soft: .33, blk: .62, smart: .85, up: [1, .85, .4] }];
+  const tuned = (r, l) => ({ ...r, T: r.T * [1.35, 1, .9, .8][l], gap: r.gap.map(v => v * [1.5, 1, .85, .7][l]), pw: Math.min(1, r.pw * [.8, 1, 1.08, 1.15][l]), hit: r.hit * [.6, 1, 1.15, 1.3][l], soft: Math.min(.9, r.soft * [1.3, 1, .9, .8][l]), blk: Math.min(.8, r.blk * [.5, 1, 1.2, 1.4][l]), smart: clamp(r.smart + [-.2, 0, .12, .25][l], 0, 1) });
   const memo = { get(k) { try { return +localStorage.getItem(k) || 0; } catch { return 0; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
   const auto = p => p.bot || !p.on, ev = (s, o) => { if (s.live) { s.ev.push(o); if (s.ev.length > 60) s.ev.splice(0, 30); } }, tell = (p, t, col = '#fff', z = 1) => { p.msg = { t, col, z, l: 1.1 }; }, other = (s, p) => s.ps[1 - p.i], star = p => { if (p.stars < 3 && ++p.stars === 3) tell(p, 'Mega bonk ready!', SUN, 1.1); };
   const fresh = p => Object.assign(p, { st: 0, inv: 0, g: 0, gt: 1, gs: 0, en: 1, gp: 1, atk: null, wind: null, anim: null, re: null, row: 0, ct: 0, want: 0, rest: 0, broke: 0, sw: null });
@@ -67,7 +68,7 @@ const Bonk = K => {
     tune: () => 'ring', bg() {}, wait: () => { load(); return !ready3(); },
     init(s) {
       Object.assign(s, { ev: [], snd: {}, rd: 0, a: 0, va: 0, x: 0, z: 0, vx: 0, vz: 0, d: GAP + 5, vd: 0, won: null, why: '', duo: s.ps.every(p => !p.bot), lv: clamp(memo.get('ca-bonk') | 0, 0, 4) });
-      s.ps.forEach((p, i) => { Object.assign(p, { i, X: 0, Z: 0, hand: 1, r: RIVALS[2], hp: 100, stars: 0, hits: 0, took: 0, blocks: 0, dealt: 0, downs: 0, kd: 0, count: 0, swings: 0, miss: 0, q: 0, big: 0, ups: 0, need: 7, same: 0, last: '', on: p.pid === 'kb' ? 1 : 0, live: [0, .7, 0], mood: 0, score: 0, msg: null, lw: null, still: 0 }); if (p.bot) { p.r = RIVALS[s.lv]; if (s.live) { p.nm = p.r.n; p.lk = p.r.lk; p.riv = 1; } } }); round(s); place(s, 0);
+      s.ps.forEach((p, i) => { Object.assign(p, { i, X: 0, Z: 0, hand: 1, r: RIVALS[2], hp: 100, stars: 0, hits: 0, took: 0, blocks: 0, dealt: 0, downs: 0, kd: 0, count: 0, swings: 0, miss: 0, q: 0, big: 0, ups: 0, need: 7, same: 0, last: '', on: p.pid === 'kb' ? 1 : 0, live: [0, .7, 0], mood: 0, score: 0, msg: null, lw: null, still: 0 }); if (p.bot) { p.r = tuned(RIVALS[s.lv], s.cpu); if (s.live) { p.nm = p.r.n; p.lk = p.r.lk; p.riv = 1; } } }); round(s); place(s, 0);
     },
     idle(s, M) { for (const [p, q] of M) if (q) T.link(p, q); }, link(p, q) { p.on = p.pid === 'kb' ? 1 : q.rr ? 1 : 0; p.motion = q.rr === 1; p.hand = q.hand || 1; p.gd = q.gd || 0; if (q.lk) p.lk = q.lk; if (p.motion) { const k = calm ? 1 : clamp(.4 + (Math.abs(q.ax * Math.PI - p.live[0]) + Math.abs(q.ay * Math.PI / 2 - p.live[1])) * 2.5, .4, 1); /* steady when you hold still, quick when you swing */ p.live = [lerp(p.live[0], q.ax * Math.PI, k), lerp(p.live[1], q.ay * Math.PI / 2, k), 0]; } },
     step(s, dt) {

@@ -1,5 +1,5 @@
 // The first three party games: Rug rally, Sandbox tanks and Ice shove. Each one has the same shape as the games in party.js.
-(globalThis.MV ||= {}).classic = 1;
+(globalThis.MV ||= {}).classic = 2;
 const Classic=({W,H,TAU,rnd,clamp,adiff,COL,buddy,label,rr,burst,pop,say,ord})=>{
 /* ---------- game: kart ---------- */
 const track=(()=>{const P=[[330,775],[720,785],[960,650],[1190,775],[1430,700],[1465,430],[1350,200],[1090,200],[960,400],[720,480],[620,290],[400,190],[180,330],[145,600]],n=P.length,raw=[];
@@ -9,10 +9,10 @@ const track=(()=>{const P=[[330,775],[720,785],[960,650],[1190,775],[1430,700],[
  S.forEach((p,i)=>{const q=S[(i+1)%N],o=S[(i+N-1)%N];p.a=Math.atan2(q.y-o.y,q.x-o.x)});return S})();
 const TN=track.length,START=24,LAPS=3,ROAD=68;
 const kart={...Games.kart,
- init(s){s.ps.forEach((p,i)=>{const back=8+Math.floor(i/2)*11,q=track[(START-back+TN)%TN],o=i%2?28:-28;Object.assign(p,{px:q.x-Math.sin(q.a)*o,py:q.y+Math.cos(q.a)*o,a:q.a,v:0,vx:0,vy:0,idx:(START-back+TN)%TN,prog:-back,ch:1,bt:0,off:0,fin:0,skill:rnd(.86,.97),wob:rnd(0,9)})});s.place=0;s.endT=0},
+ init(s){s.ps.forEach((p,i)=>{const back=8+Math.floor(i/2)*11,q=track[(START-back+TN)%TN],o=i%2?28:-28;Object.assign(p,{px:q.x-Math.sin(q.a)*o,py:q.y+Math.cos(q.a)*o,a:q.a,v:0,vx:0,vy:0,idx:(START-back+TN)%TN,prog:-back,ch:1,bt:0,off:0,fin:0,skill:rnd(.86,.97)+[-.13,0,.05,.08][s.cpu],wob:rnd(0,9)})});s.place=0;s.endT=0},
  step(s,dt){for(const p of s.ps){
   let st=p.x;
-  if(p.bot||p.fin){const q=track[(p.idx+13)%TN],w=Math.sin(s.t*.8+p.wob)*30,d=adiff(Math.atan2(q.y+Math.cos(q.a)*w-p.py,q.x-Math.sin(q.a)*w-p.px),p.a);st=clamp(d*2.6,-1,1);if(!p.fin&&Math.abs(d)<.12&&Math.random()<dt*.35)p.tap=1}
+  if(p.bot||p.fin){const q=track[(p.idx+13)%TN],w=Math.sin(s.t*.8+p.wob)*30,d=adiff(Math.atan2(q.y+Math.cos(q.a)*w-p.py,q.x-Math.sin(q.a)*w-p.px),p.a);st=clamp(d*2.6,-1,1);if(!p.fin&&Math.abs(d)<.12&&Math.random()<dt*[.08,.35,.6,1][s.cpu])p.tap=1}
   let bi=0,bd=1e9;for(let k=-14;k<=26;k++){const q=track[(p.idx+k+TN)%TN],d=(q.x-p.px)**2+(q.y-p.py)**2;if(d<bd){bd=d;bi=k}}
   p.idx=(p.idx+bi+TN)%TN;p.prog+=bi;bd=Math.sqrt(bd);const off=bd>ROAD+6;
   if(p.tap&&p.ch>=1&&!p.fin){p.ch=0;p.bt=.95;say(s,220,.4,'sawtooth',.05,660)}
@@ -68,8 +68,8 @@ const tanks={...Games.tanks,
    let x=p.x,y=p.y,f=p.h||p.tap;
    if(p.bot){let t=null,m=1e9;for(const o of s.ps)if(o!==p&&o.dead<=0){const d=Math.hypot(o.px-p.px,o.py-p.py)+(o.inv?500:0);if(d<m){m=d;t=o}}
     p.bT-=dt;const see=t&&los(p.px,p.py,t.px,t.py);
-    if(p.bT<=0){p.bT=rnd(.35,.9);let a=t?Math.atan2(t.py-p.py,t.px-p.px):rnd(0,TAU);if(p.mv<30)a+=rnd(1,2.2)*(Math.random()<.5?-1:1);else if(see&&m<320)a+=1.5*(Math.random()<.5?-1:1);p.bx=Math.cos(a)*.8;p.by=Math.sin(a)*.8;p.mv=0}
-    x=p.bx;y=p.by;f=0;if(see&&m<620&&p.cool<=0&&Math.random()<dt*p.skill*1.5){p.a=Math.atan2(t.py-p.py,t.px-p.px)+rnd(-.16,.16);f=1}}
+    if(p.bT<=0){p.bT=rnd(.35,.9);let a=t?Math.atan2(t.py-p.py,t.px-p.px):rnd(0,TAU);if(p.mv<30)a+=rnd(1,2.2)*(Math.random()<.5?-1:1);else if(see&&m<320)a+=1.5*(Math.random()<.5?-1:1);const sp=[.55,.8,.9,1][s.cpu];p.bx=Math.cos(a)*sp;p.by=Math.sin(a)*sp;p.mv=0}
+    x=p.bx;y=p.by;f=0;if(see&&m<620&&p.cool<=0&&Math.random()<dt*p.skill*[.6,1.5,2.7,4.5][s.cpu]){const er=[.36,.16,.08,.03][s.cpu];p.a=Math.atan2(t.py-p.py,t.px-p.px)+rnd(-er,er);f=1}}
    const mag=Math.min(1,Math.hypot(x,y));
    if(mag>.15){const ta=Math.atan2(y,x);p.a+=clamp(adiff(ta,p.a),-9*dt,9*dt);const ox=p.px,oy=p.py;const sp=p.hk?340:250;p.px+=x*sp*dt;p.py+=y*sp*dt;hitWall(p,31);p.mv+=Math.hypot(p.px-ox,p.py-oy);p.tr=(p.tr||0)+mag*dt*14}
    if(p.hk)p.tri=5;if(f&&p.cool<=0){p.cool=p.hk?.16:.5;let a=p.a;if(!p.bot){let m=.38;for(const o of s.ps)if(o!==p&&o.dead<=0){const t=Math.atan2(o.py-p.py,o.px-p.px),d=Math.abs(adiff(t,p.a));if(d<m&&los(p.px,p.py,o.px,o.py)){m=d;a=t}}p.a=a}
@@ -102,12 +102,12 @@ const tanks={...Games.tanks,
 const CX=800,CY=490,SWIN=Games.sumo.goal;
 const sumo={...Games.sumo,
  init(s){s.ps.forEach(p=>p.score=0);sumo.round(s)},
- round(s){s.rt=0;s.gap=0;s.tie=0;s.R=375;const n=s.ps.length;s.ps.forEach((p,i)=>{const a=i/n*TAU+.4;Object.assign(p,{px:CX+Math.cos(a)*250,py:CY+Math.sin(a)*250,vx:0,vy:0,cd:0,ds:0,out:0,a:a+Math.PI,by:null,skill:rnd(.7,1)})})},
+ round(s){s.rt=0;s.gap=0;s.tie=0;s.R=375;const n=s.ps.length;s.ps.forEach((p,i)=>{const a=i/n*TAU+.4;Object.assign(p,{px:CX+Math.cos(a)*250,py:CY+Math.sin(a)*250,vx:0,vy:0,cd:0,ds:0,out:0,a:a+Math.PI,by:null,skill:Math.min(1,rnd(.7,1)+[-.25,0,.15,.3][s.cpu])})})},
  step(s,dt){s.rt+=dt;s.R=Math.max(120,375-Math.max(0,s.rt-3)*7.5);const up=s.ps.filter(p=>!p.out);
   for(const p of s.ps){if(p.out){p.out+=dt;continue}
    let x=p.x,y=p.y,t=p.tap;const dc=Math.hypot(p.px-CX,p.py-CY);
    if(p.bot){let q=null,m=1e9;for(const o of up)if(o!==p){const d=Math.hypot(o.px-p.px,o.py-p.py);if(d<m){m=d;q=o}}
-    const danger=Math.hypot(p.px+p.vx*.45-CX,p.py+p.vy*.45-CY)>s.R-45;const tx=danger||!q?CX:q.px,ty=danger||!q?CY:q.py,a=Math.atan2(ty-p.py,tx-p.px)+Math.sin(s.t*2+p.ci)*.3;x=Math.cos(a)*p.skill;y=Math.sin(a)*p.skill;if(!danger&&q&&m<190&&dc<s.R*.75&&Math.random()<dt*1.6)t=1}
+    const danger=Math.hypot(p.px+p.vx*.45-CX,p.py+p.vy*.45-CY)>s.R-45;const tx=danger||!q?CX:q.px,ty=danger||!q?CY:q.py,a=Math.atan2(ty-p.py,tx-p.px)+Math.sin(s.t*2+p.ci)*[.6,.3,.15,.05][s.cpu];x=Math.cos(a)*p.skill;y=Math.sin(a)*p.skill;if(!danger&&q&&m<190&&dc<s.R*.75&&Math.random()<dt*[.5,1.6,2.8,4.5][s.cpu])t=1}
    if(Math.hypot(x,y)>.15)p.a=Math.atan2(y,x);
    p.cd=Math.max(0,p.cd-dt);p.ds=Math.max(0,p.ds-dt);
    if(t&&!p.cd){p.cd=p.hk?.3:1.5;p.ds=.4;p.vx+=Math.cos(p.a)*500;p.vy+=Math.sin(p.a)*500;burst(s,p.px,p.py+20,'#fff',8,150);say(s,240,.15,'triangle',.1,500)}

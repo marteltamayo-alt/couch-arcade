@@ -1,5 +1,5 @@
 // Who's the Quack?: a secret-role game on a cartoon UST campus. The rules, the computer players and the big screen (ward.js is the campus, quackpad.js the phone).
-(globalThis.MV ||= {}).quack = 4;
+(globalThis.MV ||= {}).quack = 5;
 const Quack = ({ W, H, TAU, rnd, clamp, label, rr, say, calm }) => {
   const Q = Ward, hyp = Math.hypot, INK = '#1d1a16', SUN = '#ffc917', KEYS = Object.keys(Q.JOBS), pick = L => L[Math.random() * L.length | 0], mix = L => { L = [...L]; for (let i = L.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [L[i], L[j]] = [L[j], L[i]]; } return L; };
   const SEE = 340, SEEQ = 430, DARK = 150, REACH = 105, KO = 105, TODO = 5, TALK = 75, COLD = 45, SPEED = 245;
@@ -37,8 +37,8 @@ const Quack = ({ W, H, TAU, rnd, clamp, label, rr, say, calm }) => {
       else if (a === 'bell' && up && p.bell && s.bellT <= 0 && s.sab?.k !== 'cold' && hyp(p.px - Q.BELL[0], p.py - Q.BELL[1]) < 200) { p.bell = 0; quack.meet(s, p, null); }
     },
     ko(s, p, v) {
-      if (v.hk) { p.cd = 5; return; } v.dead = 1; v.chute = -1; s.bodies.push({ i: v.i, x: v.px, y: v.py, by: p.i, r: here(v)?.t || 'the walkway' }); p.cd = p.hk ? 2 : s.wait; if (p.bot) { [p.px, p.py] = Q.settle(v.px, v.py); p.goal = null; }
-      for (const q of alive(s)) if (q !== p && q.bot && !q.fake && spots(s, q, p.px, p.py)) { q.sus[p.i] = 12; q.saw = ['ko', p.i]; q.goal = null; } quack.check(s);
+      if (v.hk) { p.cd = 5; return; } v.dead = 1; v.chute = -1; s.bodies.push({ i: v.i, x: v.px, y: v.py, by: p.i, r: here(v)?.t || 'the walkway' }); p.cd = p.hk ? 2 : s.wait * (p.bot ? [1.4, 1, .85, .7][s.cpu] : 1); if (p.bot) { [p.px, p.py] = Q.settle(v.px, v.py); p.goal = null; }
+      for (const q of alive(s)) if (q !== p && q.bot && !q.fake && spots(s, q, p.px, p.py) && (s.cpu || Math.random() < .5)) { q.sus[p.i] = 12; q.saw = ['ko', p.i]; q.goal = null; } quack.check(s);
     },
     spotted(s, p) { for (const q of alive(s)) if (q !== p && q.bot && !q.fake && !(q.saw?.[0] === 'ko') && spots(s, q, p.px, p.py)) { q.sus[p.i] = 9; q.saw = ['chute', p.i]; q.goal = null; } },
     check(s) { if (s.win || !s.live && s.t > 240) return s.win; const L = alive(s), f = L.filter(p => p.fake).length, n = L.length - f; if (!f || s.done >= s.need) s.win = 'students'; else if (f >= n) s.win = 'quack'; if (s.win && s.ph === 'roam') quack.fin(s); return s.win; },
@@ -58,7 +58,7 @@ const Quack = ({ W, H, TAU, rnd, clamp, label, rr, say, calm }) => {
       quack.claim(s, p, last[1] ? `I was ${last[1]}.` : `I was in ${last[0]}.`);
     },
     choose(s, p) {
-      const L = alive(s).filter(q => q !== p), sc = q => p.fake ? (q.fake ? -9 : p.rum[q.i] + rnd(0, .8)) : p.sus[q.i] + p.rum[q.i] + rnd(-.4, .6), b = L.map(q => [q, sc(q)]).sort((a, z) => z[1] - a[1])[0]; const few = alive(s).length <= 3 ? .7 : 0;
+      const L = alive(s).filter(q => q !== p), sc = q => p.fake ? (q.fake ? -9 : p.rum[q.i] + rnd(0, .8)) : p.sus[q.i] + p.rum[q.i] + rnd(-.4, .6) * [3, 1, .6, .3][s.cpu], b = L.map(q => [q, sc(q)]).sort((a, z) => z[1] - a[1])[0]; const few = alive(s).length <= 3 ? .7 : 0;
       return b && b[1] > 1.5 - few ? b[0].i : -1;
     },
     tally(s) {
@@ -101,11 +101,11 @@ const Quack = ({ W, H, TAU, rnd, clamp, label, rr, say, calm }) => {
           if (prey.length === 0 && Math.random() < .015) { const b = s.bodies.find(v => hyp(p.px - v.x, p.py - v.y) < 160 && s.t > 0); if (b && Math.random() < .25) return quack.meet(s, p, b); }
         }
       }
-      if (!p.goal) { const L = p.jobs.filter(j => !j[1]), D = k => hyp(Q.JOBS[k][1] - p.px, Q.JOBS[k][2] - p.py) * rnd(.6, 1.5); let k; if (p.fake && p.cd < 5) { const v = pick(alive(s).filter(q => !q.fake)); k = v ? KEYS.map(k => [k, hyp(Q.JOBS[k][1] - v.px, Q.JOBS[k][2] - v.py)]).sort((a, z) => a[1] - z[1])[0][0] : pick(KEYS); } else if (p.fake || !L.length) k = pick(KEYS); else k = L.map(j => [j[0], D(j[0])]).sort((a, z) => a[1] - z[1])[0][0]; p.goal = { k: 'job', j: k, x: Q.JOBS[k][1], y: Q.JOBS[k][2], w: rnd(8, 14) * (p.fake ? .5 : 1) }; p.path = null; }
+      if (!p.goal) { const L = p.jobs.filter(j => !j[1]), D = k => hyp(Q.JOBS[k][1] - p.px, Q.JOBS[k][2] - p.py) * rnd(.6, 1.5); let k; if (p.fake && p.cd < 5) { const v = pick(alive(s).filter(q => !q.fake)); k = v ? KEYS.map(k => [k, hyp(Q.JOBS[k][1] - v.px, Q.JOBS[k][2] - v.py)]).sort((a, z) => a[1] - z[1])[0][0] : pick(KEYS); } else if (p.fake || !L.length) k = pick(KEYS); else k = L.map(j => [j[0], D(j[0])]).sort((a, z) => a[1] - z[1])[0][0]; p.goal = { k: 'job', j: k, x: Q.JOBS[k][1], y: Q.JOBS[k][2], w: rnd(8, 14) * (p.fake ? .5 : 1) * [1.35, 1, .85, .7][s.cpu] }; p.path = null; }
       if (p.goal !== p.was0) { p.was0 = p.goal; p.busy = 0; } if (p.stay > 0) { p.stay -= dt; p.mv = 0; if (p.stay > 0) return; if (p.busy) { p.busy = 0; const g = p.goal; if (!g) return; if (g.k === 'job') { if (g.j && !p.fake) { p.last = [here(p)?.t, Q.JOBS[g.j][4]]; quack.act(s, p, 'done:' + g.j); } p.goal = null; } else if (g.k === 'fix') { quack.act(s, p, 'fix'); p.goal = null; } else if (g.k === 'bell') { if (s.bellT > 0 || s.sab?.k === 'cold') { p.stay = 1; p.busy = 1; } else { quack.act(s, p, 'bell'); p.goal = null; } } else if (g.k === 'flee') { quack.act(s, p, 'chute'); p.stay = rnd(1, 3); p.goal = null; } return; } }
       const g = p.goal; if (!g) return; if (!p.path) p.path = Q.route(p.px, p.py, g.x, g.y); const a = p.path[0];
       if (!a) { p.mv = 0; if (hyp(p.px - g.x, p.py - g.y) < 60) { p.busy = 1; p.stay = g.w || .3; } else { p.goal = null; p.stay = .4; p.busy = 0; } return; }
-      const v = SPEED * (p.dead ? 1.2 : .9) * dt, dx = a[0] - p.px, dy = a[1] - p.py, d = hyp(dx, dy); p.mv = 1; if (d <= v) { p.px = a[0]; p.py = a[1]; p.path.shift(); } else { p.px += dx / d * v; p.py += dy / d * v; }
+      const v = SPEED * (p.dead ? 1.2 : [.8, .9, .94, 1][s.cpu]) * dt, dx = a[0] - p.px, dy = a[1] - p.py, d = hyp(dx, dy); p.mv = 1; if (d <= v) { p.px = a[0]; p.py = a[1]; p.path.shift(); } else { p.px += dx / d * v; p.py += dy / d * v; }
     },
     /* ---------- what the phones are told ---------- */
     // Where everyone is: x, y and some flags. Many times a second while they walk around, by the quick lane (net.js).

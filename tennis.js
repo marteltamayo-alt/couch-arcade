@@ -1,6 +1,6 @@
 // Sunny Smash: 3D tennis. The phone is the racket. Players run by themselves; your swing decides the rest: when, how hard, where to, and the spin.
 // arena.js hands over its 3D toolbox. The rules run without any 3D, so a computer without WebGL gets a simple flat court.
-(globalThis.MV ||= {}).tennis = 5;
+(globalThis.MV ||= {}).tennis = 6;
 const Tennis = K => {
   const { W, H, TAU, rnd, clamp, COL, buddy, label, rr, calm, lerp, sound, load, ready3, render, spot, inside, INK, SUN } = K, hyp = Math.hypot;
   // The court, in toy units. z runs along it, the net is at 0. Player 1 stands at +z, player 2 at -z.
@@ -9,6 +9,7 @@ const Tennis = K => {
     { n: 'Pip', lk: [0, 2, 3, 0, 0], v: 11, pw: .18, smart: .15, miss: .15, off: .5 }, { n: 'Coco', lk: [3, 3, 0, 1, 0], v: 12, pw: .35, smart: .35, miss: .1, off: .4 },
     { n: 'Remy', lk: [2, 1, 1, 0, 1], v: 12.8, pw: .5, smart: .5, miss: .065, off: .32 }, { n: 'Ziggy', lk: [4, 2, 4, 2, 0], v: 13.6, pw: .66, smart: .7, miss: .045, off: .25 },
     { n: 'Nova', lk: [1, 4, 5, 2, 0], v: 14.6, pw: .82, smart: .85, miss: .028, off: .18 }];
+  const tuned = (r, l) => ({ ...r, v: r.v * [.82, 1, 1.05, 1.1][l], pw: Math.min(1, r.pw * [.75, 1, 1.12, 1.25][l]), smart: clamp(r.smart + [-.25, 0, .15, .3][l], 0, 1), miss: r.miss * [2.4, 1, .6, .35][l], off: r.off * [1.5, 1, .75, .5][l] });
   const RUN = 13.4, EARLY = .32, LATE = .2, memo = { get(k) { try { return +localStorage.getItem(k) || 0; } catch { return 0; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
   const auto = p => p.bot || !p.on, ev = (s, o) => { if (s.live) { s.ev.push(o); if (s.ev.length > 60) s.ev.splice(0, 30); } }, tell = (p, t, col = '#fff', z = 1) => { p.msg = { t, col, z, l: 1.2 }; };
   const at = (b, t) => ({ x: b.x + b.vx * t, y: b.y + b.vy * t - b.g * t * t / 2, z: b.z + b.vz * t });
@@ -83,7 +84,7 @@ const Tennis = K => {
     tune: () => 'court', bg() {}, wait: () => { load(); return !ready3(); },
     init(s) {
       Object.assign(s, { ev: [], snd: {}, ball: { x: 0, y: 3, z: 0, vx: 0, vy: 0, vz: 0, g: G, b: 0, on: 0, fire: 0 }, pts: [0, 0], gm: [0, 0], sv: Math.random() < .5 ? 0 : 1, rally: 0, best: 0, over: 0, won: null, duo: s.ps.every(p => !p.bot) }); s.lv = clamp(memo.get('ca-tennis') | 0, 0, 4);
-      s.ps.forEach((p, i) => { const sd = i ? -1 : 1; Object.assign(p, { i, sd, X: 0, Z: sd * (CZ + 1), gx: 0, gz: sd * (CZ + 1), hand: 1, v: RUN, vx: 0, r: RIVALS[2], stars: 0, hits: 0, perf: 0, pts: 0, top: 0, q: 0, anim: null, msg: null, on: p.pid === 'kb' ? 1 : 0, live: [0, .4, 0], mood: 0, score: 0, bt: 0, tm: 0, tb: s.live && !p.bot ? clamp(memo.get('ca-tennis-lag'), -.09, .09) : 0 }); if (p.bot) { const r = RIVALS[s.lv]; p.r = r; if (s.live) { p.nm = r.n; p.lk = r.lk; p.riv = 1; } p.v = r.v; } }); serve(s);
+      s.ps.forEach((p, i) => { const sd = i ? -1 : 1; Object.assign(p, { i, sd, X: 0, Z: sd * (CZ + 1), gx: 0, gz: sd * (CZ + 1), hand: 1, v: RUN, vx: 0, r: RIVALS[2], stars: 0, hits: 0, perf: 0, pts: 0, top: 0, q: 0, anim: null, msg: null, on: p.pid === 'kb' ? 1 : 0, live: [0, .4, 0], mood: 0, score: 0, bt: 0, tm: 0, tb: s.live && !p.bot ? clamp(memo.get('ca-tennis-lag'), -.09, .09) : 0 }); if (p.bot) { const r = tuned(RIVALS[s.lv], s.cpu); p.r = r; if (s.live) { p.nm = r.n; p.lk = r.lk; p.riv = 1; } p.v = r.v; } }); serve(s);
     },
     idle(s, M) { for (const [p, q] of M) if (q) T.link(p, q); }, link(p, q) { p.on = p.pid === 'kb' ? 1 : q.rr ? 1 : 0; p.motion = q.rr === 1; p.hand = q.hand || 1; if (q.lk) p.lk = q.lk; if (p.motion) { const k = calm ? 1 : clamp(.4 + (Math.abs(q.ax * Math.PI - p.live[0]) + Math.abs(q.ay * Math.PI / 2 - p.live[1])) * 2.5, .4, 1); p.live = [lerp(p.live[0], q.ax * Math.PI, k), lerp(p.live[1], q.ay * Math.PI / 2, k), lerp(p.live[2], q.rl || 0, k)]; } },
     step(s, dt) {

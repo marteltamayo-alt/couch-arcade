@@ -204,7 +204,7 @@ const font=(n,f='"Lilita One",Figtree,sans-serif')=>n+'px '+f;
 function buddy(c,x,y,r,ci,o={}){
  const [b,d]=COL[ci];c.save();c.translate(x,y);c.scale(r/50,(r/50)*(o.sq||1));
  const e=(x,y,a,b2,f)=>{c.fillStyle=f;c.beginPath();c.ellipse(x,y,a,b2,0,0,TAU);c.fill()};
- const k=ci;
+ const k=ci,q=o.part;if(q!==2){
  if(k==0){e(-34,-38,17,17,d);e(34,-38,17,17,b);e(34,-38,8,8,d)}
  if(k==1){for(const s of[-1,1]){c.save();c.translate(s*19,-62);c.rotate(s*.18);e(0,0,12,33,s<0?d:b);e(0,3,5,21,'#ffd3dc');c.restore()}}
  if(k==2){for(const s of[-1,1]){c.fillStyle=s<0?d:b;c.beginPath();c.moveTo(s*46,-14);c.quadraticCurveTo(s*48,-52,s*41,-68);c.quadraticCurveTo(s*20,-58,s*8,-42);c.fill()}}
@@ -213,9 +213,8 @@ function buddy(c,x,y,r,ci,o={}){
  if(k==5){for(const s of[-1,1]){c.save();c.translate(0,-48);c.rotate(s*.9);e(0,-18,9,20,s<0?'#1c8440':'#4bcf6e');c.restore()}}
  if(k==6){for(let i=-2;i<3;i++){c.fillStyle=i%2?'#f0443a':'#ff8a1e';c.beginPath();c.moveTo(i*11-10,-42);c.lineTo(i*15,-76+Math.abs(i)*7);c.lineTo(i*11+10,-42);c.fill()}}
  if(k==7){e(0,-56,34,7,'#ffc917');e(0,-52,6,10,'#c98f00')}
- e(0,0,50,50,b);c.save();c.beginPath();c.arc(0,0,50,0,TAU);c.clip();
- c.fillStyle=d;c.beginPath();c.arc(0,0,60,0,TAU);c.arc(11,-13,56,0,TAU,true);c.fill('evenodd');
- c.fillStyle='#ffffff59';c.beginPath();c.ellipse(20,-34,15,7,.5,0,TAU);c.fill();c.restore();
+ e(0,0,50,50,b);c.fillStyle=d;c.beginPath();c.arc(0,0,50,.9069,3.6392);c.arc(11,-13,56,-2.9463,1.2092,true);c.fill();
+ c.fillStyle='#ffffff59';c.beginPath();c.ellipse(20,-34,15,7,.5,0,TAU);c.fill()}if(q===1)return c.restore();
  const lx=clamp(o.lx||0,-1,1)*7,ly=clamp(o.ly||0,-1,1)*6;
  for(const s of[-1,1]){
   if(o.ko){c.strokeStyle='#1d1a16';c.lineWidth=5;c.beginPath();c.moveTo(s*18-8,-14);c.lineTo(s*18+8,2);c.moveTo(s*18+8,-14);c.lineTo(s*18-8,2);c.stroke()}
@@ -249,7 +248,7 @@ function fxDraw(c,s){for(const f of s.fx){c.fillStyle=f.c;c.beginPath();c.arc(f.
 
 /* ---------- files that are fetched when they are needed ---------- */
 // The number of a file goes up when it changes, so a saved copy stays good until then. The same number stands near the top of the file itself.
-const V={grim:1,doom:1,grimq:1,grimpics:1,grimpad:1,aim:2,arena:8,bang:7,blaster:8,bonk:5,buzz:2,classic:1,drive:4,head:1,party:6,pixel:3,quack:4,quackpad:3,racket:8,road:7,sfx:2,sfx2:1,tennis:5,tools:1,tunes:8,ward:1,'three.min':2,'peerjs.min':1,img:1};
+const V={grim:2,doom:2,grimq:1,grimpics:2,grimpad:2,aim:2,arena:8,bang:7,blaster:8,bonk:5,buzz:2,classic:1,drive:4,head:1,party:6,pixel:3,quack:4,quackpad:3,racket:8,road:7,sfx:2,sfx2:1,tennis:5,tools:1,tunes:8,ward:1,'three.min':2,'peerjs.min':1,img:1};
 const LIBS={'three.min':'THREE','peerjs.min':'Peer'},gets={},missed={};
 const has=f=>!!(LIBS[f]?self[LIBS[f]]:self.MV?.[f]),at=(f,v)=>self.NO_TILT?f:f+'?v='+v,pic=f=>at('img/'+f+'.webp',V.img);
 const put=(t,o)=>new Promise((ok,no)=>{const e=Object.assign(document.createElement(t),o);e.onload=ok;e.onerror=()=>{e.remove();no(Error(o.src||o.href))};document.head.append(e)});
@@ -298,7 +297,7 @@ document.fonts?.addEventListener?.('loadingdone',()=>bgs.clear());function backd
 // Small canvases are as sharp as the screen. The big one has at most about 2560 x 1440 dots, and fewer (fine) while this computer can't keep up.
 let fine=1;function fit(cv,big){const r=Math.min(2,devicePixelRatio||1,big?Math.sqrt(3.7e6/(cv.clientWidth*cv.clientHeight||1)):9)*(big?fine:1),w=Math.round(cv.clientWidth*r),h=Math.round(cv.clientHeight*r);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}return cv.getContext('2d')}
 // The still part lands dot for dot on the screen, which is much quicker than fitting it anew for every picture. sheet: a floor that keeps its marks
-function paint(c,s,cw,ch,cover){if(!cw||!ch)return;const G=GAMES[s.g],k=cover?Math.max(cw/W,ch/H):Math.min(cw/W,ch/H),w=Math.round(W*k),h=Math.round(w*H/W),j=s.shake&&!calm?s.shake*24*k:0,x=Math.round((cw-w)/2+rnd(-j,j)),y=Math.round((ch-h)/2+rnd(-j,j)),still=!G.solid||G.wait();
+function paint(c,s,cw,ch,cover,bare){if(!cw||!ch)return;const G=GAMES[s.g],k=cover?Math.max(cw/W,ch/H):Math.min(cw/W,ch/H),w=Math.round(W*k),h=Math.round(w*H/W),j=s.shake&&!calm?s.shake*24*k:0,x=Math.round((cw-w)/2+rnd(-j,j)),y=Math.round((ch-h)/2+rnd(-j,j)),still=!G.solid||G.wait();if(bare){c.setTransform(k,0,0,k,x,y);return G.ahead?.(c,s)}
  c.setTransform(1,0,0,1,0,0);c.fillStyle=G.bgc;if(!still)c.fillRect(0,0,cw,ch);else{if(x>0)c.fillRect(0,0,x,ch);if(x+w<cw)c.fillRect(x+w,0,cw-x-w,ch);if(y>0)c.fillRect(0,0,cw,y);if(y+h<ch)c.fillRect(0,y+h,cw,ch-y-h);const b=backdrop(s.g,w);c.drawImage(G.sheet?G.sheet(s,b):b,x,y)}
  c.setTransform(k,0,0,k,x,y);G.draw(c,s);fxDraw(c,s)}
 let kbHk=0,hk=0;
@@ -306,7 +305,7 @@ let kbHk=0,hk=0;
 /* ---------- big screen ---------- */
 // Phones and the big screen tell each other which version they run. The older one loads the new version by itself.
 const tag=n=>`<span class="tag" role="img" aria-label="1 to ${n} players"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="5.6" r="4.1"/><path d="M2 18.5c0-4.6 3.4-7.3 8-7.3s8 2.7 8 7.3z"/></svg>1–${n}</span>`;
-const VER=24,SHOWN='2.9',DAY='31 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+SHOWN+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.replace(location.pathname+'?u='+v+location.hash)};if(/[?&]u=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
+const VER=25,SHOWN='3.0',DAY='31 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+SHOWN+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.replace(location.pathname+'?u='+v+location.hash)};if(/[?&]u=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
 let role=null,room=null,me=null,st='menu',match=null,cnt=0,endAt=0,lastG='kart',code='';
 const seats=new Map(),wins=new Map();
 const demos={},due={};let turnD=0;
@@ -411,9 +410,10 @@ function movers(s){const L=[s];for(const k in s){const v=s[k];if(Array.isArray(v
 let was2=null,seenWas=null;const keep=s=>{was2=[];const aim=GAMES[s.g].point;for(const o of new Set(movers(s))){const v=[];for(const k of LINE)if(typeof o[k]==='number'&&!(aim&&k[0]==='p'))v.push(k,o[k],0);for(const k of TURN)if(typeof o[k]==='number')v.push(k,o[k],1);was2.push([o,v])}};
 function glide(s,u,f){const back=[];if(was2)for(const[o,v]of was2)for(let i=0;i<v.length;i+=3){const k=v[i],b=o[k],d=v[i+2]?adiff(b,v[i+1]):b-v[i+1];if(d&&Math.abs(d)<(v[i+2]?.6:40)){back.push(o,k,b);o[k]=b-d*(1-u)}}try{f()}finally{for(let i=0;i<back.length;i+=3)back[i][back[i+1]]=back[i+2]}}
 // When pictures come too slowly, the flat games are drawn a little coarser. If that doesn't help (a 30 Hz TV, say), they go back.
+// The first moments of a game don't count. ph: the scene, where a game has very different ones. Only the same scene shows whether it helped.
 const pace={g:'',n:0,t:0,slow:0,was:0,off:0};
-function ease(g,dt){if(pace.g!==g){Object.assign(pace,{g,n:0,t:0,slow:0,was:0,off:0});fine=1}if(pace.off||dt>.09)return;pace.t+=dt;if(++pace.n<40)return;const a=pace.t/pace.n;pace.n=pace.t=0;
- if(pace.was){if(a>pace.was*.9){fine/=.78;pace.off=1}pace.was=pace.slow=0}else if(a<.0205)pace.slow=0;else if(++pace.slow>1&&fine>.5){pace.was=a;fine*=.78}}
+function ease(g,dt,ph){if(pace.g!==g){Object.assign(pace,{g,n:0,t:0,slow:0,was:0,off:0});fine=1}if(pace.ph!==ph){pace.ph=ph;pace.n=pace.t=pace.slow=0}if(pace.off||dt>.09)return;pace.t+=dt;if(++pace.n<40)return;const a=pace.t/pace.n;pace.n=pace.t=0;
+ if(pace.was){if(pace.at!==ph||pace.new){if(pace.at===ph)pace.new=0;return}if(a>pace.was*.9){fine/=.78;pace.off=1}pace.was=pace.slow=0}else if(a<(ph?.025:.0205))pace.slow=0;else if(++pace.slow>1&&fine>.5){pace.was=a;pace.at=ph;pace.new=1;fine*=.78}}
 let many=3,lobE=STEP;
 function loop(now){if(role!=='screen')return;requestAnimationFrame(loop);const[dt,even]=onBeat(Math.min(.1,(now-last)/1000||0)),exact=even&&whole;whole=even;last=now;frame++;music(now);if(frame%20===0)sl();
  for(const s of[...seats.values()])if(s.gone){const a=now-s.gone;if(a>2000){const p=match?.ps.find(p=>p.pid===s.pid);if(p)p.bot=1}if(a>8000&&st==='menu'){seats.delete(s.pid);share()}}
@@ -426,14 +426,14 @@ function loop(now){if(role!=='screen')return;requestAnimationFrame(loop);const[d
   else{if(st==='play'){for(const p of match.ps){if(match.cal)p.cal=match.cal.some(q=>q.p===p)?1:0;const s=p.pid&&seats.get(p.pid);if(s&&!p.bot){p.x=s.x;p.y=s.y;p.h=s.h;p.tap=s.taps;p.byMouse=s.byMouse;s.taps=0;p.ax=s.ax||0;p.ay=s.ay||0;if(p.tap&&s.sh)[p.ax,p.ay]=s.sh;s.sh=null;p.hk=s.pid==='kb'?kbHk:s.hk||0;p.lk=lookOf(s);if(GAMES[match.g].link){GAMES[match.g].link(p,s);if(s.sq){p.sw=s.sq;s.sq=null}}}else p.hk=0}}
    if(st==='play'||match.g!=='sumo'&&!GAMES[match.g].hold){if(!exact&&acc<STEP)keep(match);tick(match,1/60)}else fxStep(match,1/60);
    if(st==='play'&&!endAt&&GAMES[match.g].done(match))endAt=match.t+1.1;if(st==='play'&&endAt&&match.t>=endAt)finish()}}
- if(st==='play'&&!GAMES[match.g].solid)ease(match.g,dt);const cv=$('cv'),c=fit(cv,1),pic=()=>{paint(c,match,cv.width,cv.height,0);hud(c)};if(was2)seenWas=was2;if(st==='play'&&!exact&&seenWas){was2=seenWas;glide(match,Math.min(1,acc/STEP),pic)}else{seenWas=null;pic()}if(frame%8===0)bigShop();if(st==='play')spread(now);if(now-sentT>(st==='play'?GAMES[match.g].rate||90:200))share();secret();quiz()}
+ if(st==='play'&&!GAMES[match.g].solid&&match.t>2.5&&(!GAMES[match.g].quiz||/^(ask|doom)$/.test(match.ph)))ease(match.g,dt,GAMES[match.g].quiz?match.ph:0);const cv=$('cv'),c=fit(cv,1),pic=()=>{paint(c,match,cv.width,cv.height,0,under);if(!under)hud(c)};if(was2)seenWas=was2;if(st==='play'&&!exact&&seenWas){was2=seenWas;glide(match,Math.min(1,acc/STEP),pic)}else{seenWas=null;pic()}if(frame%8===0)bigShop();if(st==='play')spread(now);if(now-sentT>(st==='play'?GAMES[match.g].rate||90:200))share();secret();quiz()}
 // A secret-role game for one player on the big screen itself: their own view lies over the stage
 let qbig=null,qOn=0;const qme=()=>st==='play'&&GAMES[match.g].secret&&match.ps.find(p=>p.pid==='kb'&&!p.bot);
 function secret(){const p=has('quackpad')&&qme();if(!p){if(qOn){qOn=0;qbig.stop();$('qps').hidden=true;$('stage').classList.remove('sec')}return}if(!qbig)qbig=QuackPad({root:$('qps'),fx:(...a)=>tn.fx(...a),calm,hack:()=>kbHk,buzz(){},tilt:false,big:true,out:{move:q=>{const s=seats.get('kb');if(s)s.m=q},act:k=>{const p=qme();if(p)GAMES[match.g].act(match,p,k)}}});if(!qOn){qOn=1;$('qps').hidden=false;$('stage').classList.add('sec')}if(frame%3===0)qbig.update(GAMES[match.g].own(p,match),GAMES[match.g].pub(match),true)}
 // Grim Rounds on one phone that is also the big screen: the question and its answers lie over the stage, large enough for a thumb
-let gbig=null,gOn=0;const quizKit=o=>({calm,buzz:ms=>bz().hit(ms),get:k=>mem.get(LS,k),set:(k,v)=>mem.set(LS,k,v),...o});
-function quiz(){const on=st==='play'&&GAMES[match.g].quiz,p=on&&has('grimpad')&&tiny()&&kbMe(),C=$('stage').classList;C.toggle('quiz',!!on);if(!p){C.remove('tiny');if(gOn){gOn=0;gbig.stop();$('gps').hidden=true}return}
- gbig||=GrimPad(quizKit({root:$('gps'),big:true,out:{act:k=>{const q=kbMe();if(q)GAMES[match.g].act(match,q,k)}}}));gOn=1;const off=/^(intro|doom)$/.test(match.ph);C.toggle('tiny',!off);$('gps').hidden=off;if(frame%3===0&&match.ph!=='intro')gbig.update(GAMES[match.g].own(p,match),GAMES[match.g].pub(match),true,true)}
+let gbig=null,gOn=0,under=0;const quizKit=o=>({calm,buzz:ms=>bz().hit(ms),get:k=>mem.get(LS,k),set:(k,v)=>mem.set(LS,k,v),...o});
+function quiz(){const on=st==='play'&&GAMES[match.g].quiz,p=on&&has('grimpad')&&tiny()&&kbMe(),C=$('stage').classList;C.toggle('quiz',!!on);under=0;if(!p){C.remove('tiny');if(gOn){gOn=0;gbig.stop();$('gps').hidden=true}return}
+ gbig||=GrimPad(quizKit({root:$('gps'),big:true,out:{act:k=>{const q=kbMe();if(q)GAMES[match.g].act(match,q,k)}}}));gOn=1;const off=/^(intro|doom)$/.test(match.ph);C.toggle('tiny',!off);$('gps').hidden=off;under=off?0:1;if(frame%3===0&&match.ph!=='intro')gbig.update(GAMES[match.g].own(p,match),GAMES[match.g].pub(match),true,true)}
 const cvk=()=>{const w=$('cv').clientWidth,h=$('cv').clientHeight,k=Math.min(w/W,h/H);return[k,(w-W*k)/2,(h-H*k)/2]};
 function hud(c){const n=GAMES[match.g].board?0:match.ps.length,w=Math.min(190,1500/n),x0=W/2-n*w/2;(n?match.ps:[]).forEach((p,i)=>{const x=x0+i*w;rr(c,x+4,8,w-8,50,25,'#1d1a16');rr(c,x+4,8,50,50,25,COL[p.ci][0]);buddy(c,x+29,37,16,p.ci);c.font=font(26);c.textBaseline='middle';c.fillStyle='#fff';c.textAlign='right';const v=String(GAMES[match.g].hud(p,match)),vw=c.measureText(v).width;c.fillText(v,x+w-20,34);c.font=font(20);c.textAlign='left';c.fillText(p.nm,x+61,34,Math.max(30,w-90-vw))});
  if(st==='count'&&!GAMES[match.g].now){c.fillStyle=GAMES[match.g].img||GAMES[match.g].point?'#1d1a1626':'#1d1a1680';c.fillRect(-W,-H,W*3,H*3);if(match.aim){GAMES[match.g].calib(c,match,calib(),1);return}const k=Math.ceil(cnt-.4);const pg=tuned();label(c,k>3?'3':String(k||1),pg?W*.2:W/2,H/2-30,260,'#ffc917');label(c,GAMES[match.g].name,W/2,pg?H-150:H/2+140,pg?84:64);if(GAMES[match.g].secret&&!match.ps.some(p=>p.pid==='kb')){if(seats.has('kb'))label(c,'The keyboard player sits this one out: a secret role needs a phone.',W/2,H/2+215,34)}else if(seats.has('kb'))label(c,coarse()?GAMES[match.g].touch?GAMES[match.g].touch:GAMES[match.g].point?'Tap where you want to shoot':'Left thumb moves, right thumb is '+GAMES[match.g].btn.toLowerCase():GAMES[match.g].keys||'Keyboard: arrow keys to move, space to '+GAMES[match.g].btn.toLowerCase(),W/2,pg?H-75:H/2+215,34)}

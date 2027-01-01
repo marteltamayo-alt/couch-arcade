@@ -1,6 +1,6 @@
 // Open road, part 1: everything a driver touches. Tilt sensor, calibration, pedals, settings.
 // Used on the phone when it steers the big screen, and by the 3D game itself when played on one device.
-(globalThis.MV ||= {}).drive = 4;
+(globalThis.MV ||= {}).drive = 5;
 const Drive = (() => {
   const store = { get(k, d) { try { return { ...d, ...JSON.parse(localStorage.getItem(k) || '{}') }; } catch { return { ...d }; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
   const DEF = { steer: 'tilt', sens: 1, dead: 2, smooth: 35, auto: false, assist: true, view: 'cockpit', units: 'kmh', time: 'auto', traffic: 'normal', shake: true, quality: 'auto', vol: 80 };
@@ -15,9 +15,9 @@ const Drive = (() => {
     { id: 'free', name: 'Free drive', how: 'No damage and no clock. Just practise.' },
     { id: 'challenge', name: 'Challenge', how: 'Every kilometre gets faster, busier and harder.' }];
   const COURSES = [
-    { id: 'harbour', name: 'Harbour sprint', len: 2400, seed: 11, tight: 1 / 230, time: 'day' },
-    { id: 'pine', name: 'Pine pass', len: 3200, seed: 27, tight: 1 / 150, time: 'sunset' },
-    { id: 'night', name: 'Night run', len: 4000, seed: 43, tight: 1 / 185, time: 'night' }];
+    { id: 'harbour', name: 'Roxas Boulevard', len: 2400, seed: 11, tight: 1 / 230, time: 'day' },
+    { id: 'pine', name: 'Tagaytay ridge', len: 3200, seed: 27, tight: 1 / 150, time: 'sunset' },
+    { id: 'night', name: 'EDSA at midnight', len: 4000, seed: 43, tight: 1 / 185, time: 'night' }];
   const I = {
     centre: '<circle cx="12" cy="12" r="8"/><path d="M12 1v6M12 17v6M1 12h6M17 12h6"/>', pause: '<path d="M8 4v16M16 4v16" stroke-width="4"/>', play: '<path d="M7 4l13 8-13 8z" fill="currentColor"/>',
     restart: '<path d="M4 12a8 8 0 1 0 3-6.2M4 3v5h5"/>', settings: '<path d="M3 7h10M19 7h2M3 17h2M11 17h10"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>', view: '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.4"/>', exit: '<path d="M5 5l14 14M19 5L5 19"/>' };
@@ -107,7 +107,7 @@ const Drive = (() => {
   }
   const btn = (c, t, lite) => `<button data-c="${c}"${lite ? ' class="lite"' : ''}>${t}</button>`;
   const html = {
-    menu: (o = {}) => `<div class="top"><h2>Open road</h2>${btn('settings', 'Settings', 1)}${btn('exit', 'Exit', 1)}</div>${o.note ? `<p>${o.note}</p>` : ''}<div class="modes">${MODES.filter(m => !m.split || o.split === 1).map(m => `<button class="mode${m.split ? ' wide' : ''}" data-c="${m.id === 'trial' ? 'courses' : m.id === 'race' ? 'courses:race' : 'start:' + m.id}"><b>${m.name}</b><span>${m.how}</span>${o.best?.[m.id] ? `<em>${o.best[m.id]}</em>` : ''}</button>`).join('')}</div>${o.next || o.split === 0 || o.split === 1 ? `<div class="row">${o.split === 1 ? btn('split', 'One at a time', 1) : o.split === 0 ? btn('split', 'Race together', 1) : ''}${o.next ? btn('next', o.split === 1 ? 'Swap players' : 'Change driver', 1) : ''}</div>` : ''}`,
+    menu: (o = {}) => `<div class="top"><h2>Open Road</h2>${btn('settings', 'Settings', 1)}${btn('exit', 'Exit', 1)}</div>${o.note ? `<p>${o.note}</p>` : ''}<div class="modes">${MODES.filter(m => !m.split || o.split === 1).map(m => `<button class="mode${m.split ? ' wide' : ''}" data-c="${m.id === 'trial' ? 'courses' : m.id === 'race' ? 'courses:race' : 'start:' + m.id}"><b>${m.name}</b><span>${m.how}</span>${o.best?.[m.id] ? `<em>${o.best[m.id]}</em>` : ''}</button>`).join('')}</div>${o.next || o.split === 0 || o.split === 1 ? `<div class="row">${o.split === 1 ? btn('split', 'One at a time', 1) : o.split === 0 ? btn('split', 'Race together', 1) : ''}${o.next ? btn('next', o.split === 1 ? 'Swap players' : 'Change driver', 1) : ''}</div>` : ''}`,
     courses: (o = {}) => `<div class="top"><h2>${o.race ? 'Race' : 'Time trial'}</h2>${btn('modes', 'Back', 1)}</div><div class="modes">${COURSES.map(c => `<button class="mode" data-c="start:${o.race ? 'race' : 'trial'}:${c.id}"><b>${c.name}</b><span>${(c.len / 1000).toFixed(1)} km</span>${!o.race && o.best?.[c.id] ? `<em>${o.best[c.id]}</em>` : ''}</button>`).join('')}</div>`,
     pause: () => `<h2>Paused</h2><div class="row">${btn('resume', 'Resume')}${btn('restart', 'Restart', 1)}${btn('settings', 'Settings', 1)}${btn('modes', 'Change mode', 1)}${btn('exit', 'Exit', 1)}</div>`
   };

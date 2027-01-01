@@ -1,4 +1,4 @@
-// Makes Martel's Arcade quick on a weak connection, and lets it open without any. Every file is downloaded once and kept: its address
+// Makes Laro quick on a weak connection, and lets it open without any. Every file is downloaded once and kept: its address
 // has a number (arena.js?v=8) that goes up when the file changes, so a kept copy is right for as long as the page asks for it.
 // The page itself is asked for anew each time. If the answer takes too long, the kept copy opens.
 const CACHE = 'couch-arcade-files', PAGE = './', NEXT = './?next', numbered = u => u.searchParams.has('v');

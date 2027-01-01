@@ -122,6 +122,11 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 /* a game or a controller that is still being fetched */
 #wait{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#1d1a16b3;padding:16px}#wait>div{background:#ffc917;color:#1d1a16;border-radius:26px;padding:26px;width:min(480px,100%);display:grid;gap:14px}#wait h2{font-size:clamp(26px,4vw,38px)}
 #wait i{display:block;height:8px;border-radius:4px;background:linear-gradient(90deg,#1d1a16 0 0) 0/30% 100% no-repeat #1d1a1626;animation:wait 1.3s ease-in-out infinite alternate}#wait.bad i{display:none}@keyframes wait{to{background-position:100% 0}}@media(prefers-reduced-motion:reduce){#wait i{animation:none;background-size:100%}}
+/* the cookie line, on the home and join screens only */
+#ck{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;column-gap:16px;padding:3px 16px calc(3px + env(safe-area-inset-bottom));background:#1d1a16;color:#fff;font-size:14px;line-height:1.3;z-index:3;flex:none}#lobby>#ck{position:sticky;bottom:0}
+#ck p{padding:5px 0;text-align:center}#ck button,.ckl{background:none;color:inherit;font-size:inherit;text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0 10px}.ckl{min-height:0;padding:0;border-radius:4px;font-weight:inherit;display:inline}#ck :focus-visible{outline-color:#ffc917}
+@media(pointer:coarse){#ck div button{min-height:44px;padding:0 16px}}
+#ckd{border:0;border-radius:22px;padding:22px;width:min(480px,calc(100vw - 32px));background:#fffdf8;color:#1d1a16;font-size:16px}#ckd::backdrop{background:#1d1a16b3}#ckh{font-size:20px;font-weight:700;line-height:1.3;padding-right:34px;margin-bottom:16px}.ckx{position:absolute;right:8px;top:8px;width:44px;padding:0;background:none;color:inherit;font-size:28px;line-height:1}#ckd .row .on{box-shadow:0 0 0 3px #fffdf8,0 0 0 6px #1f5cff}#ck a,#ckd a{color:inherit;text-underline-offset:3px;border-radius:4px}
 </style></head><body>
 
 <main id="lobby" hidden>
@@ -185,6 +190,8 @@ button.bare{background:none;color:inherit;padding:0 10px;text-decoration:underli
 </main>
 <div id="wait" role="status" hidden><div><h2 id="wt"></h2><i></i><p id="wp"></p><div class="row"><button id="wtry" hidden>Try again</button><button class="lite" id="wback">Back</button></div></div></div>
 
+<div id="ck" role="region" aria-label="Cookies" hidden><p>We use <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Google Analytics</a> cookies to enhance your experience and improve our services.</p><div><button id="cky">Accept</button><span aria-hidden="true">·</span><button id="ckn">Decline</button></div></div>
+<dialog id="ckd" aria-label="Cookies"><button class="ckx" aria-label="Close">×</button><p id="ckh">We use <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener noreferrer">Google Analytics</a> cookies to enhance your experience and improve our services.</p><div class="row"><button id="ckdy">Accept</button><button id="ckdn">Decline</button></div></dialog>
 <script>/* the right half of the page shows at once; a tap on Join that comes too early is kept */{const d=document,$=i=>d.getElementById(i);let w;try{w=sessionStorage.getItem('ca-want')}catch{}$(/^#[a-z]{4}$/i.test(location.hash)||w||matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600?'pad':'lobby').hidden=false;$('jb').onclick=()=>{self.early=1;$('pnet').textContent='One moment…'}}</script>
 <script src="games.js?v=3"></script><script src="net.js?v=5"></script>
 <script>/* did these two arrive, and are they the ones that belong to this page? If not: fetch them again, then start over */{const bad=[['games',3],['net',5]].filter(([f,v])=>self.MV?.[f]!==v).map(([f,v])=>f+'.js?v='+v);self.whole=!bad.length;if(!whole){for(const i of['net','pnet'])document.getElementById(i).textContent='Slow internet. Trying again…';setTimeout(async()=>{try{const c=await caches.open('couch-arcade-files');for(const u of bad)await c.delete(new URL(u,location).href)}catch{}try{await Promise.all(bad.map(u=>fetch(u,{cache:'reload'})))}catch{}location.reload()},2000)}}</script>
@@ -312,7 +319,7 @@ let kbHk=0,hk=0;
 /* ---------- big screen ---------- */
 // Phones and the big screen tell each other which version they run. The older one loads the new version by itself.
 const tag=n=>`<span class="tag" role="img" aria-label="1 to ${n} players"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="5.6" r="4.1"/><path d="M2 18.5c0-4.6 3.4-7.3 8-7.3s8 2.7 8 7.3z"/></svg>1–${n}</span>`;
-const VER=27,SHOWN='3.2',DAY='31 Dec 2026';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+SHOWN+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.replace(location.pathname+'?u='+v+location.hash)};if(/[?&]u=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
+const VER=28,SHOWN='3.3',DAY='1 Jan 2027';for(const e of document.querySelectorAll('.ver'))e.textContent='Version '+SHOWN+', '+DAY;const stale=v=>{if(self.NO_TILT||mem.get(SS,'ca-up')===String(v))return;mem.set(SS,'ca-up',String(v));location.replace(location.pathname+'?u='+v+location.hash)};if(/[?&]u=/.test(location.search))history.replaceState(null,'',location.pathname+location.hash);
 let role=null,room=null,me=null,st='menu',match=null,cnt=0,endAt=0,lastG='kart',code='';
 const seats=new Map(),wins=new Map();
 const demos={},due={};let turnD=0;
@@ -326,7 +333,7 @@ let going=null;function start(g){if(g!=='road'&&!Object.hasOwn(GAMES,g))return;w
  lastG=g;if(GAMES[g].secret)clips();let who=[...seats.values()].filter(s=>!s.gone);if(GAMES[g].pair&&who.length>2)who=who.sort((a,b)=>(a.at||0)-(b.at||0)).slice(0,2);if(GAMES[g].pair)for(const s of who)s.at=performance.now();if(GAMES[g].secret&&who.some(s=>s.pid!=='kb'))who=who.filter(s=>s.pid!=='kb');const ps=who.map(s=>mk({pid:s.pid,nm:s.nm,ci:s.ci}));
  addBots(ps,g);
 
- match=begin(g,ps,1);match.cnt=GAMES[g].now?.41:3.4;$('cv').style.cursor=GAMES[g].point?'none':'';st='count';cnt=match.cnt;endAt=0;$('lobby').hidden=true;$('stage').hidden=false;$('over').hidden=true;$('quit').hidden=false;share()}
+ match=begin(g,ps,1);count('play_'+GAMES[g].name);match.cnt=GAMES[g].now?.41:3.4;$('cv').style.cursor=GAMES[g].point?'none':'';st='count';cnt=match.cnt;endAt=0;$('lobby').hidden=true;$('stage').hidden=false;$('over').hidden=true;$('quit').hidden=false;share()}
 // Open road is a separate 3D game (drive.js, road.js)
 let road=null,rd=null,drv=null,drvSet=false,lostDrv=null;
 const coarse=()=>matchMedia('(pointer:coarse)').matches;
@@ -341,7 +348,7 @@ const racer=p=>{const s=seats.get(p);return{pid:p,name:s?.nm||'Player',col:s?COL
 const here=p=>p==='kb'?seats.has('kb'):!!(seats.get(p)&&!seats.get(p).gone);
 function driver(){if(crew||line().length){const p=(crew||line()).find(x=>x!=='kb'&&here(x))||phonesOn()[0];return p?{name:seats.get(p).nm,remote:true,pid:p}:{name:'the keyboard',remote:false,pid:null}}
  if(!drvSet&&!lostDrv&&!drv)drv=host();const s=drv&&seats.get(drv);return s&&!s.gone?{name:s.nm,remote:true,pid:drv}:{name:coarse()?'this device':'the keyboard',remote:false,pid:null}}
-async function openRoad(){if(st==='pov')return;wake();st='pov';match=null;drv=host();drvSet=false;lostDrv=null;crew=null;turn=0;lostSet.clear();rd={ph:'load',drv};$('stage').hidden=true;$('lobby').hidden=true;share();
+async function openRoad(){if(st==='pov')return;count('play_open_road');wake();st='pov';match=null;drv=host();drvSet=false;lostDrv=null;crew=null;turn=0;lostSet.clear();rd={ph:'load',drv};$('stage').hidden=true;$('lobby').hidden=true;share();
  const g=await launch({solo:false,driver,canNext:()=>line().length?able().length>4:phonesOn().length>0,line:()=>line().map(racer),crew(){const l=line();lostSet.clear();crew=l.length?l:null;return crew&&crew.map(racer)},here,canSplit:()=>able().length>1,toggle(){split=!split;crew=null;drv=host();drvSet=false},won(p){if(seats.has(p))wins.set(p,(wins.get(p)||0)+1)},
   next(){crew=null;if(line().length){turn=(turn+4)%able().length;return}const l=[...phonesOn(),null];drv=l[(l.indexOf(drv)+1)%l.length];drvSet=true},
   hack:p=>p?p==='kb'?kbHk:seats.get(p)?.hk:kbHk||(driver().remote&&seats.get(drv)?.hk),secret(){kbHk=kbHk?0:1},remote(p){const w=seats.get(p||driver().pid)?.w||[0,0,0];return{x:w[0],g:w[1],b:w[2]}},lost(){if(crew){let r=false;for(const p of crew)if(here(p))lostSet.delete(p);else if(!lostSet.has(p)){lostSet.add(p);r=seats.get(p)?.nm||'A player'}return r}const s=drv&&seats.get(drv);if(drv&&(!s||s.gone)){lostDrv=drv;drv=null;return true}return false},
@@ -479,7 +486,7 @@ function qrOf(text){const b=[...new TextEncoder().encode(text)],v=[14,26,42,62,8
 function showCode(){mem.set(SS,'ca-code',code);$('code').textContent=code;const web=/^https?:$/.test(location.protocol),base=location.origin+location.pathname.replace(/index\.html$/,'');
  $('host').textContent=(location.host+location.pathname.replace(/index\.html$/,'')).replace(/\/$/,'')||'this page';const q=web&&qrOf(base+'#'+code);$('qr').style.display=q?'':'none';if(!web)$('how').textContent='Phones can join once this folder is on a website. For now, play with the keyboard.';if(!q)return;
  const n=q.length;$('qr').setAttribute('viewBox',`0 0 ${n+4} ${n+4}`);$('qr').innerHTML=`<path fill="#fff" d="M0 0h${n+4}v${n+4}H0z"/><path fill="#1d1a16" d="${q.map((r,y)=>[...r.join('').matchAll(/1+/g)].map(m=>`M${m.index+2} ${y+2}h${m[0].length}v1h-${m[0].length}z`).join('')).join('')}"/>`}
-function toScreen(){role='screen';wake();$('pad').hidden=true;$('lobby').hidden=false;code=mem.get(SS,'ca-code')||newCode();showCode();
+function toScreen(){role='screen';line0();wake();$('pad').hidden=true;$('lobby').hidden=false;code=mem.get(SS,'ca-code')||newCode();showCode();
  const shot=(f,w)=>`<img src="${pic(f+'-s')}" srcset="${pic(f+'-s')} 480w,${pic(f)} 960w" sizes="(max-width:900px) 94vw,(max-width:1340px) ${w?490:240}px,${w?300:160}px" alt="" loading="lazy" decoding="async">`;
  $('cards').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button class="card${g.wide?' wide':''}" data-g="${k}">${g.img?shot(g.img,g.wide):`<canvas id="demo-${k}" style="background:${g.bgc}"></canvas>`}${tag(g.pair?2:8)}<div><h3>${g.name}</h3><p>${g.how}</p></div></button>`).join('')+`<button class="card wide" data-g="road">${shot('road',1)}${tag(4)}<div><h3>Open road</h3><p>3D driving. Your phone is the wheel. Up to 4 race in split screen.</p></div></button>`;quiet(0);
  last=performance.now();requestAnimationFrame(loop);room.presence({to:null,pid:null,nm:null,i:null,w:null,hk:null,c:null,a:null,l:null,rg:null,cb:null,m:null});room.view(mineOnly);room.host(code,()=>{code=newCode();showCode();sent='';share();return code});sent='';share();awake()}
@@ -520,7 +527,7 @@ let gun=null,gunR=0,gunL=null,gunC=null,rkt=null,qpad=null,qpos=null,rk=[0,1,0,0
 let restT=0;const move=(k,v,hot=0)=>{const ok=room?.quick?.(k,v.map(n=>Math.round(num(n))),hot);clearTimeout(restT);if(!ok||hot>1)push();else restT=setTimeout(push,110)};
 let wasT=0,wasAt=[0,0];const thumbs=(hot=0)=>{const n=performance.now(),far=Math.hypot(inp[0]-wasAt[0],inp[1]-wasAt[1])>.35,a=aim.length===2?aim:[0,0];if(far||n-wasT>32){wasT=n;wasAt=inp;if(far)hot||=1}move(0,[inp[0]*100,inp[1]*100,inp[2],inp[3]&32767,a[0]*100,a[1]*100],hot)};
 const posed=hot=>move(2,[aim[0]*1000,aim[1]*1000,rk[2]*50,rk[3]],hot),order=c=>{cmd=[c,cmd[1]+1];move(6,[cmd[1]&32767,...Array.from(c.slice(0,60),x=>x.charCodeAt(0))],2)};
-let quizPad=null,shownT=0,cpN=1,cmN=0,cpT=-1e9;function show(id){if(shown===id)return;shown=id;shownT=performance.now();if(id!=='gun')gun?.stop();if(id!=='qpd'&&qpad){qpad.stop();qpos=null}if(id!=='gpd')quizPad?.stop();if(id!=='rkt'){rkt?.stop();if(id!=='gun')lookOn=0}for(const k of['pjoin','ppick','pwait','pover','pshop','gun','rkt','qpd','gpd','ctl'])$(k).hidden=k!==id;if(id!=='ctl')rest()}
+let quizPad=null,shownT=0,cpN=1,cmN=0,cpT=-1e9;function show(id){if(shown===id)return;shown=id;line0(id);shownT=performance.now();if(id!=='gun')gun?.stop();if(id!=='qpd'&&qpad){qpad.stop();qpos=null}if(id!=='gpd')quizPad?.stop();if(id!=='rkt'){rkt?.stop();if(id!=='gun')lookOn=0}for(const k of['pjoin','ppick','pwait','pover','pshop','gun','rkt','qpd','gpd','ctl'])$(k).hidden=k!==id;if(id!=='ctl')rest()}
 function look(peers){const S=peers.filter(p=>p.presence?.role==='screen'&&typeof p.presence.code==='string').sort((a,b)=>num(b.presence.vis)-num(a.presence.vis));
  scr=want&&(S.find(p=>p.peer===to)||S.find(p=>p.presence.code===want))||null;
  if(scr&&scr.peer!==to){to=scr.peer;push()}if(scr&&num(scr.presence.v)>VER)stale(scr.presence.v);
@@ -559,7 +566,7 @@ $('pshop').addEventListener('pointerup',e=>{const t=tapB.get(e.pointerId);if(!t)
 $('pshop').addEventListener('pointercancel',e=>tapB.delete(e.pointerId));$('pshop').onclick=e=>{if(performance.now()-tapT>700)shopTap(e.target.closest('[data-k]'))};
 $('acts').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-k]');if(!b)return;e.preventDefault();b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),160);if(b.dataset.k==='shop'){shopOpen=true;draw()}else order('do:'+b.dataset.k)});
 $('pgames').onclick=e=>{const b=e.target.closest('[data-g]');if(b)order(b.dataset.g)};$('pmenu').onclick=()=>order('menu');$('ptomenu').onclick=()=>{if(performance.now()-shownT>800)order('menu')};$('pagain').onclick=()=>{if(performance.now()-shownT>800)order('again')};
-$('solo').onclick=()=>{if(alone)return;wake();alone=true;fetching('Open road',NEED.road,async()=>{const g=await launch({solo:true,driver:()=>({name:'You',remote:false,pid:null}),canNext:()=>false,next(){},remote:()=>null,hack:()=>hk,secret:powerTap,lost:()=>false,status(){},exit(){alone=null}});if(g&&alone)alone=g},()=>{alone=null})};
+$('solo').onclick=()=>{if(alone)return;wake();alone=true;fetching('Open road',NEED.road,async()=>{const g=await launch({solo:true,driver:()=>({name:'You',remote:false,pid:null}),canNext:()=>false,next(){},remote:()=>null,hack:()=>hk,secret:powerTap,lost:()=>false,status(){},exit(){alone=null}});if(g){count('play_open_road');if(alone)alone=g}},()=>{alone=null})};
 $('here').onclick=()=>{$('toscreen').click();$('cards').scrollIntoView({block:'start'})};
 $('toscreen').onclick=()=>{wheelOff();want=to=null;mem.set(SS,'ca-want','');scr=null;toScreen()};
 // controls
@@ -584,6 +591,24 @@ for(const t of['touchstart','touchmove'])$('ctl').addEventListener(t,e=>{if(!bz(
 function powerTap(){hk=hk?0:1;push()}
 {let n=0,t=0;$('pface').onclick=()=>{const w=performance.now();n=w-t<700?n+1:1;t=w;if(n===5){n=0;powerTap()}}}
 $('pad').addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---------- visit counting ---------- */
+// Google Analytics, only for someone who taps Accept: nothing of Google's is loaded and no cookie is set before that. Its script counts the visit by itself, and is
+// told which game starts, never a name or a room code. The address it gets has no code in it. Decline, also later, stops it and removes its cookies.
+const GA='G-LW27PFP3EG',G0=()=>!self.NO_TILT&&(location.protocol==='https:'&&!navigator.webdriver||!!self.GA_TEST);let yes=mem.get(LS,'ca-ck'),gaOn=0;
+function gtag(){(self.dataLayer||=[]).push(arguments)}
+function count(k){if(gaOn&&yes==='1')gtag('event',k.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/_+$/,'').slice(0,40))}
+function counting(){if(gaOn||yes!=='1'||!G0())return;gaOn=1;self['ga-disable-'+GA]=false;const at=location.origin+location.pathname;let from='';try{const u=new URL(document.referrer);if(u.host!==location.host)from=u.origin+'/'}catch{}
+ gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});gtag('js',new Date());gtag('set',{page_location:at,page_referrer:from});
+ gtag('config',GA,{allow_google_signals:false,allow_ad_personalization_signals:false,cookie_path:location.pathname.replace(/[^/]*$/,'')});
+ if(!self.google_tag_manager)put('script',{src:'https://www.googletagmanager.com/gtag/js?id='+GA,async:true}).catch(()=>{})}
+function choose(v){yes=v;mem.set(LS,'ca-ck',v);if(v==='1')counting();else{gaOn=0;self['ga-disable-'+GA]=true;for(const c of document.cookie.split(';')){const n=c.split('=')[0].trim();if(/^_ga/.test(n))for(const p of['/',location.pathname.replace(/[^/]*$/,'')])for(const d of['',';domain='+location.hostname,';domain=.'+location.hostname])document.cookie=n+'=;max-age=0;path='+p+d}}line0()}
+// The line shows until it is answered. Afterwards the choice can be changed with the small word Cookies beside the version
+function line0(id=role==='pad'?shown:''){if(!G0())return;const e=$('ck'),w=role==='pad'?$('pad'):$('lobby');if(e.parentNode!==w)w.append(e);e.hidden=yes==='1'||yes==='0'||role==='pad'&&!/^(pjoin|ppick|pwait)$/.test(id)}
+function notice(){const d=$('ckd');if(d.showModal)d.open||d.showModal();else d.setAttribute('open','');for(const[i,v]of[['ckdy','1'],['ckdn','0']]){$(i).setAttribute('aria-pressed',yes===v);$(i).classList.toggle('on',yes===v)}}
+{const d=$('ckd'),shut=()=>{if(d.close)d.close();else d.removeAttribute('open')};$('cky').onclick=()=>choose('1');$('ckn').onclick=()=>choose('0');$('ckdy').onclick=()=>{shut();choose('1')};$('ckdn').onclick=()=>{shut();choose('0')};d.querySelector('.ckx').onclick=shut;
+ d.onclick=e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)shut()}};
+ if(G0()){for(const e of document.querySelectorAll('#lobby .ver,#pjoin .ver')){const b=document.createElement('button');b.className='ckl';b.textContent='Cookies';b.onclick=notice;e.append(' · ',b)}setTimeout(counting,navigator.connection?.saveData?6000:1500)}}
 
 /* ---------- boot ---------- */
 // Installed app: Chrome offers its own prompt; iPhones have no prompt, so show the steps instead.
